@@ -92,6 +92,56 @@ def test_dev_official_evaluation_returns_normalized_feedback(tmp_path, monkeypat
     assert result["protected_paths"] == []
 
 
+def test_unapplied_patch_without_tests_status_is_a_model_failure(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    def runner(**kwargs):
+        run_id = kwargs["run_id"]
+        model = kwargs["predictions_path"]
+        prediction = json.loads(Path(model).read_text(encoding="utf-8"))
+        log_dir = Path(model).parent / "logs" / "evaluation" / run_id
+        instance_dir = log_dir / prediction["model_name_or_path"] / "sympy__sympy-13798"
+        instance_dir.mkdir(parents=True)
+        (log_dir / "results.json").write_text(
+            json.dumps(
+                {
+                    "schema_version": 2,
+                    "resolved_instances": 0,
+                    "unresolved_instances": 0,
+                    "error_instances": 0,
+                    "empty_patch_instances": 0,
+                    "infra_failure_instances": 0,
+                    "ambiguous_failure_instances": 0,
+                }
+            ),
+            encoding="utf-8",
+        )
+        (instance_dir / "report.json").write_text(
+            json.dumps(
+                {
+                    "sympy__sympy-13798": {
+                        "patch_successfully_applied": False,
+                        "infra_failure": False,
+                        "resolved": False,
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
+
+    result = evaluate_request(
+        _request(_source_patch()),
+        dataset=Path("dataset.jsonl"),
+        model_name="model-x",
+        work_root=Path("sandbox"),
+        runner=runner,
+    )
+
+    assert result["admissible"] is False
+    assert result["error_tests"] == 1
+    assert "could not apply" in result["feedback"]
+
+
 def test_protected_test_edit_never_starts_official_evaluation(tmp_path):
     def forbidden(**kwargs):
         raise AssertionError("official evaluation must not start")

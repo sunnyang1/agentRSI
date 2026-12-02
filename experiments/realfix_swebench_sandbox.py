@@ -226,20 +226,38 @@ def evaluate_request(
     report = _read_json(instance_dir / "report.json")
     try:
         detail = report[task["instance_id"]]
-        status = detail["tests_status"]
-        failed_tests = len(status["FAIL_TO_PASS"]["failure"]) + len(
-            status["PASS_TO_PASS"]["failure"]
-        )
-        if detail["infra_failure"]:
+        if detail.get("infra_failure"):
             raise OfficialSandboxError("official instance reported an infrastructure failure")
-        applied = detail["patch_successfully_applied"]
+        applied = bool(detail.get("patch_successfully_applied"))
     except (KeyError, TypeError) as exc:
         raise OfficialSandboxError(f"invalid official instance report: {exc}") from exc
 
+    if not applied:
+        # An unapplied patch has no tests_status block; that is a model failure.
+        return {
+            "admissible": False,
+            "failed_tests": 0,
+            "error_tests": 1,
+            "feedback": (
+                "Official harness could not apply the candidate patch at the base commit."
+            ),
+            "protected_paths": [],
+        }
+
+    status = detail.get("tests_status")
+    if not isinstance(status, Mapping):
+        raise OfficialSandboxError("official report is missing tests_status for an applied patch")
+    try:
+        failed_tests = len(status["FAIL_TO_PASS"]["failure"]) + len(
+            status["PASS_TO_PASS"]["failure"]
+        )
+    except (KeyError, TypeError) as exc:
+        raise OfficialSandboxError(f"invalid tests_status in official report: {exc}") from exc
+
     return {
-        "admissible": bool(applied),
+        "admissible": True,
         "failed_tests": failed_tests,
-        "error_tests": 0 if applied else 1,
+        "error_tests": 0,
         "feedback": _feedback(detail, results, instance_dir),
         "protected_paths": [],
     }
