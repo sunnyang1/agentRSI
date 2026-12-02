@@ -1,0 +1,10 @@
+diff --git a/doc/README.rst b/doc/README.rst
+index 2a3b4c5..6d7e8f9 100644
+--- a/doc/README.rst
++++ b/doc/README.rst
+@@ -1,4 +1,4 @@
+-:orphan:
++x:orphan: true
+
+ xarray
+------

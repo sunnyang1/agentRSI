@@ -1,0 +1,45 @@
+2026-11-23 19:53:09,828 - INFO - Creating container for django__django-16100...
+2026-11-23 19:53:09,981 - INFO - Container for django__django-16100 created: ae89fde9934ebc48878cda9046d67d6c724828fb972234b26fb328e95ef3aa9d
+2026-11-23 19:53:10,200 - INFO - Container for django__django-16100 started: ae89fde9934ebc48878cda9046d67d6c724828fb972234b26fb328e95ef3aa9d
+2026-11-23 19:53:10,206 - INFO - Intermediate patch for django__django-16100 written to logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/django__django-16100/patch.diff, now applying to container...
+2026-11-23 19:53:10,402 - INFO - Failed to apply patch to container: git apply --verbose
+2026-11-23 19:53:14,286 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-11-23 19:53:14,727 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-11-23 19:53:15,052 - INFO - Failed to apply patch to container: patch --batch --forward --fuzz=5 -p1 -i
+2026-11-23 19:53:15,166 - INFO - >>>>> Patch Apply Failed:
+can't find file to patch at input line 5
+Perhaps you used the wrong -p or --strip option?
+The text leading up to this was:
+--------------------------
+|diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py
+|index 1234567..89abcdef 100644
+|--- a/django/contrib/admin/views.py
+|+++ b/django/contrib/admin/views.py
+--------------------------
+No file to patch.  Skipping patch.
+patch: **** unexpected end of file in patch
+
+2026-11-23 19:53:15,169 - INFO - Traceback (most recent call last):
+  File "/mnt/c/Users/allen/Documents/Kimi/Workspaces/agentRSI/FIDES/.venv-linux/lib/python3.14/site-packages/swebench/harness/run_evaluation.py", line 333, in run_instance
+    raise EvaluationError(
+    ...<3 lines>...
+    )
+swebench.harness.utils.EvaluationError: Error in evaluation for django__django-16100: >>>>> Patch Apply Failed:
+can't find file to patch at input line 5
+Perhaps you used the wrong -p or --strip option?
+The text leading up to this was:
+--------------------------
+|diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py
+|index 1234567..89abcdef 100644
+|--- a/django/contrib/admin/views.py
+|+++ b/django/contrib/admin/views.py
+--------------------------
+No file to patch.  Skipping patch.
+patch: **** unexpected end of file in patch
+
+Check (logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/django__django-16100/run_instance.log) for more information.
+
+2026-11-23 19:53:15,169 - INFO - Attempting to stop container sweb.eval.django__django-16100.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:53:30,661 - INFO - Container sweb.eval.django__django-16100.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d stopped successfully.
+2026-11-23 19:53:30,662 - INFO - Attempting to remove container sweb.eval.django__django-16100.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:53:30,974 - INFO - Container sweb.eval.django__django-16100.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d removed successfully.

@@ -1,0 +1,13 @@
+diff --git a/examples/pyproject.toml b/examples/pyproject.toml
+index 1234567..89abcdef 100644
+--- a/examples/pyproject.toml
++++ b/examples/pyproject.toml
+@@ -1,6 +1,6 @@
+ [tool.pylint.main]
+-# Analyse import fallback blocks. This can be used to support both Python 2 and 3
+-# compatible code, which means that the block might have code that exists only in
+-# one or another interpreter, leading to false positives when analysed.
++# Analyse import fallback blocks. This can be used to support both Python 2 and 3
++# compatible code, which means that the block might have code that exists only in
++# one or another interpreter, leading to false positives when analysed.
+ # analyse-fallback-blocks =

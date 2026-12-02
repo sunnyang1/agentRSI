@@ -1,0 +1,6 @@
+{
+  "status": "error",
+  "error_type": "SandboxInfraError",
+  "error": "sandbox exit 2; infrastructure failure: held-out sandbox error: existing candidate artifact conflicts with patch digest",
+  "official_evaluation": "not_run"
+}

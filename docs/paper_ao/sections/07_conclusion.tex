@@ -1,0 +1,18 @@
+
+\subsection{Summary of Contributions and Future Work}\label{subsec:summary}
+
+This paper presented ADL Lite, an event-first, Markdown-native capability-lifecycle registry. We analyzed its core categories through BFO, DOLCE, and UFO (Section~\ref{sec:ontological-analysis}); formalized a compact derivation semantics with eight machine-verified properties in Coq 8.18.0 (Theorems 1--7, 9) and one Python-level property (Theorem 8) (Section~\ref{sec:architecture}); and empirically verified the architecture on 201 EventChains (9,300 events) with zero integrity failures and linear scalability, extended by E27--E30 demonstrating $5\times10^5$-event scalability ($10^6$ projected), integrity under 10{,}000-agent contention, FAISS vector recall ${>}0.80$, and safe LLM-driven canonicalization (Section~\ref{sec:empirical-validation}). As of v0.6.0-alpha, the system incorporates a REST API with JWT authentication, an MCP server, SHACL validation, a Neo4j adapter, CRDT N$\geq$3 merge, and zstd+msgpack cold storage. The test suite comprises 1,651 tests (106 files) at 91\% coverage. ADL Lite is not a competing ontology production method; it is a complementary audit layer that records, validates, and audits the lifecycle of capabilities produced by any agent pipeline. The following tiers address the limitations from Section~\ref{subsec:limitations}.
+
+\subsection{Future Work}\label{subsec:future-work}
+
+We organize future work into four tiers.
+
+\textbf{Tier 1 (Critical):} \textbf{FW1}---automated OWL~2 DL alignment with BFO, DOLCE, and UFO using LogMap/AML, followed by ROBOT consistency validation of the aligned fragment (the current fragment already passes ROBOT validation; Appendix~\ref{app:owl-dl}). \textbf{FW4}---full W3C DID and Linked Data Proof integration, replacing self-declared identifiers with authenticated DIDs (Phase 2). \textbf{FW9}---Ontological Assertion Market: staking-based validation with slashing for overconfidence or collusion.
+
+\textbf{Tier 2 (High):} \textbf{FW5}---domain evaluation with IRB-approved human expert ratings on the IBM AML dataset, moving beyond synthetic pattern injection. \textbf{FW6}---full SHACL validation of L2 narrative structure and epistemic context learning for per-actor accuracy refinement. \textbf{FW10/12}---complete machine-checked proofs in Coq. Seven theorems (T1--T7, T9) are closed; T8 is a Python-level property not in the Coq scope. Three axioms in \texttt{Chain.v} have been replaced with full definitions, and we have introduced abstract Ed25519/SHA-256 primitives in \texttt{Crypto.v}. FW12 will replace the remaining six stubbed axioms with full definitions and prove theorem preservation under strengthened axioms.
+
+\textbf{Tier 3 (Medium):} \textbf{FW7}---extend LLM-driven canonicalization (validated in E30 with dry-run) to production mode with real LLM backends and human-in-the-loop review, plus RAG-injected domain knowledge. \textbf{FW8}---JSON-LD export for standards-compliant interoperability with additional Semantic Web toolchains.
+
+\textbf{Tier 4 (Long-term):} \textbf{FW13}---integration with emerging agent registry standards (A2A, AGNTCY, NANDA, Entra) through adapter modules; MCP is already implemented in v0.6.0-alpha (Appendix~\ref{app:implementation}).
+
+The three-phase authentication roadmap (Phase 1 current, Phase 1.5 implemented, Phase 2 planned, Phase 3 future) is detailed in Appendix~K, together with the hash-stability migration path and its impact on $\delta$, $\gamma$, and preconditions.

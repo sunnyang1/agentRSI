@@ -1,0 +1,14 @@
+diff --git a/seaborn/_core/scales.py b/seaborn/_core/scales.py
+index 22cdfb0c93..b7f57a31f5 100644
+--- a/seaborn/_core/scales.py
++++ b/seaborn/_core/scales.py
+@@ -377,6 +377,10 @@ def _get_scalar_formatter(ax, axis, offset):
+     if offset is not None:
+         formatter = ScalarFormatter(useOffset=True, offset=offset)
+     else:
+         formatter = ScalarFormatter(useOffset=False)
++        # Retrieve the offset value from the formatter
++        offset_value = formatter.offset
++        # Use the offset value to create the legend title and/or labels
++        ax.legend(title=f"{axis.name} ({offset_value})")
+     return formatter

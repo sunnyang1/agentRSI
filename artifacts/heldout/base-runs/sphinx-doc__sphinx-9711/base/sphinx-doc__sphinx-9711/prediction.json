@@ -1,0 +1,5 @@
+{
+  "instance_id": "sphinx-doc__sphinx-9711",
+  "model_name_or_path": "qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c",
+  "model_patch": "diff --git a/doc/development/tutorials/examples/README.rst b/doc/development/tutorials/examples/README.rst\nindex 0000000..0000000\n--- a/doc/development/tutorials/examples/README.rst\n+++ b/doc/development/tutorials/examples/README.rst\ndiff --git a/setup.cfg b/setup.cfg\nindex 0000000..0000000\n--- a/setup.cfg\n+++ b/setup.cfg\ndiff --git a/setup.py b/setup.py\nindex 0000000..0000000\n--- a/setup.py\n+++ b/setup.py\ndiff --git a/MANIFEST.in b/MANIFEST.in\nindex 0000000..0000000\n--- a/MANIFEST.in\n+++ b/MANIFEST.in\ndiff --git a/package.json b/package.json\nindex 0000000..0000000\n--- a/package.json\n+++ b/package.json\ndiff --git a/tox.ini b/tox.ini\nindex 0000000..0000000\n--- a/tox.ini\n+++ b/tox.ini\ndiff --git a/.circleci/config.yml b/.circleci/config.yml\nindex 0000000..0000000\n--- a/.circleci/config.yml\n+++ b/.circleci/config.yml\n"
+}

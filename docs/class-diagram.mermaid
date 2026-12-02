@@ -1,0 +1,48 @@
+classDiagram
+    class GraphBackend {
+        <<Protocol>>
+        +add_edge(source: str, target: str, relation: str, confidence: float) None
+        +bfs(concept_id: str, depth: int) list[tuple[str, str, float]]
+        +__contains__(node: str) bool
+        +node_count() int
+        +close() None
+    }
+
+    class Neo4jGraphAdapter {
+        -_driver: Driver
+        -_database: str
+        +__init__(uri: str | None, user: str | None, password: str | None, database: str | None) None
+        +add_edge(source: str, target: str, relation: str, confidence: float) None
+        +bfs(concept_id: str, depth: int) list[tuple[str, str, float]]
+        +__contains__(node: str) bool
+        +node_count() int
+        +close() None
+        -_run(query: str, params: dict) Result
+    }
+
+    class WarmIndex {
+        -graph: nx.DiGraph | None
+        -graph_backend: GraphBackend | None
+        +__init__(db_path: str, graph_backend: GraphBackend | None) None
+        +_add_relation(rel: ADLRelationBlock) None
+        +get_related(concept_id: str, depth: int) list[tuple[str, str, float]]
+        +delete_document(adl_id: str) None
+        +close() None
+    }
+
+    class ADLRelationBlock {
+        +source: str
+        +relation: str
+        +target: str
+        +confidence: float
+    }
+
+    class ADLMemory {
+        +warm: WarmIndex
+        +find_related(adl_id: str, depth: int) list[tuple[str, str, float]]
+    }
+
+    GraphBackend <|.. Neo4jGraphAdapter : implements
+    WarmIndex o-- GraphBackend : optional
+    WarmIndex ..> ADLRelationBlock : uses
+    ADLMemory o-- WarmIndex : contains

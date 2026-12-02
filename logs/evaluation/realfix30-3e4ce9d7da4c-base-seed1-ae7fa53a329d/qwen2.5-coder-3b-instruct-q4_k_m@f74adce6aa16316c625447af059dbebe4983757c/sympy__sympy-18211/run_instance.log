@@ -1,0 +1,29 @@
+2026-11-23 19:55:49,013 - INFO - Creating container for sympy__sympy-18211...
+2026-11-23 19:55:49,139 - INFO - Container for sympy__sympy-18211 created: 967dc92ce90daa3b4fde93f2cf6e891fc06a0756427b735c45f25dc37565ddbe
+2026-11-23 19:55:49,358 - INFO - Container for sympy__sympy-18211 started: 967dc92ce90daa3b4fde93f2cf6e891fc06a0756427b735c45f25dc37565ddbe
+2026-11-23 19:55:49,362 - INFO - Intermediate patch for sympy__sympy-18211 written to logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/sympy__sympy-18211/patch.diff, now applying to container...
+2026-11-23 19:55:49,573 - INFO - Failed to apply patch to container: git apply --verbose
+2026-11-23 19:55:50,402 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-11-23 19:55:50,726 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-11-23 19:55:51,046 - INFO - Failed to apply patch to container: patch --batch --forward --fuzz=5 -p1 -i
+2026-11-23 19:55:51,123 - INFO - >>>>> Patch Apply Failed:
+patch: **** malformed patch at line 12:  
+
+patching file sympy/solvers/solveset.py
+
+2026-11-23 19:55:51,126 - INFO - Traceback (most recent call last):
+  File "/mnt/c/Users/allen/Documents/Kimi/Workspaces/agentRSI/FIDES/.venv-linux/lib/python3.14/site-packages/swebench/harness/run_evaluation.py", line 333, in run_instance
+    raise EvaluationError(
+    ...<3 lines>...
+    )
+swebench.harness.utils.EvaluationError: Error in evaluation for sympy__sympy-18211: >>>>> Patch Apply Failed:
+patch: **** malformed patch at line 12:  
+
+patching file sympy/solvers/solveset.py
+
+Check (logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/sympy__sympy-18211/run_instance.log) for more information.
+
+2026-11-23 19:55:51,127 - INFO - Attempting to stop container sweb.eval.sympy__sympy-18211.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:56:06,730 - INFO - Container sweb.eval.sympy__sympy-18211.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d stopped successfully.
+2026-11-23 19:56:06,733 - INFO - Attempting to remove container sweb.eval.sympy__sympy-18211.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:56:07,028 - INFO - Container sweb.eval.sympy__sympy-18211.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d removed successfully.

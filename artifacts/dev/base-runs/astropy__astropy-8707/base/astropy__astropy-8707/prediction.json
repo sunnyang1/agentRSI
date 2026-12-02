@@ -1,0 +1,5 @@
+{
+  "instance_id": "astropy__astropy-8707",
+  "model_name_or_path": "qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c",
+  "model_patch": "diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py\nindex 1234567..89abcdef 100644\n--- a/astropy/io/fits/header.py\n+++ b/astropy/io/fits/header.py\n@@ -1,6 +1,7 @@\n from __future__ import division, print_function, absolute_import\n+from typing import Union\n\n import numpy as np\n from astropy.io import fits\n"
+}

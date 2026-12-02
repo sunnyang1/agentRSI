@@ -1,0 +1,6 @@
+{
+  "status": "error",
+  "error_type": "SandboxInfraError",
+  "error": "sandbox exit 2; infrastructure failure: held-out sandbox error: held-out sandbox execution failed: [Errno 2] No such file or directory: 'docker'",
+  "official_evaluation": "not_run"
+}

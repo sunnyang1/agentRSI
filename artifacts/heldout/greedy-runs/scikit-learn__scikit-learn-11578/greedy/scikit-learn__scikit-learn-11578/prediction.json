@@ -1,0 +1,5 @@
+{
+  "instance_id": "scikit-learn__scikit-learn-11578",
+  "model_name_or_path": "qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c",
+  "model_patch": "diff --git a/sklearn/linear_model/logistic.py b/sklearn/linear_model/logistic.py\nindex 7a5b5b5..b0a5b5b 100644\n--- a/sklearn/linear_model/logistic.py\n+++ b/sklearn/linear_model/logistic.py\n@@ -922,7 +922,7 @@ def _log_reg_scoring_path(X, y, train, test, fit_intercept=True, scoring='accuracy',\n         log_reg = LogisticRegression(fit_intercept=fit_intercept)\n         log_reg.coef_ = coef[:, :-1]\n         log_reg.intercept_ = coef[:, -1]\n-        scores.append(scoring(log_reg, X_test, y_test))\n+        scores.append(scoring(log_reg, X_test, y_test, multi_class=multi_class))\n     return coefs, intercepts, scores, n_iter\n\n def _log_reg_path(X, y, train, test, fit_intercept=True, scoring='accuracy',\n"
+}

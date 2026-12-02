@@ -1,0 +1,45 @@
+2026-11-23 19:53:27,977 - INFO - Creating container for matplotlib__matplotlib-24026...
+2026-11-23 19:53:28,083 - INFO - Container for matplotlib__matplotlib-24026 created: 30cc5ddb849de0483a3d3eeb16ed81700cdaa05e1014d59e76303efbc0fccdaf
+2026-11-23 19:53:28,290 - INFO - Container for matplotlib__matplotlib-24026 started: 30cc5ddb849de0483a3d3eeb16ed81700cdaa05e1014d59e76303efbc0fccdaf
+2026-11-23 19:53:28,294 - INFO - Intermediate patch for matplotlib__matplotlib-24026 written to logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/matplotlib__matplotlib-24026/patch.diff, now applying to container...
+2026-11-23 19:53:28,490 - INFO - Failed to apply patch to container: git apply --verbose
+2026-11-23 19:53:30,206 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-11-23 19:53:30,419 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-11-23 19:53:30,628 - INFO - Failed to apply patch to container: patch --batch --forward --fuzz=5 -p1 -i
+2026-11-23 19:53:30,708 - INFO - >>>>> Patch Apply Failed:
+can't find file to patch at input line 5
+Perhaps you used the wrong -p or --strip option?
+The text leading up to this was:
+--------------------------
+|diff --git a/matplotlib/stackplot.py b/matplotlib/stackplot.py
+|index 14c96b5..14c96b5 100644
+|--- a/matplotlib/stackplot.py
+|+++ b/matplotlib/stackplot.py
+--------------------------
+No file to patch.  Skipping patch.
+1 out of 1 hunk ignored
+
+2026-11-23 19:53:30,712 - INFO - Traceback (most recent call last):
+  File "/mnt/c/Users/allen/Documents/Kimi/Workspaces/agentRSI/FIDES/.venv-linux/lib/python3.14/site-packages/swebench/harness/run_evaluation.py", line 333, in run_instance
+    raise EvaluationError(
+    ...<3 lines>...
+    )
+swebench.harness.utils.EvaluationError: Error in evaluation for matplotlib__matplotlib-24026: >>>>> Patch Apply Failed:
+can't find file to patch at input line 5
+Perhaps you used the wrong -p or --strip option?
+The text leading up to this was:
+--------------------------
+|diff --git a/matplotlib/stackplot.py b/matplotlib/stackplot.py
+|index 14c96b5..14c96b5 100644
+|--- a/matplotlib/stackplot.py
+|+++ b/matplotlib/stackplot.py
+--------------------------
+No file to patch.  Skipping patch.
+1 out of 1 hunk ignored
+
+Check (logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/matplotlib__matplotlib-24026/run_instance.log) for more information.
+
+2026-11-23 19:53:30,712 - INFO - Attempting to stop container sweb.eval.matplotlib__matplotlib-24026.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:53:46,155 - INFO - Container sweb.eval.matplotlib__matplotlib-24026.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d stopped successfully.
+2026-11-23 19:53:46,156 - INFO - Attempting to remove container sweb.eval.matplotlib__matplotlib-24026.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:53:46,326 - INFO - Container sweb.eval.matplotlib__matplotlib-24026.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d removed successfully.

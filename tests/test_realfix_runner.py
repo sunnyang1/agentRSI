@@ -1,0 +1,188 @@
+"""Offline tests for the minimal RealFix model execution and evidence boundary."""
+
+from __future__ import annotations
+
+import json
+import sys
+
+import pytest
+
+from experiments.realfix_model import ModelReply, ModelUsage
+from experiments.realfix_runner import (
+    ExternalSandboxEvaluator,
+    RealFixTaskRunner,
+    SandboxInfraError,
+)
+from experiments.realfix_search import Evaluation
+
+
+def _task(split: str = "dev") -> dict[str, str]:
+    return {
+        "instance_id": "owner__project-1",
+        "repo": "owner/project",
+        "problem_statement": "Fix the parser without changing tests.",
+        "base_commit": "a" * 40,
+        "split": split,
+    }
+
+
+def _common(calls: int = 3, tokens: int = 1000) -> dict:
+    return {
+        "model_name_or_path": "model-x",
+        "scaffold": "realfix-scaffold-v1",
+        "seed": 7,
+        "budget_per_task": {"token_budget": tokens, "model_call_budget": calls},
+    }
+
+
+class _FakeModel:
+    def __init__(self, patches: list[str]):
+        self._patches = patches
+        self.calls: list[dict] = []
+
+    def generate(self, messages, *, seed, max_tokens=None):
+        index = len(self.calls)
+        self.calls.append(
+            {
+                "messages": messages,
+                "seed": seed,
+                "max_tokens": max_tokens,
+            }
+        )
+        patch = self._patches[min(index, len(self._patches) - 1)]
+        return ModelReply(
+            text=patch,
+            usage=ModelUsage(prompt_tokens=8, completion_tokens=12, total_tokens=20),
+            raw_response={"id": f"fake-{index}", "choices": [{"message": {"content": patch}}]},
+        )
+
+
+def _patch(value: str) -> str:
+    return (
+        "diff --git a/src/parser.py b/src/parser.py\n"
+        "--- a/src/parser.py\n"
+        "+++ b/src/parser.py\n"
+        "@@ -1 +1 @@\n"
+        f'-VALUE = "old-{value}"\n'
+        f'+VALUE = "fixed-{value}"\n'
+    )
+
+
+def test_base_generates_one_prediction_and_records_actual_resources(tmp_path):
+    model = _FakeModel([_patch("base")])
+    runner = RealFixTaskRunner(model, _common(), tmp_path)
+
+    result = runner.run(
+        _task(),
+        arm="base",
+        repository_context="BASE COMMIT\nSOURCE CONTEXT",
+        evaluator=lambda patch: Evaluation(admissible=True, failed_tests=0, error_tests=0),
+    )
+
+    assert result.prediction == {
+        "instance_id": "owner__project-1",
+        "model_name_or_path": "model-x",
+        "model_patch": _patch("base"),
+    }
+    assert len(model.calls) == 1
+    assert result.resources["model_calls"] == 1
+    assert result.resources["total_tokens"] == 20
+    assert result.resources["wall_time_ms"] >= 0
+    assert result.resources["cost_usd"] is None
+    assert result.status == "model_prediction_generated_not_officially_evaluated"
+    assert result.responses_path.is_file()
+    assert result.trace_path.is_file()
+    response = json.loads(result.responses_path.read_text(encoding="utf-8").strip())
+    assert response["response"]["id"] == "fake-0"
+    assert "api_key" not in json.dumps(response).lower()
+
+
+def test_iterative_uses_latest_parent_and_stops_cleanly_at_token_cap(tmp_path):
+    model = _FakeModel([_patch("one"), _patch("two"), _patch("three")])
+    runner = RealFixTaskRunner(model, _common(calls=3, tokens=20), tmp_path)
+    evaluations = iter(
+        [
+            Evaluation(admissible=True, failed_tests=2, error_tests=0),
+            Evaluation(admissible=True, failed_tests=1, error_tests=0),
+            Evaluation(admissible=True, failed_tests=0, error_tests=0),
+        ]
+    )
+
+    result = runner.run(
+        _task(),
+        arm="iterative",
+        repository_context="SOURCE CONTEXT",
+        evaluator=lambda patch: next(evaluations),
+    )
+
+    assert len(model.calls) == 1
+    assert result.resources["total_tokens"] == 20
+    assert result.prediction["model_patch"] == _patch("one")
+    assert result.resources["budget_exceeded"] is False
+
+
+def test_non_base_requires_an_explicit_sandbox_evaluator(tmp_path):
+    runner = RealFixTaskRunner(_FakeModel([_patch("one")]), _common(), tmp_path)
+
+    with pytest.raises(ValueError, match="sandbox evaluator"):
+        runner.run(_task(), arm="greedy", repository_context="SOURCE", evaluator=None)
+
+
+def test_empty_model_patch_is_preserved_for_official_failure_scoring(tmp_path):
+    runner = RealFixTaskRunner(_FakeModel(["I could not produce a patch"]), _common(), tmp_path)
+
+    result = runner.run(
+        _task(),
+        arm="base",
+        repository_context="SOURCE CONTEXT",
+        evaluator=lambda patch: Evaluation(admissible=True, failed_tests=0, error_tests=0),
+    )
+
+    assert result.prediction["model_patch"] == ""
+    assert json.loads(result.prediction_path.read_text(encoding="utf-8"))["model_patch"] == ""
+
+
+def test_external_sandbox_protocol_and_infrastructure_failure(tmp_path):
+    task = _task(split="held_out")
+    request_probe = (
+        "import json,sys; "
+        "request=json.load(sys.stdin); "
+        "assert set(request['task']) == {'instance_id','repo','problem_statement','base_commit','split'}; "
+        "assert request['allowed_feedback'] == 'existing-base-tests-only'; "
+        "print(json.dumps({'admissible': True, 'failed_tests': 2, 'error_tests': 0, "
+        "'feedback': 'two existing tests failed', 'protected_paths': []}))"
+    )
+    evaluator = ExternalSandboxEvaluator(
+        [sys.executable, "-c", request_probe], task=task, timeout_seconds=10
+    )
+
+    result = evaluator(_patch("candidate"))
+
+    assert result.failed_tests == 2
+    assert result.feedback == "two existing tests failed"
+
+    failing = ExternalSandboxEvaluator(
+        [sys.executable, "-c", "import sys; sys.exit(7)"],
+        task=task,
+        timeout_seconds=10,
+    )
+    with pytest.raises(SandboxInfraError, match="exit 7"):
+        failing(_patch("candidate"))
+
+
+def test_held_out_uses_only_manifest_task_fields_in_prompt(tmp_path):
+    model = _FakeModel([_patch("held-out")])
+    runner = RealFixTaskRunner(model, _common(), tmp_path)
+    task = _task(split="held_out")
+
+    runner.run(
+        task,
+        arm="base",
+        repository_context="ONLY BASE SOURCE; NO GOLD OR TEST PATCH",
+        evaluator=lambda patch: Evaluation(admissible=True, failed_tests=0, error_tests=0),
+    )
+
+    prompt = json.dumps(model.calls[0]["messages"])
+    assert task["problem_statement"] in prompt
+    assert "gold patch" not in prompt.lower()
+    assert "test patch content" not in prompt.lower()

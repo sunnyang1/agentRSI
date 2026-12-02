@@ -1,0 +1,85 @@
+{
+  "normalizer_version": "realfix-official-normalizer-v1",
+  "status": "official_swebench_evaluated",
+  "arm": "base",
+  "run_id": "realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d",
+  "common": {
+    "model_name_or_path": "qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c",
+    "scaffold": "realfix-scaffold-v1",
+    "seed": 1,
+    "budget_per_task": {
+      "token_budget": 50000,
+      "model_call_budget": 12
+    }
+  },
+  "manifest_sha256": "f7c0e64ff7bb92a9d1da11a532b7d4b8ec7198c26fb5f9b1e303e41212d969f7",
+  "source_results_sha256": "1ab3f6b23c89e9cb061e3e0ff446eb5b979938ef6b63af96b61232b0aafc0632",
+  "predictions_sha256": "ae7fa53a329d61c006bee785b55da32619ed723dd4b1e23f377c52110ce981ca",
+  "total": 30,
+  "resolved": 0,
+  "resolved_rate": 0.0,
+  "resolved_ids": [],
+  "unresolved_ids": [
+    "astropy__astropy-7671",
+    "astropy__astropy-8707",
+    "mwaskom__seaborn-3187",
+    "psf__requests-2931",
+    "pylint-dev__pylint-6386",
+    "pylint-dev__pylint-7080",
+    "sphinx-doc__sphinx-8056",
+    "sphinx-doc__sphinx-9230",
+    "sympy__sympy-13798"
+  ],
+  "error_ids": [
+    "astropy__astropy-13453",
+    "django__django-11880",
+    "django__django-13809",
+    "django__django-16100",
+    "matplotlib__matplotlib-24026",
+    "matplotlib__matplotlib-24570",
+    "matplotlib__matplotlib-25332",
+    "mwaskom__seaborn-3069",
+    "pallets__flask-5014",
+    "psf__requests-1142",
+    "pydata__xarray-3677",
+    "pydata__xarray-4356",
+    "pytest-dev__pytest-5631",
+    "pytest-dev__pytest-7432",
+    "pytest-dev__pytest-7982",
+    "scikit-learn__scikit-learn-11578",
+    "scikit-learn__scikit-learn-13779",
+    "scikit-learn__scikit-learn-25747",
+    "sphinx-doc__sphinx-9711",
+    "sympy__sympy-17318",
+    "sympy__sympy-18211"
+  ],
+  "empty_patch_ids": [],
+  "infra_failure_ids": [],
+  "ambiguous_failure_ids": [
+    "mwaskom__seaborn-3187"
+  ],
+  "split_rates": {
+    "dev": {
+      "total": 6,
+      "resolved": 0,
+      "resolved_rate": 0.0
+    },
+    "held_out": {
+      "total": 24,
+      "resolved": 0,
+      "resolved_rate": 0.0
+    }
+  },
+  "counts": {
+    "total_instances": 30,
+    "submitted_instances": 30,
+    "completed_instances": 9,
+    "resolved_instances": 0,
+    "unresolved_instances": 9,
+    "error_instances": 21,
+    "empty_patch_instances": 0,
+    "infra_failure_instances": 0,
+    "ambiguous_failure_instances": 1
+  },
+  "boundary": "Normalized from an official results.json; no statistical significance is implied."
+}

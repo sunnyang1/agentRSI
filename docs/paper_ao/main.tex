@@ -1,0 +1,185 @@
+\documentclass[11pt,a4paper]{article}
+
+% ---------------------------------------------------------------------------
+% Packages
+% ---------------------------------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{stmaryrd}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{natbib}
+\usepackage{enumitem}
+\usepackage{calc}
+\usepackage{multirow}
+\usepackage{tabularx}
+
+% Theorem environments
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{coretheorem}{Theorem}
+\newtheorem{corollary}{Corollary}[section]
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{proposition}{Proposition}[section]
+
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}[section]
+
+% Line length
+\setlength{\textwidth}{6.5in}
+\setlength{\oddsidemargin}{0in}
+\setlength{\evensidemargin}{0in}
+\setlength{\textheight}{9in}
+\setlength{\topmargin}{-0.5in}
+
+% Listings style
+\lstset{
+    basicstyle=\small\ttfamily,
+    breaklines=true,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    keywordstyle=\color{blue},
+    commentstyle=\color{green!50!black},
+    stringstyle=\color{red},
+}
+
+% Define Turtle language for listings (used in PROV-O examples)
+\lstdefinelanguage{Turtle}{
+    morekeywords={a,@prefix,@base,PREFIX,BASE,TRUE,FALSE},
+    sensitive=false,
+    morecomment=[l]{\#},
+    morestring=[b]{"},
+    morestring=[s]{<>},
+}
+
+% ---------------------------------------------------------------------------
+% Title
+% ---------------------------------------------------------------------------
+\title{ADL Lite: An Event-First Capability-Lifecycle Registry for LLM Agent Ecosystems}
+
+\author{
+    Anonymous Authors \\
+    \textit{Affiliation withheld for peer review}
+}
+
+\date{}
+
+% ---------------------------------------------------------------------------
+% Document
+% ---------------------------------------------------------------------------
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\input{sections/abstract}
+\end{abstract}
+
+\noindent\textbf{Keywords:}
+agent audit; capability registry; lifecycle audit; event sourcing; multi-agent systems; provenance; operational ontology
+
+\section{Introduction}\label{sec:introduction}
+\input{sections/01_introduction}
+
+\section{Related Work}\label{sec:related-work}
+\input{sections/02_related_work}
+
+\section{Ontological Analysis of ADL Lite}\label{sec:ontological-analysis}
+\input{sections/03_ontological_analysis}
+
+\section{Architecture and Formal Semantics}\label{sec:architecture}
+\input{sections/04_architecture}
+
+\section{Empirical Validation}\label{sec:empirical-validation}
+\input{sections/05_empirical_validation}
+
+\section{Discussion}\label{sec:discussion}
+\input{sections/06_discussion}
+
+\section{Conclusion and Future Work}\label{sec:conclusion}
+\input{sections/07_conclusion}
+
+% ---------------------------------------------------------------------------
+% Supplementary Material
+% The full appendices (OWL 2 DL axiomatization, SHACL shapes, adversarial
+% test suite, reproducibility protocol, proof sketches, and implementation
+% details) are provided in the accompanying supplementary document
+% (supplementary.pdf). For journal submission the detailed appendices have
+% been moved out of the main text; each summary subsection below preserves
+% the cross-reference labels used in the body so that in-text
+% \ref{app:...} references continue to resolve.
+% ---------------------------------------------------------------------------
+\appendix
+\section{Supplementary Material}\label{app:supplementary}
+
+The full paper is accompanied by an online supplementary document
+(\texttt{supplementary.pdf}; sources under \texttt{supplementary/}) that
+contains the complete OWL~2 DL axiomatization, the SHACL shape graph, the
+adversarial integrity test suite, the reproducibility protocol, proof
+sketches for all formal theorems, the extended comparison tables, and the
+implementation infrastructure details. Each item below summarises the
+corresponding appendix and indicates where the full content can be found;
+all in-text references to the appendices resolve to the summaries below.
+
+\subsection{OWL 2 DL Axiomatization}\label{app:owl-dl}
+The complete OWL~2 DL alignment fragment---core category axioms, bridge
+axioms equating ADL~Lite classes with BFO/IAO intersections, identity axioms,
+FORK lineage axioms, L3 relation predicates, ontological dependence axioms
+(D2--D5), lifecycle event classes, and the fourteen competency questions with
+their SPARQL queries---is provided in Appendix~A of the supplementary document
+(source: \texttt{supplementary/appendix\_a\_owl\_dl.tex}; executable Turtle:
+\texttt{supplementary/adl\_lite\_core\_v2.owl}). The fragment has been
+validated with ROBOT~\cite{jackson2019robot}: OWL~2 DL profile conformance,
+structural consistency, and SPARQL constraint verification are confirmed
+(full report: \texttt{docs/OWL2\_DL\_ROBOT\_VALIDATION\_REPORT.md}).
+\label{subsec:validation-robot}
+
+\subsection{SHACL Shapes}\label{app:shacl}
+The SHACL shape graph for L3 relation and L4 action validation (six shapes;
+five of eight constraints in SHACL Core, three requiring SHACL-SPARQL) is
+provided in Appendix~B of the supplementary document (source:
+\texttt{supplementary/appendix\_b\_shacl.tex}).
+
+\subsection{Adversarial Integrity Test Suite}\label{app:adversarial}
+The full adversarial integrity test suite, including the undetectable-attack
+taxonomy, collusion analyses, and the E4e adversarial trials, is provided in
+Appendix~C of the supplementary document (source:
+\texttt{supplementary/appendix\_c\_adversarial.tex}).
+
+\subsection{Experiment Runner and Reproducibility}\label{app:reproduce}
+The experiment runner, environment specification, data provenance, and full
+reproducibility protocol for experiments E1--E37 are provided in Appendix~D
+of the supplementary document (source:
+\texttt{supplementary/appendix\_d\_reproducibility.tex}).
+
+\subsection{Proof Sketches for Formal Theorems}\label{app:proofs}
+Complete proof sketches for all formal results (Theorems 1--9, the status
+lattice and CRDT theorems, the decidability and complexity results, and the
+Coq-verified statements) are provided in Appendix~E of the supplementary
+document (source: \texttt{supplementary/appendix\_e\_proofs.tex}).
+
+\subsection{Implementation Infrastructure Details}\label{app:implementation}
+Full module descriptions of the implementation layer---calibration, Semantic
+Web interoperability, split-lock concurrency, vector search, Merkle anchors,
+LLM canonicalisation, REST API, MCP server, SHACL validation, Neo4j adapter,
+CRDT multi-way merge, multi-tenant isolation, and the trust model---are
+provided in Appendix~N of the supplementary document (source:
+\texttt{supplementary/appendix\_n\_implementation.tex}).
+
+\bibliographystyle{plainnat}
+\setlength{\bibsep}{0.0em plus 0.3ex}
+\bibliography{references}
+
+\end{document}

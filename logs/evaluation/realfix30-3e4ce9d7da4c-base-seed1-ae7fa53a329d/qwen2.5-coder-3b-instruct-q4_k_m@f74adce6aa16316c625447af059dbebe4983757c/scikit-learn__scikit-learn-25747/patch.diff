@@ -1,0 +1,16 @@
+diff --git a/doc/README.md b/doc/README.md
+index 1234567..89abcdef 100644
+--- a/doc/README.md
++++ b/doc/README.md
+@@ -1,6 +1,6 @@
+ # Documentation for scikit-learn
+
+-This directory contains the full manual and website as displayed at
+-http://scikit-learn.org. See
+-http://scikit-learn.org/dev/developers/contributing.html#documentation for
++detailed information about the documentation. 
++
++This directory contains the full manual and website as displayed at
++http://scikit-learn.org. See
++http://scikit-learn.org/dev/developers/contributing.html#documentation for
+ detailed information about the documentation. 

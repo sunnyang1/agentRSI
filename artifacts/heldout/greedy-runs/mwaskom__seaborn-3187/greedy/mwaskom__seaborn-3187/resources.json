@@ -1,0 +1,89 @@
+{
+  "model_calls": 12,
+  "prompt_tokens": 51278,
+  "completion_tokens": 2876,
+  "total_tokens": 54154,
+  "model_wall_time_ms": 1327465.104,
+  "wall_time_ms": 1329137.327,
+  "cost_usd": null,
+  "budget_exceeded": true,
+  "budget_caps": {
+    "token_budget": 50000,
+    "model_call_budget": 12
+  },
+  "call_records": [
+    {
+      "prompt_tokens": 4273,
+      "completion_tokens": 203,
+      "total_tokens": 4476,
+      "model_wall_time_ms": 27015.223
+    },
+    {
+      "prompt_tokens": 4273,
+      "completion_tokens": 199,
+      "total_tokens": 4472,
+      "model_wall_time_ms": 25075.998
+    },
+    {
+      "prompt_tokens": 4273,
+      "completion_tokens": 254,
+      "total_tokens": 4527,
+      "model_wall_time_ms": 31897.639
+    },
+    {
+      "prompt_tokens": 4273,
+      "completion_tokens": 203,
+      "total_tokens": 4476,
+      "model_wall_time_ms": 26601.014
+    },
+    {
+      "prompt_tokens": 4273,
+      "completion_tokens": 507,
+      "total_tokens": 4780,
+      "model_wall_time_ms": 177817.461
+    },
+    {
+      "prompt_tokens": 4273,
+      "completion_tokens": 199,
+      "total_tokens": 4472,
+      "model_wall_time_ms": 145416.107
+    },
+    {
+      "prompt_tokens": 4273,
+      "completion_tokens": 201,
+      "total_tokens": 4474,
+      "model_wall_time_ms": 143496.367
+    },
+    {
+      "prompt_tokens": 4273,
+      "completion_tokens": 201,
+      "total_tokens": 4474,
+      "model_wall_time_ms": 151540.845
+    },
+    {
+      "prompt_tokens": 4273,
+      "completion_tokens": 240,
+      "total_tokens": 4513,
+      "model_wall_time_ms": 149254.787
+    },
+    {
+      "prompt_tokens": 4273,
+      "completion_tokens": 203,
+      "total_tokens": 4476,
+      "model_wall_time_ms": 147606.086
+    },
+    {
+      "prompt_tokens": 4274,
+      "completion_tokens": 263,
+      "total_tokens": 4537,
+      "model_wall_time_ms": 156951.321
+    },
+    {
+      "prompt_tokens": 4274,
+      "completion_tokens": 203,
+      "total_tokens": 4477,
+      "model_wall_time_ms": 144792.254
+    }
+  ],
+  "budget_semantics": "Equal caps do not imply equal consumption. Base makes at most one model call; compare the actual calls, tokens, wall time, and cost recorded for every arm."
+}

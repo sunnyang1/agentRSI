@@ -1,0 +1,11 @@
+diff --git a/flask/blueprints.py b/flask/blueprints.py
+index 7ee9ceb71e868944a46e1ff00b506772a53a4f1d..b5a5b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b 100644
+--- a/flask/blueprints.py
++++ b/flask/blueprints.py
+@@ -1,6 +1,7 @@
+ from __future__ import annotations
+ import re
++from typing import Optional
+
+ from werkzeug.utils import import_string
+ from werkzeug.routing import Rule, Map

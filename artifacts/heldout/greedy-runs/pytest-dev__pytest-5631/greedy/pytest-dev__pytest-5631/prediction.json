@@ -1,0 +1,5 @@
+{
+  "instance_id": "pytest-dev__pytest-5631",
+  "model_name_or_path": "qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c",
+  "model_patch": "diff --git a/doc/en/_themes/flask_small.rst b/doc/en/_themes/flask_small.rst\nindex 1234567..89abcdef 100644\n--- a/doc/en/_themes/flask_small.rst\n+++ b/doc/en/_themes/flask_small.rst\n@@ -1,4 +1,4 @@\n-Flask Sphinx Styles\n+Flask Sphinx Styles (Small)\n"
+}

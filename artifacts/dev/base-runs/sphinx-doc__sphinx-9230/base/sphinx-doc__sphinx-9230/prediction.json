@@ -1,0 +1,5 @@
+{
+  "instance_id": "sphinx-doc__sphinx-9230",
+  "model_name_or_path": "qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c",
+  "model_patch": "diff --git a/doc/development/tutorials/examples/README.rst b/doc/development/tutorials/examples/README.rst\nindex 0000000..0000000\n--- a/doc/development/tutorials/examples/README.rst\n+++ b/doc/development/tutorials/examples/README.rst\n@@ -1,3 +1,3 @@\n-:orphan:\n+.. orphan:\n\n Tutorial examples\n"
+}

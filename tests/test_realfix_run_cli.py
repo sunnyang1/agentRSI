@@ -1,0 +1,119 @@
+"""Offline CLI tests for controlled RealFix prediction generation."""
+
+from __future__ import annotations
+
+import argparse
+import json
+
+import pytest
+
+from experiments.exp_fides_realfix_run import _base_url, run
+from experiments.realfix import RealFixError
+from experiments.realfix_experiment import build_experiment_plan
+from experiments.realfix_model import ModelReply, ModelUsage
+from tests.test_realfix_experiment import _manifest
+
+
+def _plan(manifest):
+    return build_experiment_plan(
+        manifest,
+        model_name_or_path="model-x",
+        scaffold="realfix-scaffold-v1",
+        seed=7,
+        token_budget=1000,
+        model_call_budget=3,
+    )
+
+
+def _args(tmp_path, manifest, plan, arm="base", split="dev"):
+    task = next(task for task in manifest["tasks"] if task["split"] == split)
+    manifest_path = tmp_path / "manifest.json"
+    plan_path = tmp_path / "plan.json"
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    plan_path.write_text(json.dumps(plan), encoding="utf-8")
+    return argparse.Namespace(
+        manifest=manifest_path,
+        plan=plan_path,
+        arm=arm,
+        instance_id=[task["instance_id"]],
+        allow_held_out=False,
+        base_url="http://127.0.0.1:8000/v1",
+        api_key_env="TEST_REALFIX_KEY",
+        model_timeout=10.0,
+        repository_cache=tmp_path / "repositories",
+        predictions=tmp_path / f"{arm}.jsonl",
+        work_dir=tmp_path / "work",
+        prompt_cost_per_million=None,
+        completion_cost_per_million=None,
+        sandbox_timeout=10.0,
+        sandbox_command=None,
+    )
+
+
+def test_cli_rejects_held_out_without_explicit_opt_in(tmp_path):
+    manifest = _manifest(tmp_path)
+    args = _args(tmp_path, manifest, _plan(manifest), split="held_out")
+
+    with pytest.raises(RealFixError, match="--allow-held-out"):
+        run(args)
+
+
+def test_cli_rejects_multi_candidate_arm_without_sandbox(tmp_path):
+    manifest = _manifest(tmp_path)
+    args = _args(tmp_path, manifest, _plan(manifest), arm="greedy")
+
+    with pytest.raises(RealFixError, match="--sandbox-command"):
+        run(args)
+
+
+def test_base_url_rejects_embedded_credentials():
+    with pytest.raises(RealFixError, match="credentials"):
+        _base_url("https://user:secret@example.invalid/v1")
+
+
+def test_offline_single_dev_cli_generation_is_not_an_official_eval(tmp_path, monkeypatch):
+    manifest = _manifest(tmp_path)
+    args = _args(tmp_path, manifest, _plan(manifest))
+    patch = "diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\n"
+
+    class FakeModel:
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+
+        def generate(self, messages, *, seed, max_tokens=None):
+            return ModelReply(
+                text=patch,
+                usage=ModelUsage(prompt_tokens=5, completion_tokens=7, total_tokens=12),
+                raw_response={"id": "offline-cli", "choices": []},
+            )
+
+    class FakeReader:
+        def __init__(self, repository):
+            self.repository = repository
+
+        def context(self, base_commit, problem_statement):
+            return f"PROBLEM STATEMENT\n{problem_statement}\nBASE SOURCE\nVALUE = 1"
+
+    monkeypatch.setattr("experiments.exp_fides_realfix_run.OpenAICompatibleClient", FakeModel)
+    monkeypatch.setattr(
+        "experiments.exp_fides_realfix_run.clone_github_repository",
+        lambda repo, base_commit, cache_dir: tmp_path,
+    )
+    monkeypatch.setattr("experiments.exp_fides_realfix_run.GitRepositoryReader", FakeReader)
+    monkeypatch.delenv(args.api_key_env, raising=False)
+
+    result = run(args)
+
+    assert result == {
+        "status": "model_predictions_generated_not_officially_evaluated",
+        "arm": "base",
+        "prediction_count": 1,
+        "full_manifest_validation": False,
+        "official_evaluation": "not_run",
+    }
+    prediction = json.loads(args.predictions.read_text(encoding="utf-8"))
+    assert prediction["model_patch"] == patch
+    assert prediction["model_name_or_path"] == "model-x"
+    metadata = json.loads((args.work_dir / "base" / "client.json").read_text(encoding="utf-8"))
+    assert metadata["api_key_env_set"] is False
+    assert metadata["official_evaluation"] == "not_run"

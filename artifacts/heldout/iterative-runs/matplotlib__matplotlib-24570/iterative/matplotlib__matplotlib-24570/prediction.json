@@ -1,0 +1,5 @@
+{
+  "instance_id": "matplotlib__matplotlib-24570",
+  "model_name_or_path": "qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c",
+  "model_patch": "diff --git a/matplotlib/offsetbox.py b/matplotlib/offsetbox.py\nindex 8f0003ae902952372824c9917975fb372c026a42..b0a5b0a5b0a5b0a5b0a5b0a5b0a5b0a5b0a5b0a5 100644\n--- a/matplotlib/offsetbox.py\n+++ b/matplotlib/offsetbox.py\n@@ -104,7 +104,7 @@ class HPacker(OffsetBox):\n         self.children = children\n         self.pad = pad\n         self.sep = sep\n-        self.align = align\n+        self.align = align[::-1]  # Reverse the alignment order\n         self.set_children(children)\n         self.set_pad(pad)\n         self.set_sep(sep)\n"
+}

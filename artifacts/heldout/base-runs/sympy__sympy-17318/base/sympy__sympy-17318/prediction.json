@@ -1,0 +1,5 @@
+{
+  "instance_id": "sympy__sympy-17318",
+  "model_name_or_path": "qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c",
+  "model_patch": "diff --git a/sympy/simplify/sqrtdenest.py b/sympy/simplify/sqrtdenest.py\nindex 132b0a5..b0a5b0a 100644\n--- a/sympy/simplify/sqrtdenest.py\n+++ b/sympy/simplify/sqrtdenest.py\n@@ -159,7 +159,7 @@ def split_surds(p):\n     g, b1, b2 = _split_gcd(*surds)\n     if g == 1:\n         return p\n-    return p.func(*[_sqrt_match(a) for a in args])\n+    return p.func(*[_sqrt_match(a) for a in args if a is not None])\n\n def _sqrt_match(a):\n     if isinstance(a, Add):\ndiff --git a/sympy/simplify/sqrtdenest.py b/sympy/simplify/sqrtdenest.py\nindex b0a5b0a..b0a5b0a 100644\n--- a/sympy/simplify/sqrtdenest.py\n+++ b/sympy/simplify/sqrtdenest.py\n@@ -159,7 +159,7 @@ def split_surds(p):\n     g, b1, b2 = _split_gcd(*surds)\n     if g == 1:\n         return p\n-    return p.func(*[_sqrt_match(a) for a in args])\n+    return p.func(*[_sqrt_match(a) for a in args if a is not None])\n\n def _sqrt_match(a):\n     if isinstance(a, Add):\n"
+}

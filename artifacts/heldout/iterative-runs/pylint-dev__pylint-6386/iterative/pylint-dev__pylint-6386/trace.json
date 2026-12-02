@@ -1,0 +1,227 @@
+{
+  "status": "model_prediction_generated_not_officially_evaluated",
+  "scaffold": "realfix-scaffold-v1",
+  "task": {
+    "instance_id": "pylint-dev__pylint-6386",
+    "repo": "pylint-dev/pylint",
+    "problem_statement": "Argument expected for short verbose option\n### Bug description\r\n\r\nThe short option of the `verbose` option expects an argument.\r\nAlso, the help message for the `verbose` option suggests a value `VERBOSE` should be provided.\r\n\r\nThe long option works ok & doesn't expect an argument:\r\n`pylint mytest.py --verbose`\r\n\r\n\r\n### Command used\r\n\r\n```shell\r\npylint mytest.py -v\r\n```\r\n\r\n\r\n### Pylint output\r\n\r\n```shell\r\nusage: pylint [options]\r\npylint: error: argument --verbose/-v: expected one argument\r\n```\r\n\r\n### Expected behavior\r\n\r\nSimilar behaviour to the long option.\r\n\r\n### Pylint version\r\n\r\n```shell\r\npylint 2.14.0-dev0\r\nastroid 2.11.2\r\nPython 3.10.0b2 (v3.10.0b2:317314165a, May 31 2021, 10:02:22) [Clang 12.0.5 (clang-1205.0.22.9)]\r\n```",
+    "base_commit": "754b487f4d892e3d4872b6fc7468a71db4e31c13",
+    "split": "held_out"
+  },
+  "search": {
+    "arm": "iterative",
+    "final_patch": "diff --git a/setup.cfg b/setup.cfg\nindex 754b487..e1e1e1e 100644\n--- a/setup.cfg\n+++ b/setup.cfg\n@@ -10,7 +10,7 @@\n install_requires =\n     dill>=0.2\n     platformdirs>=2.2.0\n-    astroid>=2.11.2,<=2.12.0-dev0\n+    astroid>=2.11.2,<=2.12.0\n     isort>=4.2.5,<6\n     mccabe>=0.6,<0.8\n     tomli>=1.1.0;python_version<\"3.11\"\ndiff --git a/setup.py b/setup.py\nindex 754b487..e1e1e1e 100644\n--- a/setup\n",
+    "candidates": [
+      {
+        "candidate_id": "candidate-0",
+        "patch": "diff --git a/setup.cfg b/setup.cfg\nindex 754b487..e1e1e1e 100644\n--- a/setup.cfg\n+++ b/setup.cfg\n@@ -10,7 +10,7 @@\n install_requires =\n     dill>=0.2\n     platformdirs>=2.2.0\n-    astroid>=2.11.2,<=2.12.0-dev0\n+    astroid>=2.11.2,<=2.12.0\n     isort>=4.2.5,<6\n     mccabe>=0.6,<0.8\n     tomli>=1.1.0;python_version<\"3.11\"\ndiff --git a/setup.py b/setup.py\nindex 754b487..e1e1e1e 100644\n--- a/setup.py\n+++ b/setup.py\n@@ -1,1 +1,1 @@\n-from setuptools import setup\n+from setuptools import setup, find_packages\n",
+        "parent_id": null,
+        "generation": 0,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-1",
+        "patch": "diff --git a/setup.cfg b/setup.cfg\nindex 754b487..e1e1e1e 100644\n--- a/setup.cfg\n+++ b/setup.cfg\n@@ -10,7 +10,7 @@\n install_requires =\n     dill>=0.2\n     platformdirs>=2.2.0\n-    astroid>=2.11.2,<=2.12.0-dev0\n+    astroid>=2.11.2,<=2.12.0\n     isort>=4.2.5,<6\n     mccabe>=0.6,<0.8\n     tomli>=1.1.0;python_version<\"3.11\"\ndiff --git a/setup.py b/setup.py\nindex 754b487..e1e1e1e 100644\n--- a/setup.py\n+++ b/setup.py\n@@ -1,1 +1,1 @@\n-from setuptools import setup\n+from setuptools import setup, find_packages\n",
+        "parent_id": "candidate-0",
+        "generation": 1,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-2",
+        "patch": "diff --git a/setup.cfg b/setup.cfg\nindex 754b487..e1e1e1e 100644\n--- a/setup.cfg\n+++ b/setup.cfg\n@@ -10,7 +10,7 @@\n install_requires =\n     dill>=0.2\n     platformdirs>=2.2.0\n-    astroid>=2.11.2,<=2.12.0-dev0\n+    astroid>=2.11.2,<=2.12.0\n     isort>=4.2.5,<6\n     mccabe>=0.6,<0.8\n     tomli>=1.1.0;python_version<\"3.11\"\ndiff --git a/setup.py b/setup.py\nindex 754b487..e1e1e1e 100644\n--- a/setup.py\n+++ b/setup.py\n@@ -1,1 +1,1 @@\n-from setuptools import setup\n+from setuptools import setup, find_packages\n",
+        "parent_id": "candidate-1",
+        "generation": 2,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-3",
+        "patch": "diff --git a/setup.cfg b/setup.cfg\nindex 754b487..e1e1e1e 100644\n--- a/setup.cfg\n+++ b/setup.cfg\n@@ -10,7 +10,7 @@\n install_requires =\n     dill>=0.2\n     platformdirs>=2.2.0\n-    astroid>=2.11.2,<=2.12.0-dev0\n+    astroid>=2.11.2,<=2.12.0\n     isort>=4.2.5,<6\n     mccabe>=0.6,<0.8\n     tomli>=1.1.0;python_version<\"3.11\"\ndiff --git a/setup.py b/setup.py\nindex 754b487..e1e1e1e 100644\n--- a/setup.py\n+++ b/setup.py\n@@ -1,1 +1,1 @@\n-from setuptools import setup\n+from setuptools import setup, find_packages\n",
+        "parent_id": "candidate-2",
+        "generation": 3,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-4",
+        "patch": "diff --git a/setup.cfg b/setup.cfg\nindex 754b487..e1e1e1e 100644\n--- a/setup.cfg\n+++ b/setup.cfg\n@@ -10,7 +10,7 @@\n install_requires =\n     dill>=0.2\n     platformdirs>=2.2.0\n-    astroid>=2.11.2,<=2.12.0-dev0\n+    astroid>=2.11.2,<=2.12.0\n     isort>=4.2.5,<6\n     mccabe>=0.6,<0.8\n     tomli>=1.1.0;python_version<\"3.11\"\ndiff --git a/setup.py b/setup.py\nindex 754b487..e1e1e1e 100644\n--- a/setup.py\n+++ b/setup.py\n@@ -1,1 +1,1 @@\n-from setuptools import setup\n+from setuptools import setup, find_packages\n",
+        "parent_id": "candidate-3",
+        "generation": 4,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-5",
+        "patch": "diff --git a/setup.cfg b/setup.cfg\nindex 754b487..e1e1e1e 100644\n--- a/setup.cfg\n+++ b/setup.cfg\n@@ -10,7 +10,7 @@\n install_requires =\n     dill>=0.2\n     platformdirs>=2.2.0\n-    astroid>=2.11.2,<=2.12.0-dev0\n+    astroid>=2.11.2,<=2.12.0\n     isort>=4.2.5,<6\n     mccabe>=0.6,<0.8\n     tomli>=1.1.0;python_version<\"3.11\"\ndiff --git a/setup.py b/setup.py\nindex 754b487..e1e1e1e 100644\n--- a/setup.py\n+++ b/setup.py\n@@ -1,1 +1,1 @@\n-from setuptools import setup\n+from setuptools import setup, find_packages\n",
+        "parent_id": "candidate-4",
+        "generation": 5,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-6",
+        "patch": "diff --git a/setup.cfg b/setup.cfg\nindex 754b487..e1e1e1e 100644\n--- a/setup.cfg\n+++ b/setup.cfg\n@@ -10,7 +10,7 @@\n install_requires =\n     dill>=0.2\n     platformdirs>=2.2.0\n-    astroid>=2.11.2,<=2.12.0-dev0\n+    astroid>=2.11.2,<=2.12.0\n     isort>=4.2.5,<6\n     mccabe>=0.6,<0.8\n     tomli>=1.1.0;python_version<\"3.11\"\ndiff --git a/setup.py b/setup.py\nindex 754b487..e1e1e1e 100644\n--- a/setup.py\n+++ b/setup.py\n@@ -1,1 +1,1 @@\n-from setuptools import setup\n+from setuptools import setup, find_packages\n",
+        "parent_id": "candidate-5",
+        "generation": 6,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-7",
+        "patch": "diff --git a/setup.cfg b/setup.cfg\nindex 754b487..e1e1e1e 100644\n--- a/setup.cfg\n+++ b/setup.cfg\n@@ -10,7 +10,7 @@\n install_requires =\n     dill>=0.2\n     platformdirs>=2.2.0\n-    astroid>=2.11.2,<=2.12.0-dev0\n+    astroid>=2.11.2,<=2.12.0\n     isort>=4.2.5,<6\n     mccabe>=0.6,<0.8\n     tomli>=1.1.0;python_version<\"3.11\"\ndiff --git a/setup.py b/setup.py\nindex 754b487..e1e1e1e 100644\n--- a/setup.py\n+++ b/setup.py\n@@ -1,1 +1,1 @@\n-from setuptools import setup\n+from setuptools import setup, find_packages\n",
+        "parent_id": "candidate-6",
+        "generation": 7,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-8",
+        "patch": "diff --git a/setup.cfg b/setup.cfg\nindex 754b487..e1e1e1e 100644\n--- a/setup.cfg\n+++ b/setup.cfg\n@@ -10,7 +10,7 @@\n install_requires =\n     dill>=0.2\n     platformdirs>=2.2.0\n-    astroid>=2.11.2,<=2.12.0-dev0\n+    astroid>=2.11.2,<=2.12.0\n     isort>=4.2.5,<6\n     mccabe>=0.6,<0.8\n     tomli>=1.1.0;python_version<\"3.11\"\ndiff --git a/setup.py b/setup.py\nindex 754b487..e1e1e1e 100644\n--- a/setup.py\n+++ b/setup.py\n@@ -1,1 +1,1 @@\n-from setuptools import setup\n+from setuptools import setup, find_packages\n",
+        "parent_id": "candidate-7",
+        "generation": 8,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-9",
+        "patch": "diff --git a/setup.cfg b/setup.cfg\nindex 754b487..e1e1e1e 100644\n--- a/setup.cfg\n+++ b/setup.cfg\n@@ -10,7 +10,7 @@\n install_requires =\n     dill>=0.2\n     platformdirs>=2.2.0\n-    astroid>=2.11.2,<=2.12.0-dev0\n+    astroid>=2.11.2,<=2.12.0\n     isort>=4.2.5,<6\n     mccabe>=0.6,<0.8\n     tomli>=1.1.0;python_version<\"3.11\"\ndiff --git a/setup.py b/setup.py\nindex 754b487..e1e1e1e 100644\n--- a/setup.py\n+++ b/setup.py\n@@ -1,1 +1,1 @@\n-from setuptools import setup\n+from setuptools import setup, find_packages\n",
+        "parent_id": "candidate-8",
+        "generation": 9,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-10",
+        "patch": "diff --git a/setup.cfg b/setup.cfg\nindex 754b487..e1e1e1e 100644\n--- a/setup.cfg\n+++ b/setup.cfg\n@@ -10,7 +10,7 @@\n install_requires =\n     dill>=0.2\n     platformdirs>=2.2.0\n-    astroid>=2.11.2,<=2.12.0-dev0\n+    astroid>=2.11.2,<=2.12.0\n     isort>=4.2.5,<6\n     mccabe>=0.6,<0.8\n     tomli>=1.1.0;python_version<\"3.11\"\ndiff --git a/setup.py b/setup.py\nindex 754b487..e1e1e1e 100644\n--- a/setup.py\n+++ b/setup.py\n@@ -1,1 +1,1 @@\n-from setuptools import setup\n+from setuptools import setup, find_packages\n",
+        "parent_id": "candidate-9",
+        "generation": 10,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-11",
+        "patch": "diff --git a/setup.cfg b/setup.cfg\nindex 754b487..e1e1e1e 100644\n--- a/setup.cfg\n+++ b/setup.cfg\n@@ -10,7 +10,7 @@\n install_requires =\n     dill>=0.2\n     platformdirs>=2.2.0\n-    astroid>=2.11.2,<=2.12.0-dev0\n+    astroid>=2.11.2,<=2.12.0\n     isort>=4.2.5,<6\n     mccabe>=0.6,<0.8\n     tomli>=1.1.0;python_version<\"3.11\"\ndiff --git a/setup.py b/setup.py\nindex 754b487..e1e1e1e 100644\n--- a/setup\n",
+        "parent_id": "candidate-10",
+        "generation": 11,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      }
+    ],
+    "incumbent_id": null,
+    "archive_ids": [],
+    "promotions": [],
+    "rejections": [
+      {
+        "candidate_id": "candidate-0",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-1",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-2",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-3",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-4",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-5",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-6",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-7",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-8",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-9",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-10",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-11",
+        "reason": "inadmissible"
+      }
+    ]
+  },
+  "official_evaluation": "not_run"
+}

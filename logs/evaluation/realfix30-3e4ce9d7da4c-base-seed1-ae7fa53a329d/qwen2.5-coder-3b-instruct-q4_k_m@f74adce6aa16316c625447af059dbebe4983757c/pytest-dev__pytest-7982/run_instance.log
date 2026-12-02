@@ -1,0 +1,45 @@
+2026-11-23 19:54:57,162 - INFO - Creating container for pytest-dev__pytest-7982...
+2026-11-23 19:54:57,265 - INFO - Container for pytest-dev__pytest-7982 created: d4f77527ff275a22a423e040d5fa8695480899717948f734392d678cdbb41f0b
+2026-11-23 19:54:57,461 - INFO - Container for pytest-dev__pytest-7982 started: d4f77527ff275a22a423e040d5fa8695480899717948f734392d678cdbb41f0b
+2026-11-23 19:54:57,466 - INFO - Intermediate patch for pytest-dev__pytest-7982 written to logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/pytest-dev__pytest-7982/patch.diff, now applying to container...
+2026-11-23 19:54:57,662 - INFO - Failed to apply patch to container: git apply --verbose
+2026-11-23 19:54:58,073 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-11-23 19:54:58,357 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-11-23 19:54:58,524 - INFO - Failed to apply patch to container: patch --batch --forward --fuzz=5 -p1 -i
+2026-11-23 19:54:58,602 - INFO - >>>>> Patch Apply Failed:
+can't find file to patch at input line 5
+Perhaps you used the wrong -p or --strip option?
+The text leading up to this was:
+--------------------------
+|diff --git a/pytest/__init__.py b/pytest/__init__.py
+|index 1234567..89abcdef 100644
+|--- a/pytest/__init__.py
+|+++ b/pytest/__init__.py
+--------------------------
+No file to patch.  Skipping patch.
+3 out of 3 hunks ignored
+
+2026-11-23 19:54:58,606 - INFO - Traceback (most recent call last):
+  File "/mnt/c/Users/allen/Documents/Kimi/Workspaces/agentRSI/FIDES/.venv-linux/lib/python3.14/site-packages/swebench/harness/run_evaluation.py", line 333, in run_instance
+    raise EvaluationError(
+    ...<3 lines>...
+    )
+swebench.harness.utils.EvaluationError: Error in evaluation for pytest-dev__pytest-7982: >>>>> Patch Apply Failed:
+can't find file to patch at input line 5
+Perhaps you used the wrong -p or --strip option?
+The text leading up to this was:
+--------------------------
+|diff --git a/pytest/__init__.py b/pytest/__init__.py
+|index 1234567..89abcdef 100644
+|--- a/pytest/__init__.py
+|+++ b/pytest/__init__.py
+--------------------------
+No file to patch.  Skipping patch.
+3 out of 3 hunks ignored
+
+Check (logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/pytest-dev__pytest-7982/run_instance.log) for more information.
+
+2026-11-23 19:54:58,606 - INFO - Attempting to stop container sweb.eval.pytest-dev__pytest-7982.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:55:13,954 - INFO - Container sweb.eval.pytest-dev__pytest-7982.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d stopped successfully.
+2026-11-23 19:55:13,955 - INFO - Attempting to remove container sweb.eval.pytest-dev__pytest-7982.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:55:14,029 - INFO - Container sweb.eval.pytest-dev__pytest-7982.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d removed successfully.

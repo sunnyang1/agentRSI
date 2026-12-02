@@ -1,0 +1,177 @@
+\section{Full Threat Model Table}\label{app:threat-model}
+
+This appendix provides the complete threat model discussion, including Phase~1.5 bridge mechanisms, collusion lemmas, actor identity management, and fault recovery procedures that were compressed from Section~\ref{subsec:trust-model}.
+
+\subsection{Trust Assumptions}
+
+ADL Lite's current phase (v0.2) assumes the following trust boundaries:
+
+\begin{enumerate}[label=(\arabic*)]
+    \item \textbf{Trusted storage.} The Git repository or file system storing EventChains is trusted to preserve history integrity. Force-pushes or rebases can rewrite history, but (a) signed Git commits provide tamper-evidence via GPG signatures, and (b) ADL Lite's chain verification detects any modification because the hash chain breaks at the point of alteration. In planned Phase 3, the authoritative chain will be determined by agent quorum, not Git HEAD.
+    \item \textbf{Trusted authoring environment.} We assume that agents are uncompromised. A compromised agent can inject arbitrary events, but those events are recorded---the chain provides \emph{tamper-evident records} of what occurred, even if what occurred was malicious.
+    \item \textbf{Clock skew tolerance.} Event ordering is determined by cryptographic linkage (\texttt{previous\_event\_id}), not by timestamps. Clock skew between agents does not affect chain validity. Timestamps are included in the hash input for provenance but do not determine ordering.
+\end{enumerate}
+
+\subsection{Actor Identity Management in Phase~1}
+
+In Phase~1, actor identity is a self-declared string carried in the \texttt{actor} field of each event. The following practical considerations apply:
+
+\textbf{Collision.} Actor strings are namespaced by agent instance (e.g., \texttt{agent\_3} or \texttt{org/research-team-7}). Collisions between distinct agents choosing the same string are detected by event audit: two agents with identical actor strings but divergent event patterns (e.g., contradictory validations on the same capability) produce an auditable conflict record. Resolution is social---the community identifies the collision and one agent renames.
+
+\textbf{Impersonation.} Phase~1 does \emph{not} cryptographically prevent impersonation. An agent can append an event with \texttt{actor: "agent\_2"} and the system records it. Detection relies on community audit of event patterns: an agent posting events inconsistent with the historical behaviour of the impersonated identity triggers manual review. This is a deliberate trade-off: cryptographic identity is deferred to Phase~3 to keep Phase~1 deployable without PKI infrastructure.
+
+\textbf{Replay attacks.} A replayed event---copying an existing event and re-appending it---breaks the hash chain because the replayed event's \texttt{previous\_event\_id} differs from the current chain tail. $\text{VerifyIntegrity}(C)$ detects this as a linkage break at the point of insertion. Even if an attacker recomputes hashes, the replayed event's $\text{event\_id}$ duplicates an existing one, violating well-formedness axiom~(5) (pairwise distinct \texttt{event\_id} values).
+
+\textbf{Equivocation.} An agent can post contradictory events across forks (e.g., validating capability $X$ on chain $C_1$ while deprecating it on chain $C_2$). ADL Lite does not prevent this; it \emph{records} them. Equivocation becomes part of the public audit trail and can be queried by $\text{actors}(V)$ aggregation. Resolution is social: the community observes the contradiction and deprecates the inconsistent branch. Equivocation evidence is a feature, not a bug---it exposes dishonest behaviour for community judgment rather than suppressing it silently.
+
+\subsection{Identity Attack Tree}
+
+We decompose identity-related threats into a structured attack tree (Figure~
+ef{fig:identity-attack-tree}) with four root goals: (G1)~impersonate a legitimate actor, (G2)~fragment a concept's identity across repositories, (G3)~erase the audit trail of a concept, and (G4)~inflate confidence through Sybil validators. Each goal is refined into concrete attack vectors and mapped to the phase that mitigates them.
+
+	extbf{G1: Impersonate a legitimate actor.}
+\begin{itemize}[leftmargin=2em]
+    \item 	extbf{A1.1 String collision.} Choose an actor string identical to an existing validator (e.g., 	exttt{agent\_3}). \emph{Mitigation:} social detection of divergent event patterns; no technical prevention in Phase~1. Phase~1.5 (signed Git commits) binds the string to a cryptographic key; Phase~3 (DIDs) makes impersonation cryptographically infeasible without private-key theft.
+    \item 	extbf{A1.2 Key theft.} Steal the Ed25519 private key of a Phase~1.5 validator. \emph{Mitigation:} Phase~2 adds key rotation and revocation events; Phase~3 adds transparency logs for key-history audit.
+    \item 	extbf{A1.3 DID document takeover.} Compromise the web server hosting a 	exttt{did:web} document. \emph{Mitigation:} Phase~3 uses multi-signature DID documents and key transparency logs; the attack cost rises to compromising multiple independent infrastructure providers.
+\end{itemize}
+
+	extbf{G2: Fragment a concept's identity across repositories.}
+\begin{itemize}[leftmargin=2em]
+    \item 	extbf{A2.1 Formatting drift.} Re-export a chain with CRLF line endings, causing hash mismatch on re-import. \emph{Mitigation:} 	exttt{canon\_version} pins the serialization policy; the import layer normalises before verification.
+    \item 	extbf{A2.2 Metadata injection.} Retroactively add a 	exttt{signature} field to legacy genesis events during migration. \emph{Mitigation:} ADL Lite enforces write-once genesis semantics; migrations must append new events rather than mutate existing ones.
+    \item 	extbf{A2.3 Fork confusion.} Create a child fork and claim it is the original concept. \emph{Mitigation:} the parent chain retains the original genesis hash; the child has a new genesis hash and a 	exttt{fork-of} relation pointing to the parent, making lineage traceable.
+\end{itemize}
+
+	extbf{G3: Erase the audit trail of a concept.}
+\begin{itemize}[leftmargin=2em]
+    \item 	extbf{A3.1 Genesis replacement.} Force-push a rebased history with a new genesis event. \emph{Mitigation:} Phase~1 detects the hash break; Phase~1.5 detects the anchor mismatch; Phase~3 prevents rewrite via BFT quorum.
+    \item 	extbf{A3.2 Selective omission.} Withhold evidence events that contradict a validator's claim. \emph{Mitigation:} no technical prevention in Phase~1--1.5; Phase~3 introduces threshold gossip protocols that make omission detectable by a quorum.
+    \item 	extbf{A3.3 Truncation attack.} Truncate the chain after the genesis event to hide later validations. \emph{Mitigation:} the truncated chain is well-formed but shorter; peer recovery restores the full chain from distributed copies.
+\end{itemize}
+
+	extbf{G4: Inflate confidence through Sybil validators.}
+\begin{itemize}[leftmargin=2em]
+    \item 	extbf{A4.1 Pseudonymous self-validation.} Create $k$ pseudonyms and validate the same concept from each. \emph{Mitigation:} Phase~1 has no prevention; Phase~1.5 raises the cost to $k$ key pairs; Phase~3 makes this economically expensive via staking.
+    \item 	extbf{A4.2 Collusion ring.} Coordinate $k$ real actors to validate mutually without independent review. \emph{Mitigation:} no technical prevention in Phase~1--1.5; Phase~3 uses reputation-weighted staking and slashing to disincentivise collusion rings.
+\end{itemize}
+
+The attack tree demonstrates that Phase~1 provides \emph{detection} for all content-tampering and trail-integrity attacks, but \emph{prevention} only for hash-corruption attacks. Identity attacks (G1, G2, G4) require Phase~1.5 or Phase~3 for meaningful mitigation. This honest progression is deliberate: the system is deployable today with minimal infrastructure, and security properties strengthen incrementally.
+
+\subsection{Phase~1.5: Near-Term Authentication Bridge}\label{app:phase-1.5}
+
+Phase~1 provides tamper-evidence but not authentication. Between Phase~1 (collaborative, non-Byzantine) and Phase~3 (full DIDs, LD-Proofs, BFT), we define a feasible near-term bridge that can be deployed with existing infrastructure and no external PKI.
+
+\textbf{Mechanism 1: Git Signed Commits (Ed25519/GPG).} Each actor generates an Ed25519 key pair (or reuses an existing GPG key). Git commits containing ADL events are signed with \texttt{git commit -S}. The \texttt{actor} field in each event contains the key fingerprint. The verification predicate $\text{VerifyIntegrity}(C)$ is extended with a fourth condition:
+\begin{enumerate}[label=(4)]
+    \item \textbf{Commit signature check:} The Git commit that introduced event $e_i$ carries a valid signature from the key whose fingerprint matches $e_i.\text{actor}$.
+\end{enumerate}
+This binds the actor string to a cryptographic key via the Git commit layer. Impersonation now requires stealing the private key, not merely knowing the actor string. The cost is one terminal command per actor; no external infrastructure is required.
+
+\textbf{Mechanism 2: Periodic Transparency Anchoring.} The registry state is anchored to a public transparency log at regular intervals (e.g., daily, or per release). The anchor hash is computed as:
+\begin{equation}
+    H_{\text{anchor}} = \text{SHA-256}\bigl(\text{concat}(\text{hash}(C_1), \text{hash}(C_2), \ldots, \text{hash}(C_m))\bigr)
+\end{equation}
+where $C_1, \ldots, C_m$ are all chains in the registry, ordered by $\text{concept\_id}$. This hash is published to:
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{Option A:} GitHub commit SHA (immutable, publicly observable).
+    \item \textbf{Option B:} sigstore.dev Rekor log (free, open, append-only, with $O(\log n)$ inclusion proof).
+    \item \textbf{Option C:} Ethereum L2 calldata (low cost, immutable timestamp, public verifiability).
+\end{itemize}
+Anyone can verify that the registry has not been tampered with since the last anchor by recomputing $H_{\text{anchor}}$ and comparing it against the published value. Git history rewriting (force-push, rebase) breaks the anchor because the recomputed hash no longer matches. The cost is one API call per anchor; at daily cadence, this is $<\$0.01$ per month for Options B and C.
+
+\textbf{Threat model progression.} Table~\ref{tab:threat-model-full} shows the progression from Phase~1 (tamper-evidence) to Phase~1.5 (signed commits + anchoring) to Phase~3 (full DIDs + BFT). Phase~1.5 does not prevent all attacks, but it raises the cost of impersonation and history rewriting from trivial (knowing a string) to moderate (key theft or anchor compromise). This is an honest intermediate step: we do not claim full non-repudiation, but we show a concrete, low-cost path from the current state to the Phase~3 target.
+
+\subsection{Collusion Vulnerability Analysis}\label{app:collusion-analysis}
+
+The confidence aggregation function $\gamma(C)$ is vulnerable to collusion in Phase~1 because it lacks authentication and incentive compatibility.
+
+\begin{lemma}[Collusion Vulnerability Upper Bound]\label{lem:collusion-upper-bound}
+Let $k$ be the number of colluding actors, each reporting $\mathit{confidence} = 1.0$ in independent \texttt{VALIDATE} events. Then:
+\begin{equation}
+    \gamma(C) = \min\bigl(1.0,\; c_{\text{base}} + 0.05 \times (k - 1)\bigr)
+\end{equation}
+where $c_{\text{base}} = \max(0.5, \text{mean}(\phi(a_i, V))) = 1.0$ when all $\phi(a_i, V) = 1.0$. Therefore, $\gamma(C) = 1.0$ for all $k \geq 11$ (since $0.5 + 0.05 \times 10 = 1.0$). More critically, a \textbf{single colluding actor} ($k = 1$) with $c_{\text{base}} = 0.99$ can drive $\gamma(C) = 0.99$, achieving near-maximum confidence without any independent validation. This is a \emph{structural defect} of Phase~1: the validator identity is not authenticated, and the confidence value is self-reported without calibration.
+\end{lemma}
+
+\begin{proof}
+By definition of $\gamma(C)$ (Section~\ref{subsec:compact-formal-spec}), with $V \neq \emptyset$ and $N_{\text{vals}} = k$:
+\begin{equation}
+    \gamma(C) = \min\bigl(1.0,\; c_{\text{base}} + 0.05 \times (k - 1)\bigr)
+\end{equation}
+When all colluding actors report $1.0$, $c_{\text{base}} = \max(0.5, 1.0) = 1.0$. For $k = 1$, $\gamma(C) = \min(1.0, 1.0 + 0.0) = 1.0$. For $k = 1$ with $c_{\text{base}} = 0.99$, $\gamma(C) = \min(1.0, 0.99 + 0.0) = 0.99$. The single-actor dominance is immediate: no minimum validator count is enforced.
+\end{proof}
+
+\begin{lemma}[Minimum Validator Threshold Mitigation]\label{lem:threshold-mitigation}
+Let $N_{\min} \geq 2$ be a minimum validator threshold enforced as a precondition for the \texttt{VALIDATE} action: the action is rejected unless $N_{\text{vals}} \geq N_{\min}$ at the time of validation. Then a single colluding actor cannot trigger the $\text{validated}$ status; at least $N_{\min}$ distinct actors must validate. The collusion cost rises from $k = 1$ to $k \geq N_{\min}$.
+\end{lemma}
+
+\begin{proof}
+The precondition $\text{pre}(\text{VALIDATE}) = \langle N_{\text{vals}}, \text{GTE}, N_{\min} \rangle$ is evaluated by the ActionExecutor before appending. If $N_{\text{vals}} < N_{\min}$, the event is rejected. A single actor has $N_{\text{vals}} = 1 < N_{\min}$ for any $N_{\min} \geq 2$, so the attack is blocked at the precondition layer. The proof is trivial: the precondition directly enforces the threshold.
+\end{proof}
+
+\textbf{Implications.} Lemma~\ref{lem:collusion-upper-bound} transforms E14 from a negative result into a \emph{formal security analysis contribution}: it proves that Phase~1's confidence aggregation has no collusion resistance. Lemma~\ref{lem:threshold-mitigation} shows that a simple precondition change (already supported by the existing precondition language) provides a partial mitigation. Full collusion resistance (staking, calibrated aggregation, BFT) requires Phase~3 (FW9).
+
+\subsection{Known Limitations and Planned Mitigations}
+
+\textbf{Limitation 1: No actor identity verification (Phase~3).} Currently, event actors are self-declared strings. An agent can claim to be another agent when appending events. Planned Phase~3 will add W3C Linked Data Proofs \cite{linked_data_proofs}: each event will carry an Ed25519 signature over canonicalised event JSON, verifiable against a public key published via Decentralised Identifiers (DIDs) \cite{dids} or key transparency logs \cite{key_transparency}. Key revocation will be published to transparency logs, and Merkle tree batch verification will provide $O(\log n)$ audit complexity for signature validation. The hash chain remains the integrity layer; signatures add the authentication layer. Integration with Git-based workflows will use Git's existing GPG commit signing as a stopgap: signed Git commits bound to signed ADL events create a two-layer attestation (Git commit signs the file; ADL event signs the content).
+
+\textbf{Limitation 2: No Byzantine resilience.} A coalition of compromised agents controlling a majority of validators can drive confidence arbitrarily high. ADL Lite does not implement Byzantine fault tolerance. For applications requiring BFT, the EventChain layer can be deployed over a BFT consensus protocol (e.g., PBFT \cite{pbft}) at the transport layer, with ADL Lite providing the semantic audit layer above.
+
+\textbf{Limitation 3: No equivocation prevention.} An agent can post contradictory events (e.g., validating and deprecating the same capability) across different chains. This is not prevented because ADL Lite treats events as evidence: contradictory events are evidence of a conflict, not a system failure. Resolution is social (community deprecation of the inconsistent branch), not cryptographic. Phase~3 signatures will make equivocation \emph{cryptographically attributable} (the same key signs both contradictory events), but will not prevent it by protocol design.
+
+\textbf{Limitation 4: Genesis event immutability.} In Git-based workflows, a force-push can rewrite the genesis event. However: (a) the hash chain from the genesis event onward would detect any change; (b) signed Git commits provide additional tamper-evidence; (c) the capability's identity is tied to the genesis event's hash---rewriting it creates a \emph{different capability} with a different identity. The original capability's chain persists in the Git reflog and in any agent's local copy.
+
+\subsection{Threat Model Summary}
+
+\begin{table}[htbp]
+\centering
+\caption{Threat model progression across phases. $\checkmark$ = mitigated; $\circ$ = detected but not prevented; $\times$ = not addressed; $\triangle$ = partially mitigated (raises cost but not fully prevented).}
+\label{tab:threat-model-full}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Threat} & \textbf{Phase 1} & \textbf{Phase 1.5} & \textbf{Phase 3} \\
+\midrule
+\multicolumn{4}{l}{\textit{Content integrity threats}} \\
+Content tampering & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+Event reordering & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+Event deletion & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+Timestamp manipulation & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+Clock skew & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+\midrule
+\multicolumn{4}{l}{\textit{Identity threats}} \\
+Actor impersonation & $\times$ & $\triangle$ & $\checkmark$ \\
+Genesis replacement & $\circ$ & $\triangle$ & $\checkmark$ \\
+Replay attack & $\circ$ & $\triangle$ & $\checkmark$ \\
+Identity fragmentation (G2) & $\circ$ & $\triangle$ & $\checkmark$ \\
+Sybil self-validation (G4) & $\times$ & $\triangle$ & $\triangle$ \\
+\midrule
+\multicolumn{4}{l}{\textit{Governance threats}} \\
+Equivocation & $\circ$ & $\circ$ & $\triangle$ \\
+Byzantine majority & $\times$ & $\times$ & $\triangle$ \\
+Collusion attack & $\times$ & $\times$ & $\triangle$ \\
+Selective omission (G3) & $\circ$ & $\circ$ & $\triangle$ \\
+Social engineering & $\times$ & $\times$ & $\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Phase~1.5 explanation.} Actor impersonation moves from $\times$ to $\triangle$ because signed Git commits bind the actor string to a cryptographic key; impersonation now requires key theft, not merely knowing the string. Genesis replacement moves from $\circ$ to $\triangle$ because transparency anchoring detects history rewriting (recomputed anchor hash mismatches). Replay attacks move from $\circ$ to $\triangle$ because the anchor includes all chain hashes, making selective replay detectable. Equivocation, collusion, and social engineering remain unaddressed because they require reputation systems, staking, or organisational policy that are out of scope for cryptographic mechanisms alone.
+
+\textbf{Deployment guardrails.} Phase~1 is suitable for trusted-participant environments (enterprise, known contributor communities) where actor identity is managed by organisational policy rather than cryptographic proofs. Public network deployment requires the Phase~3 identity verification layer (Ed25519 signatures and DIDs) to prevent impersonation and replay attacks at scale. We recommend independent audit nodes for periodic integrity checks: an external node that periodically pulls all EventChains and runs $\text{VerifyIntegrity}(C)$ can detect tampering even if the primary infrastructure is compromised.
+
+\subsection{Fault Detection and Recovery}
+
+ADL Lite employs a multi-layer recovery strategy for chain corruption scenarios.
+
+\textbf{Detection.} $\text{VerifyIntegrity}(C)$ identifies the exact point of failure in $O(n)$ time: it returns the index $i$ of the first event where $e_i.h \neq \text{SHA-256}(\text{Canon}(e_i))$ or $e_i.h_{\text{prev}} \neq e_{i-1}.h$. Corruption is classified as: (a) \emph{content tampering} (hash mismatch at a single event); (b) \emph{linkage break} (prev\_hash mismatch between consecutive events); or (c) \emph{truncation} (chain ends before expected length).
+
+\textbf{Recovery strategies.}
+\begin{enumerate}[label=(\arabic*)]
+    \item \textbf{Git reflog recovery.} Each chain version is preserved in Git's history. \texttt{git reflog} can restore any prior state. If the corrupted chain is the current HEAD, the last known well-formed version can be checked out.
+    \item \textbf{Distributed peer recovery.} In multi-agent deployments, each agent maintains a local copy. The authoritative chain is selected by agent quorum: the longest well-formed chain (verified by $\text{VerifyIntegrity}$) from the set of peer copies is adopted.
+    \item \textbf{Partial repair.} If only tail events are corrupted, the chain can be truncated to the last well-formed prefix $C[1..k]$. The truncation is recorded as an \texttt{EVIDENCE} event noting ``integrity violation detected at event $k+1$; chain truncated.'' Truncated events remain in Git history.
+    \item \textbf{Rollback audit.} Any recovery action produces an audit event under the same precondition rules as normal operations, ensuring auditable recovery.
+\end{enumerate}
+
+\textbf{Limitations.} Phase~1 assumes at least one well-formed copy exists. Total data loss causes capability cessation (\S\ref{subsec:ontological-dependence}). Automated reconciliation of conflicting well-formed copies is deferred to Phase~3 (CRDT merge, Theorem~9). Phase~1 recovery requires agent intervention to select the authoritative copy.

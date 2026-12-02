@@ -1,0 +1,71 @@
+{
+  "suite": "FIDES-Eval RealFix-30",
+  "date": "2026-11-23",
+  "status": "official_swebench_single_dev_five_arm_evaluated",
+  "selected_dev_instance": "sympy__sympy-13798",
+  "arms": ["base", "iterative", "greedy", "fides_single_line", "fides_full_archive"],
+  "seed": 1,
+  "model_calls": 13,
+  "real_prediction_files": 5,
+  "official_evaluation_runs": 6,
+  "valid_official_evaluation_runs": 5,
+  "official_results_files": 6,
+  "verified_steps": {
+    "dataset_records": 500,
+    "manifest_tasks": 30,
+    "dev_tasks": 6,
+    "held_out_tasks": 24,
+    "realfix_tests": "67 passed, 5 subtests passed",
+    "ruff_check": "passed",
+    "official_sandbox_smoke": "passed; dev feedback normalized; held-out refused",
+    "five_arm_predictions": "5 real prediction files; final patches identical",
+    "five_arm_official_results": "each completed=1; resolved=0; unresolved=1; infra_failure=0; ambiguous_failure=0",
+    "pass_to_pass": "102 passed; 0 failed for each arm",
+    "fail_to_pass": "test_latex_basic failed for each arm",
+    "unstopped_containers": 0
+  },
+  "model": {
+    "name": "qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c",
+    "hf_repo": "Qwen/Qwen2.5-Coder-3B-Instruct-GGUF",
+    "hf_revision": "f74adce6aa16316c625447af059dbebe4983757c",
+    "gguf_sha256": "724fb256bec1ff062b2f65e4569e871ad2e95ab2a3989723d1769c54294730b7",
+    "inference": "llama.cpp b12633 Windows x86_64 CPU"
+  },
+  "predictions": {
+    "path_pattern": "artifacts/predictions/<arm>.pilot.jsonl",
+    "identical_across_arms": true,
+    "sha256": "12869ad34540359e7a9979cb462706116d2eaf842c4b9c866a452678406fd016",
+    "patch_path": "doc/README.rst",
+    "manually_modified": false
+  },
+  "official_pilot": {
+    "run_id_pattern": "realfix30-3e4ce9d7da4c-<arm>-seed1-pilot-linux-12869ad34540",
+    "summary_path": "experiments/realfix_pilot_five_arm_results.json",
+    "results_sha256": "7e2e1ee92966f512325bb2da2843eb21594d47c3e01215e11b59416bcfb28aca",
+    "resolved_per_arm": 0,
+    "unresolved_per_arm": 1,
+    "infra_failure_per_arm": 0,
+    "ambiguous_failure_per_arm": 0,
+    "only_left_only_right": "empty for every arm pair"
+  },
+  "invalidated_runs": [
+    {
+      "run_id": "realfix30-3e4ce9d7da4c-base-seed1-pilot-12869ad34540",
+      "reason": "Windows CRLF eval.sh prevented Conda activation and editable installation; not a valid model score.",
+      "counted_as_model_result": false
+    }
+  ],
+  "sandbox_adapter": {
+    "file": "experiments/realfix_swebench_sandbox.py",
+    "scope": "single dev instance with official Docker feedback; held-out refused",
+    "malformed_diff": "classified as inadmissible model candidate with error_tests=1, not infrastructure failure"
+  },
+  "remaining_work": [
+    "full 30-task and held-out generation",
+    "held-out existing-base-tests-only sandbox without official test feedback",
+    "multiple seeds",
+    "full RealFix-30 normalize and compare",
+    "significance, generalization and cost analysis"
+  ],
+  "boundary": "One dev task and one seed were officially evaluated for all five arms in Linux Docker. Every arm scored 0/1 resolved with identical final predictions. This is not a RealFix-30 score, full SWE-bench Verified score, or evidence of RSI efficacy."
+}

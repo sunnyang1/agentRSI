@@ -1,0 +1,12 @@
+diff --git a/doc/README.rst b/doc/README.rst
+index 1234567..89abcdef 100644
+--- a/doc/README.rst
++++ b/doc/README.rst
+@@ -1,6 +1,6 @@
+ How to Build Documentation
+ ===========================
+
+-Debian/Ubuntu
++Debian/Ubuntu (with sympy/sympy-release Docker image)
+
+ To make the html documentation, install the prerequisites::

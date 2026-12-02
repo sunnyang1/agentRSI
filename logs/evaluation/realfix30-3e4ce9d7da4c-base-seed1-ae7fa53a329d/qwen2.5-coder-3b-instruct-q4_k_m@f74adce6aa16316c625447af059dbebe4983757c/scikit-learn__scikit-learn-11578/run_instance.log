@@ -1,0 +1,29 @@
+2026-11-23 19:54:57,792 - INFO - Creating container for scikit-learn__scikit-learn-11578...
+2026-11-23 19:54:57,900 - INFO - Container for scikit-learn__scikit-learn-11578 created: 45bacf700a48dda6b69f578d7c1d439ce64b2ec3b8969fc8315eebd2b471654d
+2026-11-23 19:54:58,161 - INFO - Container for scikit-learn__scikit-learn-11578 started: 45bacf700a48dda6b69f578d7c1d439ce64b2ec3b8969fc8315eebd2b471654d
+2026-11-23 19:54:58,173 - INFO - Intermediate patch for scikit-learn__scikit-learn-11578 written to logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/scikit-learn__scikit-learn-11578/patch.diff, now applying to container...
+2026-11-23 19:54:58,396 - INFO - Failed to apply patch to container: git apply --verbose
+2026-11-23 19:54:59,173 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-11-23 19:54:59,359 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-11-23 19:54:59,549 - INFO - Failed to apply patch to container: patch --batch --forward --fuzz=5 -p1 -i
+2026-11-23 19:54:59,617 - INFO - >>>>> Patch Apply Failed:
+patching file sklearn/linear_model/logistic.py
+Hunk #1 FAILED at 922.
+1 out of 1 hunk FAILED -- saving rejects to file sklearn/linear_model/logistic.py.rej
+
+2026-11-23 19:54:59,620 - INFO - Traceback (most recent call last):
+  File "/mnt/c/Users/allen/Documents/Kimi/Workspaces/agentRSI/FIDES/.venv-linux/lib/python3.14/site-packages/swebench/harness/run_evaluation.py", line 333, in run_instance
+    raise EvaluationError(
+    ...<3 lines>...
+    )
+swebench.harness.utils.EvaluationError: Error in evaluation for scikit-learn__scikit-learn-11578: >>>>> Patch Apply Failed:
+patching file sklearn/linear_model/logistic.py
+Hunk #1 FAILED at 922.
+1 out of 1 hunk FAILED -- saving rejects to file sklearn/linear_model/logistic.py.rej
+
+Check (logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/scikit-learn__scikit-learn-11578/run_instance.log) for more information.
+
+2026-11-23 19:54:59,620 - INFO - Attempting to stop container sweb.eval.scikit-learn__scikit-learn-11578.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:55:14,986 - INFO - Container sweb.eval.scikit-learn__scikit-learn-11578.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d stopped successfully.
+2026-11-23 19:55:14,987 - INFO - Attempting to remove container sweb.eval.scikit-learn__scikit-learn-11578.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:55:15,088 - INFO - Container sweb.eval.scikit-learn__scikit-learn-11578.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d removed successfully.

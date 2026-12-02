@@ -1,0 +1,13 @@
+diff --git a/matplotlib/stackplot.py b/matplotlib/stackplot.py
+index 14c96b5..14c96b5 100644
+--- a/matplotlib/stackplot.py
++++ b/matplotlib/stackplot.py
+@@ -70,7 +70,7 @@ def stackplot(self, x, y, colors=None, labels=None, **kwargs):
+         if colors is not None:
+             if isinstance(colors, str):
+                 colors = [colors]
+-            axes.set_prop_cycle(color=colors)
++            axes.set_prop_cycle(color=[c for c in colors if c not in ['C0', 'C1', 'C2', 'C3', 'C4']])
+         if labels is not None:
+             axes.set_xticks(x)
+             axes.set_xticklabels(labels)

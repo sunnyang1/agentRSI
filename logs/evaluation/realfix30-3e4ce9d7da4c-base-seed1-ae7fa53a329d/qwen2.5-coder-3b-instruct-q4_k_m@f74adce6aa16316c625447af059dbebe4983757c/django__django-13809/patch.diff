@@ -1,0 +1,11 @@
+diff --git a/django/management/commands/runserver.py b/django/management/commands/runserver.py
+index 1234567..89abcdef 100644
+--- a/django/management/commands/runserver.py
++++ b/django/management/commands/runserver.py
+@@ -1,6 +1,7 @@
+ from __future__ import absolute_import, unicode_literals
+
++import argparse
+ from django.conf import settings
+ from django.core.management.base import BaseCommand
+ from django.core.management.commands import startserver

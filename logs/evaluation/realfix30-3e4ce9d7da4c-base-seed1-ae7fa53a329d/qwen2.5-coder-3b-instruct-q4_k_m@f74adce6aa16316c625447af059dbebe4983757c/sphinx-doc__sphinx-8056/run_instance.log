@@ -1,0 +1,40 @@
+2026-11-23 19:48:49,327 - INFO - Creating container for sphinx-doc__sphinx-8056...
+2026-11-23 19:48:49,437 - INFO - Container for sphinx-doc__sphinx-8056 created: f46729f683dbedf8ecae1ee54f38826c5ffc3cd3a75ced1bcd749afd87ff4356
+2026-11-23 19:48:49,655 - INFO - Container for sphinx-doc__sphinx-8056 started: f46729f683dbedf8ecae1ee54f38826c5ffc3cd3a75ced1bcd749afd87ff4356
+2026-11-23 19:48:49,660 - INFO - Intermediate patch for sphinx-doc__sphinx-8056 written to logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/sphinx-doc__sphinx-8056/patch.diff, now applying to container...
+2026-11-23 19:48:49,871 - INFO - >>>>> Applied Patch:
+Checking patch doc/development/tutorials/examples/README.rst...
+Applied patch doc/development/tutorials/examples/README.rst cleanly.
+
+2026-11-23 19:48:50,995 - INFO - Git diff before:
+diff --git a/doc/development/tutorials/examples/README.rst b/doc/development/tutorials/examples/README.rst
+index 2b9c01b5e..a9ef8895c 100644
+--- a/doc/development/tutorials/examples/README.rst
++++ b/doc/development/tutorials/examples/README.rst
+@@ -1,4 +1,4 @@
+-:orphan:
++.. orphan:
+ 
+ Tutorial examples
+ =================
+2026-11-23 19:48:51,000 - INFO - Eval script for sphinx-doc__sphinx-8056 written to logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/sphinx-doc__sphinx-8056/eval.sh; copying to container...
+2026-11-23 19:49:02,299 - INFO - Test runtime: 11.19 seconds
+2026-11-23 19:49:02,308 - INFO - Test output for sphinx-doc__sphinx-8056 written to logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/sphinx-doc__sphinx-8056/test_output.txt
+2026-11-23 19:49:02,586 - INFO - Git diff after:
+diff --git a/doc/development/tutorials/examples/README.rst b/doc/development/tutorials/examples/README.rst
+index 2b9c01b5e..a9ef8895c 100644
+--- a/doc/development/tutorials/examples/README.rst
++++ b/doc/development/tutorials/examples/README.rst
+@@ -1,4 +1,4 @@
+-:orphan:
++.. orphan:
+ 
+ Tutorial examples
+ =================
+2026-11-23 19:49:02,588 - INFO - Grading answer for sphinx-doc__sphinx-8056...
+2026-11-23 19:49:02,605 - INFO - report: {'sphinx-doc__sphinx-8056': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['tests/test_ext_napoleon_docstring.py::NumpyDocstringTest::test_multiple_parameters']}, 'PASS_TO_PASS': {'success': ['tests/test_ext_napoleon_docstring.py::NamedtupleSubclassTest::test_attributes_docstring', 'tests/test_ext_napoleon_docstring.py::InlineAttributeTest::test_class_data_member', 'tests/test_ext_napoleon_docstring.py::InlineAttributeTest::test_class_data_member_inline', 'tests/test_ext_napoleon_docstring.py::InlineAttributeTest::test_class_data_member_inline_no_type', 'tests/test_ext_napoleon_docstring.py::InlineAttributeTest::test_class_data_member_inline_ref_in_type', 'tests/test_ext_napoleon_docstring.py::GoogleDocstringTest::test_attributes_with_class_reference', 'tests/test_ext_napoleon_docstring.py::GoogleDocstringTest::test_code_block_in_returns_section', 'tests/test_ext_napoleon_docstring.py::GoogleDocstringTest::test_colon_in_return_type', 'tests/test_ext_napoleon_docstring.py::GoogleDocstringTest::test_custom_generic_sections', 'tests/test_ext_napoleon_docstring.py::GoogleDocstringTest::test_docstrings', 'tests/test_ext_napoleon_docstring.py::GoogleDocstringTest::test_keywords_with_types', 'tests/test_ext_napoleon_docstring.py::GoogleDocstringTest::test_kwargs_in_arguments', 'tests/test_ext_napoleon_docstring.py::GoogleDocstringTest::test_list_in_parameter_description', 'tests/test_ext_napoleon_docstring.py::GoogleDocstringTest::test_noindex', 'tests/test_ext_napoleon_docstring.py::GoogleDocstringTest::test_parameters_with_class_reference', 'tests/test_ext_napoleon_docstring.py::GoogleDocstringTest::test_raises_types', 'tests/test_ext_napoleon_docstring.py::GoogleDocstringTest::test_section_header_formatting', 'tests/test_ext_napoleon_docstring.py::GoogleDocstringTest::test_sphinx_admonitions', 'tests/test_ext_napoleon_docstring.py::GoogleDocstringTest::test_xrefs_in_return_type', 'tests/test_ext_napoleon_docstring.py::NumpyDocstringTest::test_colon_in_return_type', 'tests/test_ext_napoleon_docstring.py::NumpyDocstringTest::test_convert_numpy_type_spec', 'tests/test_ext_napoleon_docstring.py::NumpyDocstringTest::test_docstrings', 'tests/test_ext_napoleon_docstring.py::NumpyDocstringTest::test_list_in_parameter_description', 'tests/test_ext_napoleon_docstring.py::NumpyDocstringTest::test_parameter_types', 'tests/test_ext_napoleon_docstring.py::NumpyDocstringTest::test_parameters_with_class_reference', 'tests/test_ext_napoleon_docstring.py::NumpyDocstringTest::test_parameters_without_class_reference', 'tests/test_ext_napoleon_docstring.py::NumpyDocstringTest::test_raises_types', 'tests/test_ext_napoleon_docstring.py::NumpyDocstringTest::test_recombine_set_tokens', 'tests/test_ext_napoleon_docstring.py::NumpyDocstringTest::test_recombine_set_tokens_invalid', 'tests/test_ext_napoleon_docstring.py::NumpyDocstringTest::test_section_header_underline_length', 'tests/test_ext_napoleon_docstring.py::NumpyDocstringTest::test_see_also_refs', 'tests/test_ext_napoleon_docstring.py::NumpyDocstringTest::test_sphinx_admonitions', 'tests/test_ext_napoleon_docstring.py::NumpyDocstringTest::test_token_type', 'tests/test_ext_napoleon_docstring.py::NumpyDocstringTest::test_tokenize_type_spec', 'tests/test_ext_napoleon_docstring.py::NumpyDocstringTest::test_underscore_in_attribute', 'tests/test_ext_napoleon_docstring.py::NumpyDocstringTest::test_underscore_in_attribute_strip_signature_backslash', 'tests/test_ext_napoleon_docstring.py::NumpyDocstringTest::test_xrefs_in_return_type', 'tests/test_ext_napoleon_docstring.py::TestNumpyDocstring::test_escape_args_and_kwargs[x,', 'tests/test_ext_napoleon_docstring.py::TestNumpyDocstring::test_escape_args_and_kwargs[*args,', 'tests/test_ext_napoleon_docstring.py::TestNumpyDocstring::test_escape_args_and_kwargs[*x,'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for sphinx-doc__sphinx-8056: resolved: False
+2026-11-23 19:49:02,621 - INFO - Attempting to stop container sweb.eval.sphinx-doc__sphinx-8056.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:49:18,381 - INFO - Container sweb.eval.sphinx-doc__sphinx-8056.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d stopped successfully.
+2026-11-23 19:49:18,384 - INFO - Attempting to remove container sweb.eval.sphinx-doc__sphinx-8056.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:49:18,728 - INFO - Container sweb.eval.sphinx-doc__sphinx-8056.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d removed successfully.

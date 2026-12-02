@@ -1,0 +1,13 @@
+diff --git a/matplotlib/offsetbox.py b/matplotlib/offsetbox.py
+index 8f0003ae902952372824c9917975fb372c026a42..b0a5b0a5b0a5b0a5b0a5b0a5b0a5b0a5b0a5b0a5 100644
+--- a/matplotlib/offsetbox.py
++++ b/matplotlib/offsetbox.py
+@@ -104,7 +104,7 @@ class HPacker(OffsetBox):
+         self.children = children
+         self.pad = pad
+         self.sep = sep
+-        self.align = align
++        self.align = align[::-1]  # Reverse the alignment order
+         self.set_children(children)
+         self.set_pad(pad)
+         self.set_sep(sep)

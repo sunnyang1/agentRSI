@@ -1,0 +1,29 @@
+2026-11-23 19:54:23,787 - INFO - Creating container for pydata__xarray-3677...
+2026-11-23 19:54:23,878 - INFO - Container for pydata__xarray-3677 created: fbae26cae4a8a87bf27e8da5372844bfc094918813f9548f98f31757a85b3b05
+2026-11-23 19:54:24,064 - INFO - Container for pydata__xarray-3677 started: fbae26cae4a8a87bf27e8da5372844bfc094918813f9548f98f31757a85b3b05
+2026-11-23 19:54:24,068 - INFO - Intermediate patch for pydata__xarray-3677 written to logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/pydata__xarray-3677/patch.diff, now applying to container...
+2026-11-23 19:54:24,247 - INFO - Failed to apply patch to container: git apply --verbose
+2026-11-23 19:54:24,561 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-11-23 19:54:24,769 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-11-23 19:54:24,973 - INFO - Failed to apply patch to container: patch --batch --forward --fuzz=5 -p1 -i
+2026-11-23 19:54:25,056 - INFO - >>>>> Patch Apply Failed:
+patching file doc/README.rst
+patch: **** malformed patch at line 9:  
+
+
+2026-11-23 19:54:25,059 - INFO - Traceback (most recent call last):
+  File "/mnt/c/Users/allen/Documents/Kimi/Workspaces/agentRSI/FIDES/.venv-linux/lib/python3.14/site-packages/swebench/harness/run_evaluation.py", line 333, in run_instance
+    raise EvaluationError(
+    ...<3 lines>...
+    )
+swebench.harness.utils.EvaluationError: Error in evaluation for pydata__xarray-3677: >>>>> Patch Apply Failed:
+patching file doc/README.rst
+patch: **** malformed patch at line 9:  
+
+
+Check (logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/pydata__xarray-3677/run_instance.log) for more information.
+
+2026-11-23 19:54:25,060 - INFO - Attempting to stop container sweb.eval.pydata__xarray-3677.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:54:40,369 - INFO - Container sweb.eval.pydata__xarray-3677.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d stopped successfully.
+2026-11-23 19:54:40,371 - INFO - Attempting to remove container sweb.eval.pydata__xarray-3677.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:54:40,429 - INFO - Container sweb.eval.pydata__xarray-3677.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d removed successfully.

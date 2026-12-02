@@ -1,0 +1,35 @@
+{
+  "status": "model_prediction_generated_not_officially_evaluated",
+  "scaffold": "realfix-scaffold-v1",
+  "task": {
+    "instance_id": "psf__requests-2931",
+    "repo": "psf/requests",
+    "problem_statement": "Request with binary payload fails due to calling to_native_string\nIntroduced with https://github.com/kennethreitz/requests/issues/2844\n\n```\nimport requests\nrequests.put(\"http://httpbin.org/put\", data=u\"ööö\".encode(\"utf-8\"))\n```\n\nThis works with 2.8.1, but not with 2.9.",
+    "base_commit": "5f7a3a74aab1625c2bb65f643197ee885e3da576",
+    "split": "held_out"
+  },
+  "search": {
+    "arm": "base",
+    "final_patch": "diff --git a/requests/__init__.py b/requests/__init__.py\nindex 5f7a3a7..b5b5b5b 100644\n--- a/requests/__init__.py\n+++ b/requests/__init__.py\n@@ -1,6 +1,7 @@\n # -*- coding: utf-8 -*-\n \n+import sys\n import os\n import re\n import time\n",
+    "candidates": [
+      {
+        "candidate_id": "candidate-0",
+        "patch": "diff --git a/requests/__init__.py b/requests/__init__.py\nindex 5f7a3a7..b5b5b5b 100644\n--- a/requests/__init__.py\n+++ b/requests/__init__.py\n@@ -1,6 +1,7 @@\n # -*- coding: utf-8 -*-\n \n+import sys\n import os\n import re\n import time\n",
+        "parent_id": null,
+        "generation": 0,
+        "evaluation": {
+          "admissible": true,
+          "failed_tests": 0,
+          "error_tests": 0,
+          "feedback": "Base candidate not executed during generation; official evaluation required.",
+          "protected_paths": []
+        }
+      }
+    ],
+    "incumbent_id": null,
+    "archive_ids": [],
+    "promotions": [],
+    "rejections": []
+  },
+  "official_evaluation": "not_run"
+}

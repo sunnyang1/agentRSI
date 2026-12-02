@@ -1,0 +1,55 @@
+\section{Compression Tracking Log}\label{app:compression-log}
+
+This appendix documents the paper compression plan for the Applied Ontology submission. The target length is 40--50 pages (approximately 850 lines of \LaTeX\ source). Table~\ref{tab:compression-log} tracks the current and target line counts per section, the compression strategy, and the destination appendix for migrated content.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Paper compression tracking log: section-level migration plan.}
+\label{tab:compression-log}
+\begin{tabular}{@{}lrrp{4.5cm}l@{}}
+\toprule
+\textbf{Section} & \textbf{Current} & \textbf{Target} & \textbf{Compression strategy} & \textbf{Appendix} \\
+\midrule
+abstract.tex & 7 & 7 & Keep as-is (no compression) & --- \\
+01\_introduction.tex & 93 & 50 & Compress background/gap discussion; keep contributions, roadmap, organisation & --- \\
+02\_related\_work.tex & 224 & 90 & Remove 7 comparison tables to supplementary; compress narrative & F \\
+03\_ontological\_analysis.tex & 273 & 110 & Move OWL~2 DL axiomatisation to supplementary; compress two-level account & A \\
+04\_architecture.tex & 669 & 220 & Move BNF, proofs, TLA+, threat model, complexity to supplementary; compress EC/SC/DL comparisons & E, G, H, I, K \\
+05\_empirical\_validation.tex & 428 & 150 & Move adversarial, reproducibility, E19 to supplementary; compress boundary experiments & C, D, L \\
+06\_discussion.tex & 113 & 60 & Move loss-analysis table to supplementary; compress reviewer Q\&A & J \\
+07\_conclusion.tex & 65 & 35 & Keep summary and future work; compress duplication with intro & --- \\
+agentsafe\_integration.tex & 22 & 0 & Drop from main body; integrate into discussion or supplementary & --- \\
+\midrule
+\textbf{Main body total} & \textbf{1,894} & \textbf{722} & \textbf{---} & \textbf{---} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Content migrated to supplementary appendices (A--M).}
+\label{tab:appendix-migration}
+\begin{tabular}{@{}llp{6cm}@{}}
+\toprule
+\textbf{Appendix} & \textbf{Title} & \textbf{Content source} \\
+\midrule
+A & OWL~2 DL Axiomatisation & \S3.6 (Formal Alignment Fragment) \\
+B & SHACL Shapes & \texttt{shacl\_validation.py} + sections/appendix\_b.tex \\
+C & Adversarial Test Suite & \S5.7 (7 attacks + 4 undetectable) \\
+D & Full Reproducibility Protocol & \S5.10 (Artifact Availability) \\
+E & Complete Theorem Proofs & \S4.5 + sections/appendix\_e.tex (320 lines) \\
+F & Comparison Tables & \S2 (7 tables removed) \\
+G & Complete BNF + Inference Rules & \S4.3 (Precondition Language) \\
+H & Satisfiability Analysis & \S4.3.3 (Complexity class membership) \\
+I & TLA+ Specification & Existing 147-line EventChain.tla \\
+J & Loss Analysis (PROV-O/SHACL/ODRL/DCAT) & \S6.2 (Standards Mapping) \\
+K & Full Threat Model Table & \S4.7.5 (Threat Model Summary) \\
+L & E19 Methodology & \S5.8 (Governance Cost Analysis) \\
+M & Compression Tracking Log & This appendix \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Notes on compression.} The current body (excluding existing commented-out appendices) is 1,894 lines. The target body is 722 lines, yielding a 62\% reduction. The supplementary material will contain approximately 1,800 lines of extracted content plus 320 lines of existing proof material (appendix\_e.tex). This framework ensures that no material is lost: every removed table, proof, or detailed analysis is preserved in the supplementary appendices and can be referenced by reviewers.

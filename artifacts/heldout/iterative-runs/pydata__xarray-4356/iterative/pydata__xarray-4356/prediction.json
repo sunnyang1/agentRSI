@@ -1,0 +1,5 @@
+{
+  "instance_id": "pydata__xarray-4356",
+  "model_name_or_path": "qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c",
+  "model_patch": "diff --git a/doc/README.rst b/doc/README.rst\nindex 2a3b4c5..6d7e8f9 100644\n--- a/doc/README.rst\n+++ b/doc/README.rst\n@@ -1,4 +1,4 @@\n-:orphan:\n+x:orphan: true\n\n xarray\n------\n"
+}

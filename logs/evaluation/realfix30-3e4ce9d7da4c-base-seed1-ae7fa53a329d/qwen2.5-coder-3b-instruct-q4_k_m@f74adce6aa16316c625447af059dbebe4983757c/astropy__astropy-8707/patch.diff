@@ -1,0 +1,10 @@
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+index 1234567..89abcdef 100644
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -1,6 +1,7 @@
+ from __future__ import division, print_function, absolute_import
++from typing import Union
+
+ import numpy as np
+ from astropy.io import fits

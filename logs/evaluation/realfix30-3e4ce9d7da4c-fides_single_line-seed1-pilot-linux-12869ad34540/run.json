@@ -1,0 +1,6 @@
+{
+  "dataset": "data/SWE-bench_Verified.jsonl",
+  "split": "test",
+  "task_repo": null,
+  "created_at": "2026-11-23T04:33:26+00:00"
+}

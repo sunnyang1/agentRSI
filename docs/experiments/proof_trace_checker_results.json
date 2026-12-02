@@ -1,0 +1,46 @@
+{
+  "metadata": {
+    "experiment_id": "E24",
+    "n_traces": 10000,
+    "min_length": 2,
+    "max_length": 100
+  },
+  "summary": {
+    "T1": {
+      "passed": 10000,
+      "failed": 0,
+      "pass_rate": 1.0
+    },
+    "T2": {
+      "passed": 10000,
+      "failed": 0,
+      "pass_rate": 1.0
+    },
+    "T3": {
+      "passed": 10000,
+      "failed": 0,
+      "pass_rate": 1.0
+    },
+    "T4": {
+      "passed": 10000,
+      "failed": 0,
+      "pass_rate": 1.0
+    },
+    "T5": {
+      "passed": 10000,
+      "failed": 0,
+      "pass_rate": 1.0
+    },
+    "T6": {
+      "passed": 10000,
+      "failed": 0,
+      "pass_rate": 1.0
+    },
+    "T7": {
+      "passed": 10000,
+      "failed": 0,
+      "pass_rate": 1.0
+    }
+  },
+  "violations": {}
+}

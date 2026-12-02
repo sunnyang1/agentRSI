@@ -1,0 +1,5 @@
+{
+  "instance_id": "sphinx-doc__sphinx-9711",
+  "model_name_or_path": "qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c",
+  "model_patch": "diff --git a/setup.py b/setup.py\nindex 81a4fd9..b5a5b1c 100644\n--- a/setup.py\n+++ b/setup.py\n@@ -1,7 +1,7 @@\n import os\n import sys\n from distutils import log\n-from io import StringIO\n+from io import StringIO, BytesIO\n\n from setuptools import find_packages, setup\n\n@@ -10,7 +10,7 @@ from setuptools import find_packages, setup\n\n install_requires = [\n     'sphinxcontrib-applehelp',\n     'sphinxcontrib-devhelp',\n     'sphinxcontrib-jsmath',\n     'sphinxcontrib-htmlhelp>=2.0.0',\n     'sphinxcontrib-serializinghtml>=1.1.5',\n"
+}

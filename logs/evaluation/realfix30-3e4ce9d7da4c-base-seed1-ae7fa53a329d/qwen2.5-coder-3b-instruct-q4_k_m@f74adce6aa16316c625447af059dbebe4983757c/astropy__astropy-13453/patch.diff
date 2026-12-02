@@ -1,0 +1,14 @@
+diff --git a/astropy/io/ascii/write.py b/astropy/io/ascii/write.py
+index 19cc804717..b5b5b5b5b5 100644
+--- a/astropy/io/ascii/write.py
++++ b/astropy/io/ascii/write.py
+@@ -101,6 +101,10 @@ def write(table, output, format=None, formats=None, delimiter=None, names=None,
+         if format == 'html':
+             # Use the HTML writer
+             from .html import write as html_write
++            # Apply formats to the table
++            for col_name, formatter in formats.items():
++                table[col_name] = [formatter(x) for x in table[col_name]]
+             html_write(table, output, delimiter=delimiter, names=names, **kwargs)
+         elif format == 'latex':
+             # Use the LaTeX writer

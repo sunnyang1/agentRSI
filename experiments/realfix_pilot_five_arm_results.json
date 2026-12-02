@@ -1,0 +1,101 @@
+{
+  "suite": "FIDES-Eval RealFix single-dev five-arm pilot",
+  "date": "2026-11-23",
+  "status": "official_swebench_single_dev_five_arm_evaluated",
+  "instance_id": "sympy__sympy-13798",
+  "split": "dev",
+  "seed": 1,
+  "model_name_or_path": "qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c",
+  "scaffold": "realfix-scaffold-v1",
+  "budget_caps": {
+    "token_budget": 50000,
+    "model_call_budget": 12
+  },
+  "prediction_sha256": "12869ad34540359e7a9979cb462706116d2eaf842c4b9c866a452678406fd016",
+  "official_results_sha256": "7e2e1ee92966f512325bb2da2843eb21594d47c3e01215e11b59416bcfb28aca",
+  "arms": [
+    {
+      "arm": "base",
+      "run_id": "realfix30-3e4ce9d7da4c-base-seed1-pilot-linux-12869ad34540",
+      "model_calls": 1,
+      "total_tokens": 19694,
+      "model_wall_time_ms": 858304.146,
+      "budget_exceeded": false,
+      "candidate_count": 1,
+      "resolved": 0,
+      "unresolved": 1,
+      "infra_failure": 0,
+      "ambiguous_failure": 0,
+      "results_path": "logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-pilot-linux-12869ad34540/results.json"
+    },
+    {
+      "arm": "iterative",
+      "run_id": "realfix30-3e4ce9d7da4c-iterative-seed1-pilot-linux-12869ad34540",
+      "model_calls": 3,
+      "total_tokens": 57021,
+      "model_wall_time_ms": 2239169.343,
+      "budget_exceeded": true,
+      "candidate_count": 3,
+      "incumbent_id": null,
+      "resolved": 0,
+      "unresolved": 1,
+      "infra_failure": 0,
+      "ambiguous_failure": 0,
+      "results_path": "logs/evaluation/realfix30-3e4ce9d7da4c-iterative-seed1-pilot-linux-12869ad34540/results.json"
+    },
+    {
+      "arm": "greedy",
+      "run_id": "realfix30-3e4ce9d7da4c-greedy-seed1-pilot-linux-12869ad34540",
+      "model_calls": 3,
+      "total_tokens": 57021,
+      "model_wall_time_ms": 2902197.457,
+      "budget_exceeded": true,
+      "candidate_count": 3,
+      "incumbent_id": "candidate-0",
+      "resolved": 0,
+      "unresolved": 1,
+      "infra_failure": 0,
+      "ambiguous_failure": 0,
+      "results_path": "logs/evaluation/realfix30-3e4ce9d7da4c-greedy-seed1-pilot-linux-12869ad34540/results.json"
+    },
+    {
+      "arm": "fides_single_line",
+      "run_id": "realfix30-3e4ce9d7da4c-fides_single_line-seed1-pilot-linux-12869ad34540",
+      "model_calls": 3,
+      "total_tokens": 57021,
+      "model_wall_time_ms": 2594583.262,
+      "budget_exceeded": true,
+      "candidate_count": 3,
+      "incumbent_id": "candidate-0",
+      "archive_ids": [],
+      "resolved": 0,
+      "unresolved": 1,
+      "infra_failure": 0,
+      "ambiguous_failure": 0,
+      "results_path": "logs/evaluation/realfix30-3e4ce9d7da4c-fides_single_line-seed1-pilot-linux-12869ad34540/results.json"
+    },
+    {
+      "arm": "fides_full_archive",
+      "run_id": "realfix30-3e4ce9d7da4c-fides_full_archive-seed1-pilot-linux-12869ad34540",
+      "model_calls": 3,
+      "total_tokens": 52390,
+      "model_wall_time_ms": 1483594.953,
+      "budget_exceeded": true,
+      "candidate_count": 3,
+      "incumbent_id": "candidate-1",
+      "archive_ids": ["candidate-1", "candidate-2"],
+      "resolved": 0,
+      "unresolved": 1,
+      "infra_failure": 0,
+      "ambiguous_failure": 0,
+      "results_path": "logs/evaluation/realfix30-3e4ce9d7da4c-fides_full_archive-seed1-pilot-linux-12869ad34540/results.json"
+    }
+  ],
+  "comparison": {
+    "final_predictions_identical": true,
+    "official_results_identical": true,
+    "resolved_differences": "none; every arm is 0/1 resolved",
+    "only_left_only_right": "empty for every arm pair",
+    "boundary": "One dev task and one seed only. This is not the RealFix-30 controlled comparison, a full SWE-bench score, or evidence of RSI efficacy."
+  }
+}

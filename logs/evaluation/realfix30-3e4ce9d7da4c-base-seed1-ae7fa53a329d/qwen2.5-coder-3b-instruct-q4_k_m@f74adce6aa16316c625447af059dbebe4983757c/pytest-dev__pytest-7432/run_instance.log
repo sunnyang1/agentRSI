@@ -1,0 +1,33 @@
+2026-11-23 19:54:41,130 - INFO - Creating container for pytest-dev__pytest-7432...
+2026-11-23 19:54:41,239 - INFO - Container for pytest-dev__pytest-7432 created: d2fbca9f80bbf28949165950d1cfcf1f11d637987d356310a2bd0ada561e4448
+2026-11-23 19:54:41,458 - INFO - Container for pytest-dev__pytest-7432 started: d2fbca9f80bbf28949165950d1cfcf1f11d637987d356310a2bd0ada561e4448
+2026-11-23 19:54:41,464 - INFO - Intermediate patch for pytest-dev__pytest-7432 written to logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/pytest-dev__pytest-7432/patch.diff, now applying to container...
+2026-11-23 19:54:41,665 - INFO - Failed to apply patch to container: git apply --verbose
+2026-11-23 19:54:41,984 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-11-23 19:54:42,168 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-11-23 19:54:42,332 - INFO - Failed to apply patch to container: patch --batch --forward --fuzz=5 -p1 -i
+2026-11-23 19:54:42,402 - INFO - >>>>> Patch Apply Failed:
+patching file src/_pytest/skipping.py
+Hunk #1 FAILED at 235.
+Hunk #2 FAILED at 243.
+patch: **** malformed patch at line 27:  
+
+
+2026-11-23 19:54:42,405 - INFO - Traceback (most recent call last):
+  File "/mnt/c/Users/allen/Documents/Kimi/Workspaces/agentRSI/FIDES/.venv-linux/lib/python3.14/site-packages/swebench/harness/run_evaluation.py", line 333, in run_instance
+    raise EvaluationError(
+    ...<3 lines>...
+    )
+swebench.harness.utils.EvaluationError: Error in evaluation for pytest-dev__pytest-7432: >>>>> Patch Apply Failed:
+patching file src/_pytest/skipping.py
+Hunk #1 FAILED at 235.
+Hunk #2 FAILED at 243.
+patch: **** malformed patch at line 27:  
+
+
+Check (logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/pytest-dev__pytest-7432/run_instance.log) for more information.
+
+2026-11-23 19:54:42,406 - INFO - Attempting to stop container sweb.eval.pytest-dev__pytest-7432.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:54:57,696 - INFO - Container sweb.eval.pytest-dev__pytest-7432.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d stopped successfully.
+2026-11-23 19:54:57,697 - INFO - Attempting to remove container sweb.eval.pytest-dev__pytest-7432.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:54:57,773 - INFO - Container sweb.eval.pytest-dev__pytest-7432.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d removed successfully.

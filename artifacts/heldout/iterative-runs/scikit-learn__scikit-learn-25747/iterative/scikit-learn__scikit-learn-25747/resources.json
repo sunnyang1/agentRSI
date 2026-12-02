@@ -1,0 +1,59 @@
+{
+  "model_calls": 7,
+  "prompt_tokens": 54219,
+  "completion_tokens": 1213,
+  "total_tokens": 55432,
+  "model_wall_time_ms": 535123.569,
+  "wall_time_ms": 538528.431,
+  "cost_usd": null,
+  "budget_exceeded": true,
+  "budget_caps": {
+    "token_budget": 50000,
+    "model_call_budget": 12
+  },
+  "call_records": [
+    {
+      "prompt_tokens": 7569,
+      "completion_tokens": 181,
+      "total_tokens": 7750,
+      "model_wall_time_ms": 79390.922
+    },
+    {
+      "prompt_tokens": 7775,
+      "completion_tokens": 172,
+      "total_tokens": 7947,
+      "model_wall_time_ms": 75893.476
+    },
+    {
+      "prompt_tokens": 7775,
+      "completion_tokens": 172,
+      "total_tokens": 7947,
+      "model_wall_time_ms": 75914.933
+    },
+    {
+      "prompt_tokens": 7775,
+      "completion_tokens": 172,
+      "total_tokens": 7947,
+      "model_wall_time_ms": 76088.853
+    },
+    {
+      "prompt_tokens": 7775,
+      "completion_tokens": 172,
+      "total_tokens": 7947,
+      "model_wall_time_ms": 75850.733
+    },
+    {
+      "prompt_tokens": 7775,
+      "completion_tokens": 172,
+      "total_tokens": 7947,
+      "model_wall_time_ms": 76239.79
+    },
+    {
+      "prompt_tokens": 7775,
+      "completion_tokens": 172,
+      "total_tokens": 7947,
+      "model_wall_time_ms": 75744.862
+    }
+  ],
+  "budget_semantics": "Equal caps do not imply equal consumption. Base makes at most one model call; compare the actual calls, tokens, wall time, and cost recorded for every arm."
+}

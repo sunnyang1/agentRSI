@@ -1,0 +1,10 @@
+diff --git a/astropy/utils/introspection.py b/astropy/utils/introspection.py
+index 144b5e4..b5b5e4b 100644
+--- a/astropy/utils/introspection.py
++++ b/astropy/utils/introspection.py
+@@ -144,7 +144,7 @@ def minversion(module, version, inclusive, version_path):
+     if inclusive:
+         return LooseVersion(have_version) >= LooseVersion(version)
+     else:
+-        return LooseVersion(have_version) > LooseVersion(version)
++        return LooseVersion(have_version) > LooseVersion(version)

@@ -1,0 +1,11 @@
+diff --git a/requests/__init__.py b/requests/__init__.py
+index 5f7a3a7..b5b5b5b 100644
+--- a/requests/__init__.py
++++ b/requests/__init__.py
+@@ -1,6 +1,7 @@
+ # -*- coding: utf-8 -*-
+ 
++import sys
+ import os
+ import re
+ import time

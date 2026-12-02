@@ -1,0 +1,17 @@
+{
+  "model_name_or_path": "qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c",
+  "base_url": "http://127.0.0.1:8000/v1",
+  "api_key_env": "OPENAI_API_KEY",
+  "api_key_env_set": false,
+  "scaffold": "realfix-scaffold-v1",
+  "decoding": {
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "max_output_tokens_per_call": 4096
+  },
+  "seed": 1,
+  "selected_instance_ids": [
+    "sphinx-doc__sphinx-9711"
+  ],
+  "official_evaluation": "not_run"
+}

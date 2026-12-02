@@ -1,0 +1,5 @@
+{
+  "instance_id": "astropy__astropy-7671",
+  "model_name_or_path": "qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c",
+  "model_patch": "diff --git a/astropy/utils/introspection.py b/astropy/utils/introspection.py\nindex 144b5e4..b5b5e4b 100644\n--- a/astropy/utils/introspection.py\n+++ b/astropy/utils/introspection.py\n@@ -144,7 +144,7 @@ def minversion(module, version, inclusive, version_path):\n     if inclusive:\n         return LooseVersion(have_version) >= LooseVersion(version)\n     else:\n-        return LooseVersion(have_version) > LooseVersion(version)\n+        return LooseVersion(have_version) > LooseVersion(version)\n"
+}

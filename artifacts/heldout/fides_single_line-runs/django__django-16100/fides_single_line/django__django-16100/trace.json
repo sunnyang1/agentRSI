@@ -1,0 +1,227 @@
+{
+  "status": "model_prediction_generated_not_officially_evaluated",
+  "scaffold": "realfix-scaffold-v1",
+  "task": {
+    "instance_id": "django__django-16100",
+    "repo": "django/django",
+    "problem_statement": "Add transaction handling to Changelist list_editable processing.\nDescription\n\t\nIt seems that changelist_view in Django admin is missing a transaction. Since the view may change data in database, it should be wrapped in a transaction to prevent unexpected states in case of errors.",
+    "base_commit": "c6350d594c359151ee17b0c4f354bb44f28ff69e",
+    "split": "held_out"
+  },
+  "search": {
+    "arm": "fides_single_line",
+    "final_patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.templatetags.admin import admin_media_prefix\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.utils.encoding import force_str\n from django.utils.safestring import mark_safe\n+from django.utils.decorators import method_decorator\n\n class ChangelistView(admin.ModelAdmin):\n     def __init__(self, model, admin_site):\n@@ -20,6 +22,7 @@\n         super().__init__(model, admin_site)\n         self.list_editable = list_editable\n\n+    @method_decorator(transaction.atomic)\n     def get_queryset(self, request):\n         return super().get_queryset(request)\n",
+    "candidates": [
+      {
+        "candidate_id": "candidate-0",
+        "patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.templatetags.admin import admin_media_prefix\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.utils.encoding import force_str\n from django.utils.safestring import mark_safe\n+from django.utils import timezone\n\n class ChangelistView(admin.ModelAdmin):\n     def __init__(self, model, admin_site):\n@@ -20,6 +22,7 @@\n         self.model = model\n         self.admin_site = admin_site\n         self.list_display = self.model._meta.list_display\n+        self.list_editable = self.model._meta.list_editable\n\n     def get_queryset(self, request):\n         return self.model.objects.all()\n",
+        "parent_id": null,
+        "generation": 0,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-1",
+        "patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.templatetags.admin import admin_media_prefix\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.views.decorators.http import require_http_methods\n from django.views.decorators.csrf import csrf_protect\n+from django.views.decorators.cache import cache_page\n\n @require_http_methods([\"GET\", \"POST\"])\n @csrf_protect\n@@ -18,6 +20,7 @@\n     def get(self, request, *args, **kwargs):\n         self.model = self.model or self.get_model()\n         self.admin_site = self.admin_site or admin.site\n+        with transaction.atomic():\n             return super().get(request, *args, **kwargs)\n",
+        "parent_id": null,
+        "generation": 1,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Invalid unified diff: Hunk is shorter than expected",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-2",
+        "patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.utils import get_deleted_objects, get_model_name\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.views.decorators.http import require_http_methods\n from django.views.decorators.csrf import csrf_protect\n+from django.views.decorators.cache import cache_page\n\n @require_http_methods([\"GET\", \"POST\"])\n @csrf_protect\n@@ -18,6 +20,7 @@\n     model = model\n     formset = formset\n     template_name = template_name\n+    transaction.atomic()\n\n     def get(self, request, *args, **kwargs):\n         self.object_list = self.get_queryset()\n@@ -26,6 +29,7 @@\n         return self.render_to_response(self.get_context_data())\n\n     def post(self, request, *args, **kwargs):\n         self.object_list = self.get_queryset()\n+        with transaction.atomic():\n             if self.formset.is_valid():\n                 self.object_list = self.formset.save()\n",
+        "parent_id": null,
+        "generation": 2,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-3",
+        "patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.templatetags.admin import admin_media_prefix\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.views.decorators.csrf import csrf_protect\n from django.views.decorators.http import require_http_methods\n+from django.views.decorators.debug import sensitive_post_parameters\n\n @csrf_protect\n @require_http_methods([\"GET\", \"POST\"])\n@@ -20,6 +22,7 @@\n     context = {\n         \"title\": _(\"Change list\"),\n         \"app_label\": app_label,\n+        \"transaction\": transaction.atomic(),\n     }\n     return render(request, \"admin/change_list.html\", context)\n",
+        "parent_id": null,
+        "generation": 3,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Invalid unified diff: Hunk is shorter than expected",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-4",
+        "patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.templatetags.admin import admin_media_prefix\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.views.decorators.http import require_http_methods\n from django.views.decorators.csrf import csrf_protect\n+from django.views.decorators.cache import cache_page\n\n @require_http_methods([\"GET\", \"POST\"])\n @csrf_protect\n@@ -18,6 +20,7 @@\n     context = {\n         \"title\": _(\"Change list\"),\n         \"app_label\": app_label,\n+        \"transaction\": transaction.atomic(),\n     }\n     return render(request, \"admin/change_list.html\", context)\n",
+        "parent_id": null,
+        "generation": 4,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Invalid unified diff: Hunk is shorter than expected",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-5",
+        "patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.templatetags.admin import admin_media_prefix\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.utils.encoding import force_str\n from django.utils.safestring import mark_safe\n+from django.utils import timezone\n\n class ChangelistView(admin.ModelAdmin):\n     def __init__(self, model, admin_site):\n@@ -20,6 +22,7 @@\n         self.model = model\n         self.admin_site = admin_site\n         self.list_display = self.model._meta.get_field('id').get_internal_type() == 'AutoField' and ['id'] or []\n+        self.list_editable = self.list_editable or []\n\n     def get_queryset(self, request):\n         qs = super().get_queryset(request)\n@@ -30,6 +33,7 @@\n         return qs\n\n     def get_list_editable(self, request):\n+        with transaction.atomic():\n             return self.list_editable\n\n     def get_list_display(self, request):\n",
+        "parent_id": null,
+        "generation": 5,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-6",
+        "patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.templatetags.admin import admin_media_prefix\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.views.decorators.http import require_http_methods\n from django.views.decorators.csrf import csrf_protect\n+from django.views.decorators.cache import cache_page\n\n @require_http_methods([\"GET\", \"POST\"])\n @csrf_protect\n@@ -18,6 +20,7 @@\n     context = {\n         \"title\": _(\"Change list\"),\n         \"app_label\": app_label,\n+        \"transaction\": transaction.atomic(),\n     }\n     return render(request, \"admin/change_list.html\", context)\n",
+        "parent_id": null,
+        "generation": 6,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Invalid unified diff: Hunk is shorter than expected",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-7",
+        "patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.utils import get_deleted_objects, get_model_from_path\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.views.decorators.http import require_http_methods\n from django.views.decorators.csrf import csrf_protect\n+from django.views.decorators.cache import cache_page\n\n @require_http_methods([\"GET\", \"POST\"])\n @csrf_protect\n@@ -19,6 +21,7 @@\n     model = model\n     form = form\n     formset = formset\n+    transaction.atomic()\n\n     if request.method == \"POST\":\n         if form.is_valid() and formset.is_valid():\n@@ -30,6 +33,7 @@\n             return HttpResponseRedirect(reverse(\"admin:%s_%s_changelist\" % (app_label, opts.model_name)))\n         else:\n             return render(request, \"admin/change_list.html\", {\n",
+        "parent_id": null,
+        "generation": 7,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Invalid unified diff: Hunk is shorter than expected",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-8",
+        "patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.utils import get_deleted_objects, get_model_from_path\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.views.decorators.http import require_http_methods\n from django.views.decorators.csrf import csrf_protect\n+from django.views.decorators.cache import cache_page\n\n class ChangelistView(admin.ModelAdmin):\n     def get_queryset(self, request):\n@@ -20,6 +22,7 @@\n         return queryset\n\n     def get_context_data(self, request, extra_context=None):\n+        with transaction.atomic():\n             context = super().get_context_data(request, extra_context)\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n@@ -30,6 +33,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -40,6 +44,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -50,6 +55,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -60,6 +66,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -70,6 +77,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -80,6 +88,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -90,6 +99,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -100,6 +109,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -110,6 +119,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -120,6 +129,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -130,6 +139,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -140,6 +149,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -150,6 +159,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -160,6 +169,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -170,6 +179,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -180,6 +189,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -190,6 +199,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -200,6 +209,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -210,6 +219,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -220,6 +229,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -230,6 +239,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -240,6 +249,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -250,6 +259,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -260,6 +269,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -270,6 +279,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -280,6 +289,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -290,6 +299,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -300,6 +309,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -310,6 +319,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -320,6 +329,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -330,6 +339,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -340,6 +349,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -350,6 +359,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -360,6 +369,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -370,6 +379,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -380,6 +389,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -390,6 +399,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -400,6 +409,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -410,6 +419,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -420,6 +429,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -430,6 +439,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -440,6 +449,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -450,6 +459,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -460,6 +469,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -470,6 +479,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -480,6 +489,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -490,6 +499,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -500,6 +509,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -510,6 +519,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n@@ -520,6 +529,7 @@\n             context['cl'] = self\n             context['title'] = self.model._meta.verbose_name_plural\n             context['cl'] = self\n+            context['cl'] = self\n             context['cl'] = self\n             context['cl'] = self\n",
+        "parent_id": null,
+        "generation": 8,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Invalid unified diff: Hunk is shorter than expected",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-9",
+        "patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.templatetags.admin import admin_media_prefix\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.utils.text import capfirst\n from django.utils.html import escape\n+from django.utils.decorators import transactional\n\n class ChangelistView(admin.ModelAdmin):\n     def __init__(self, model, admin_site):\n@@ -20,6 +22,7 @@\n         super().__init__(model, admin_site)\n         self.list_editable = list_editable\n\n+    @transactional\n     def changelist_view(self, request, extra_context=None):\n         if not self.has_change_permission(request):\n             return HttpResponseForbidden()\n@@ -30,6 +33,7 @@\n         if not self.has_add_permission(request):\n             return HttpResponseForbidden()\n\n+        with transaction.atomic():\n             response = super().changelist_view(request, extra_context)\n             if response.status_code == 200:\n                 # Add any additional logic here\n",
+        "parent_id": null,
+        "generation": 9,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-10",
+        "patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.utils import get_deleted_objects, get_model_from_path\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.views.decorators.http import require_http_methods\n from django.views.decorators.csrf import csrf_protect\n+from django.views.decorators.cache import cache_page\n\n @require_http_methods([\"GET\", \"POST\"])\n @csrf_protect\n@@ -18,6 +19,7 @@\n     model = model\n     form = form\n     formset = formset\n+    transaction.atomic()\n\n     if request.method == \"POST\":\n         if form.is_valid() and formset.is_valid():\n@@ -26,6 +28,7 @@\n             return HttpResponseRedirect(reverse(\"admin:%s_%s_changelist\" % (app_label, opts.model_name)))\n         else:\n             return render(request, \"admin/change_list.html\", {\n",
+        "parent_id": null,
+        "generation": 10,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Invalid unified diff: Hunk is shorter than expected",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-11",
+        "patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.templatetags.admin import admin_media_prefix\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.utils.encoding import force_str\n from django.utils.safestring import mark_safe\n+from django.utils.decorators import method_decorator\n\n class ChangelistView(admin.ModelAdmin):\n     def __init__(self, model, admin_site):\n@@ -20,6 +22,7 @@\n         super().__init__(model, admin_site)\n         self.list_editable = list_editable\n\n+    @method_decorator(transaction.atomic)\n     def get_queryset(self, request):\n         return super().get_queryset(request)\n",
+        "parent_id": null,
+        "generation": 11,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Invalid unified diff: Hunk is shorter than expected",
+          "protected_paths": []
+        }
+      }
+    ],
+    "incumbent_id": null,
+    "archive_ids": [],
+    "promotions": [],
+    "rejections": [
+      {
+        "candidate_id": "candidate-0",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-1",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-2",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-3",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-4",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-5",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-6",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-7",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-8",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-9",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-10",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-11",
+        "reason": "inadmissible"
+      }
+    ]
+  },
+  "official_evaluation": "not_run"
+}

@@ -1,0 +1,345 @@
+# ADL Core Ontology — capability-lifecycle schema registry for L3 predicates, L4 actions, status graph, scopes.
+# Single source of truth for Milestone 2a (Path A: OntologyManager, no OWL runtime).
+# Inventory: examples/*.md, data/aml/concepts/, adl_lite/models.py, consensus.py
+#
+# Open questions (see docs/proposals/ONTOLOGY_MIDDLE_LAYER.md §8):
+#   - Predicate closure: core set below; domain-specific extensions via future prefixes
+#   - mapping_type: required on isomorphic-to when ADLValidator(strict=True)
+#   - Action registry: closed core set (cf. predicates); each action declares
+#     allowed_on types, required_params, preconditions, and side_effects
+
+version: "0.3"
+ontology_id: adl-core
+
+classes:
+  discovery:
+  concept:
+  relation:
+  evidence:
+  formal_seal:
+  execution:
+  attestation:
+
+# L3 relation predicates (closed core set from corpus)
+predicates:
+  isomorphic-to:
+    description: Cross-domain structural alignment
+    allowed_mapping_types: [topological, ontological, structural]
+  specialisation-of:
+    description: Narrower instance or subtype of target concept
+    transitive: true
+    allowed_mapping_types: [ontological]
+  co-occurs-with:
+    description: Statistical or operational co-occurrence
+    symmetric: true
+    allowed_mapping_types: [statistical]
+  related-to:
+    description: Generic domain association (weaker than isomorphic-to)
+    allowed_mapping_types: [domain, ontological]
+  analogical-to:
+    description: Analogical mapping between domains
+    allowed_mapping_types: [structural, ontological]
+  analogical-transfer:
+    description: Mechanism-level analogical transfer (AML corpus)
+    allowed_mapping_types: [ontological]
+  dual-of:
+    description: Dual or complementary concept pair
+    allowed_mapping_types: [ontological]
+  fork-of:
+    description: Lineage link from fork to original concept
+    allowed_mapping_types: [ontological]
+  mitigated-by:
+    description: Mitigation or remediation relationship
+    allowed_mapping_types: [engineering]
+  indexed-phrase:
+    description: Lexical anchor to warm-index phrase id
+    allowed_mapping_types: [lexical]
+  depends-on:
+    description: Generic ontological dependence (D2 axiom) — one concept depends on another for its existence or validity
+    allowed_mapping_types: [ontological]
+    transitive: false
+    symmetric: false
+  attests:
+    description: Attestation confirming or refuting an execution receipt (EAL)
+    allowed_mapping_types: [ontological]
+  executed-by:
+    description: Execution receipt produced by the referenced agent (EAL)
+    allowed_mapping_types: [ontological]
+  anchored-by:
+    description: Execution log anchored into the governance chain (EAL)
+  # M1a: agent predicates (planner/introspection; capability vocabulary, see agents/task.py)
+  declares-capability:
+    description: agent declares a capability tag it can execute
+    allowed_mapping_types: [domain]
+  agent-capability-of:
+    description: membership between an agent and a capability chain
+    allowed_mapping_types: [ontological]
+
+# mapping_type values observed in corpus (informational; not strict-validated in 2a)
+mapping_types:
+  - topological
+  - ontological
+  - structural
+  - engineering
+  - statistical
+  - domain
+  - lexical
+
+# Mirrors ConsensusEngine._is_valid_transition (consensus.py)
+status_transitions:
+  provisional: [validated, deprecated, forked, archived]
+  validated: [deprecated, forked, archived]
+  forked: [validated, deprecated, archived]
+  deprecated: [archived]
+  archived: []
+
+scopes:
+  prefixes: [public, private, user, shared]
+
+# L4 action registry (closed core set, Milestone 2d)
+# Each action is a declared operation on ADL capabilities with optional
+# preconditions (validated at parse time) and side effects (dispatched
+# by ActionExecutor at runtime).
+actions:
+  register:
+    description: Register a new concept into the ontology
+    allowed_on: [discovery, concept]
+    triggers_transition: null → provisional
+    required_params: []
+    preconditions: []
+    side_effects: []
+
+  validate:
+    description: Validator agent approves a concept
+    allowed_on: [discovery, concept]
+    triggers_transition: provisional → validated
+    required_params: []
+    preconditions:
+      - field: confidence
+        comparator: gte
+        value: 0.5
+      - field: status
+        comparator: eq
+        value: provisional
+      - field: validator_count
+        comparator: gte
+        value: 1
+        description: At least 1 distinct validator required (N_min ≥ 1; configurable)
+    side_effects: []
+
+  fork:
+    description: Fork a concept as competing interpretation
+    allowed_on: [discovery, concept]
+    triggers_transition: provisional → forked
+    required_params: [fork_id, rationale]
+    preconditions:
+      - field: status
+        comparator: eq
+        value: provisional
+    side_effects: []
+
+  deprecate:
+    description: Mark concept as deprecated
+    allowed_on: [discovery, concept]
+    triggers_transition: validated → deprecated
+    required_params: [reason]
+    preconditions:
+      - field: status
+        comparator: eq
+        value: validated
+    side_effects: []
+
+  archive:
+    description: Archive a deprecated or obsolete concept
+    allowed_on: [discovery, concept]
+    triggers_transition: deprecated → archived
+    required_params: []
+    preconditions:
+      - field: status
+        comparator: in
+        value: [deprecated]
+    side_effects: []
+
+  announce:
+    description: Broadcast concept to a chat room
+    allowed_on: [discovery, concept, relation, evidence, formal_seal]
+    triggers_transition: null
+    required_params: [chat_id]
+    preconditions: []
+    side_effects: []
+
+  publish:
+    description: Publish concept to Feishu knowledge base
+    allowed_on: [discovery, concept]
+    triggers_transition: null
+    required_params: [wiki_space]
+    preconditions: []
+    side_effects: []
+
+  sync_dashboard:
+    description: Sync concept status to dashboard
+    allowed_on: [discovery, concept]
+    triggers_transition: null
+    required_params: [sheet_id]
+    preconditions: []
+    side_effects: []
+
+  listen:
+    description: Ingest external feedback as a concept action
+    allowed_on: [discovery, concept]
+    triggers_transition: null
+    required_params: [feedback_file]
+    preconditions: []
+    side_effects: []
+
+  relate:
+    description: Establish a typed relation between concepts
+    allowed_on: [concept, relation]
+    triggers_transition: null
+    required_params: [target_concept_id, predicate]
+    preconditions: []
+    side_effects: []
+
+  evidence:
+    description: Attach evidence to a concept or relation
+    allowed_on: [concept, relation, evidence]
+    triggers_transition: null
+    required_params: []
+    preconditions: []
+    side_effects: []
+
+  seal:
+    description: Apply a formal seal for cryptographic attestation
+    allowed_on: [concept, formal_seal]
+    triggers_transition: null
+    required_params: []
+    preconditions: []
+    side_effects: []
+
+  calibrate:
+    description: Update a validator's accuracy profile from ground-truth feedback
+    allowed_on: [discovery, concept]
+    triggers_transition: null
+    required_params: [observed_accuracy]
+    preconditions: []
+    side_effects: [calibrate_actor]
+
+  revoke:
+    description: Explicitly revoke a relation between concepts
+    allowed_on: [concept, relation]
+    triggers_transition: null
+    required_params: [target_concept_id, predicate]
+    preconditions: []
+    side_effects: []
+
+  execute:
+    description: Record a signed execution receipt into the capability's ExecutionLog (EAL)
+    allowed_on: [concept, execution]
+    triggers_transition: null
+    required_params: [input_commitment, output_commitment]
+    preconditions: []
+    side_effects: []
+
+  attest:
+    description: Attest to an execution receipt via replay, property-check, or manual review (EAL)
+    allowed_on: [concept, execution, attestation]
+    triggers_transition: null
+    required_params: [subject_execution, method, verdict]
+    preconditions: []
+    side_effects: []
+
+  exec_anchor:
+    description: Anchor the execution log Merkle root into the governance chain (EAL)
+    allowed_on: [concept, execution]
+    triggers_transition: null
+    required_params: [log_merkle_root]
+  # M1a: agent lifecycle actions (all triggers_transition: null — lifecycle is
+  # driven by AgentRegistry in code, never by ActionExecutor._apply_transition)
+  agent_register:
+    description: Register an agent identity as an EventChain
+    allowed_on: [discovery, concept]
+    triggers_transition: null
+    required_params: [did, role, name]
+    preconditions: []
+    side_effects: []
+  agent_validate:
+    description: A distinct agent (or admin) validates an agent identity
+    allowed_on: [discovery, concept]
+    triggers_transition: null
+    required_params: [agent_did]
+    preconditions: []
+    side_effects: []
+  agent_update:
+    description: Mutate an agent profile (capabilities/model/scope)
+    allowed_on: [discovery, concept]
+    triggers_transition: null
+    required_params: []
+    preconditions: []
+    side_effects: []
+  agent_deprecate:
+    description: Decommission an agent identity
+    allowed_on: [discovery, concept]
+    triggers_transition: null
+    required_params: [reason]
+    preconditions: []
+    side_effects: []
+
+  # M2: task lifecycle actions (all triggers_transition: null — task state
+  # machine lives in agents/task.py, not in ActionExecutor)
+  task_create:
+    description: Create a task as an EventChain
+    allowed_on: [discovery, concept]
+    triggers_transition: null
+    required_params: [objective]
+    preconditions: []
+    side_effects: []
+  task_assign:
+    description: Assign a task to a designated agent
+    allowed_on: [discovery, concept]
+    triggers_transition: null
+    required_params: [task_id, agent_did]
+    preconditions: []
+    side_effects: []
+  task_claim:
+    description: An agent claims a task (binds runtime lease)
+    allowed_on: [discovery, concept]
+    triggers_transition: null
+    required_params: [task_id, agent_did]
+    preconditions: []
+    side_effects: []
+  task_submit:
+    description: Deliver a task result (result_ref points to a capability chain)
+    allowed_on: [discovery, concept]
+    triggers_transition: null
+    required_params: [task_id, result_ref]
+    preconditions: []
+    side_effects: []
+  task_validate:
+    description: Accept or reject a submitted task result
+    allowed_on: [discovery, concept]
+    triggers_transition: null
+    required_params: [task_id, accepted]
+    preconditions: []
+    side_effects: []
+  task_close:
+    description: Close a task (outcome accepted/rejected/cancelled)
+    allowed_on: [discovery, concept]
+    triggers_transition: null
+    required_params: [task_id, outcome]
+    preconditions: []
+    side_effects: []
+
+# Collusion resistance: minimum distinct validators required for VALIDATE
+# Paper §5.2.3: N_min ≥ 2 recommended for production deployments
+# Current default: 1 (development / single-agent mode)
+collusion_resistance:
+  min_distinct_validators: 1
+  description: Minimum distinct validators for VALIDATE transition
+
+# Execution Attestation Layer (EAL) policy — see docs/design/execution-attestation.md
+attestation:
+  min_distinct_scopes: 2
+  description: Minimum distinct organizational scopes whose attestations count toward evidence weight
+  evidence_factor_unbacked: 0.5
+  refute_threshold: 2
+  require_execution_spec_on_register: true

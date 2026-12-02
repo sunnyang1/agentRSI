@@ -1,0 +1,30 @@
+2026-11-23 19:52:49,454 - INFO - Creating container for django__django-11880...
+2026-11-23 19:52:49,799 - INFO - Removed existing container sweb.eval.django__django-11880.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d
+2026-11-23 19:52:49,903 - INFO - Container for django__django-11880 created: abcf9bc38429af5a9362aff0de1d56f601c8cabb2ef3e28f1b431e94d09e6926
+2026-11-23 19:52:50,130 - INFO - Container for django__django-11880 started: abcf9bc38429af5a9362aff0de1d56f601c8cabb2ef3e28f1b431e94d09e6926
+2026-11-23 19:52:50,135 - INFO - Intermediate patch for django__django-11880 written to logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/django__django-11880/patch.diff, now applying to container...
+2026-11-23 19:52:50,317 - INFO - Failed to apply patch to container: git apply --verbose
+2026-11-23 19:52:53,131 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-11-23 19:52:53,608 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-11-23 19:52:53,944 - INFO - Failed to apply patch to container: patch --batch --forward --fuzz=5 -p1 -i
+2026-11-23 19:52:54,014 - INFO - >>>>> Patch Apply Failed:
+patching file django/forms/fields.py
+Hunk #1 FAILED at 197.
+1 out of 1 hunk FAILED -- saving rejects to file django/forms/fields.py.rej
+
+2026-11-23 19:52:54,017 - INFO - Traceback (most recent call last):
+  File "/mnt/c/Users/allen/Documents/Kimi/Workspaces/agentRSI/FIDES/.venv-linux/lib/python3.14/site-packages/swebench/harness/run_evaluation.py", line 333, in run_instance
+    raise EvaluationError(
+    ...<3 lines>...
+    )
+swebench.harness.utils.EvaluationError: Error in evaluation for django__django-11880: >>>>> Patch Apply Failed:
+patching file django/forms/fields.py
+Hunk #1 FAILED at 197.
+1 out of 1 hunk FAILED -- saving rejects to file django/forms/fields.py.rej
+
+Check (logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/django__django-11880/run_instance.log) for more information.
+
+2026-11-23 19:52:54,017 - INFO - Attempting to stop container sweb.eval.django__django-11880.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:53:09,506 - INFO - Container sweb.eval.django__django-11880.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d stopped successfully.
+2026-11-23 19:53:09,510 - INFO - Attempting to remove container sweb.eval.django__django-11880.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:53:09,804 - INFO - Container sweb.eval.django__django-11880.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d removed successfully.

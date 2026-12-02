@@ -1,0 +1,75 @@
+{
+  "status": "model_prediction_generated_not_officially_evaluated",
+  "scaffold": "realfix-scaffold-v1",
+  "task": {
+    "instance_id": "sympy__sympy-13798",
+    "repo": "sympy/sympy",
+    "problem_statement": "latex() and mul_symbol\nThe `latex()` pretty-printing function accepts a `mul_symbol` kwarg that must be one of four choices. I would like to be able to supply my own choice which is not in the list. Specifically, I want the multiplication symbol to be `\\,` (i.e., a thin space). This is what I mean\r\n```\r\n>>> latex(3*x**2*y)\r\n'3 \\\\, x^{2} \\\\, y' # I typed the thin spaces in after the fact\r\n```\r\n\r\nThin spaces are used by sympy to separate differentials from integrands in integrals.\r\n```\r\n>>> latex(Integral(2*x**2*y, x))\r\n'\\\\int 2 x^{2} y\\\\, dx' # This thin space is sympy's current behavior\r\n```\r\n\r\nIs there a reason why the user cannot supply the `mul_symbol` of their choosing? Or are the 4 choices a historical artifact? I'm willing to attempt making a PR to allow `mul_symbol` to be arbitrary (and backwards-compatible) if such a PR would be considered.",
+    "base_commit": "7121bdf1facdd90d05b6994b4c2e5b2865a4638a",
+    "split": "dev"
+  },
+  "search": {
+    "arm": "fides_full_archive",
+    "final_patch": "diff --git a/doc/README.rst b/doc/README.rst\nindex 1234567..89abcdef 100644\n--- a/doc/README.rst\n+++ b/doc/README.rst\n@@ -1,6 +1,6 @@\n How to Build Documentation\n ===========================\n\n-Debian/Ubuntu\n+Debian/Ubuntu (with sympy/sympy-release Docker image)\n\n To make the html documentation, install the prerequisites::\n",
+    "candidates": [
+      {
+        "candidate_id": "candidate-0",
+        "patch": "diff --git a/setup.py b/setup.py\nindex 7121bdf..b2e5b28 100755\n--- a/setup.py\n+++ b/setup.py\n@@ -104,6 +104,7 @@ def initialize_options(self):\n         pass\n\n     def finalize_options(self):\n+        self.mpmath_version = '0.19'\n         pass\n\n     def run(self):\n@@ -112,6 +113,7 @@ def run(self):\n         from sympy.utilities import runtests\n         runtests.run_all_tests()\n\n+    def get_mpmath_version(self):\n+        return self.mpmath_version\n",
+        "parent_id": null,
+        "generation": 0,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Invalid unified diff: Hunk is shorter than expected",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-1",
+        "patch": "diff --git a/doc/README.rst b/doc/README.rst\nindex 1234567..89abcdef 100644\n--- a/doc/README.rst\n+++ b/doc/README.rst\n@@ -1,6 +1,6 @@\n How to Build Documentation\n ===========================\n\n-Debian/Ubuntu\n+Debian/Ubuntu (with sympy/sympy-release Docker image)\n\n To make the html documentation, install the prerequisites::\n",
+        "parent_id": null,
+        "generation": 1,
+        "evaluation": {
+          "admissible": true,
+          "failed_tests": 1,
+          "error_tests": 0,
+          "feedback": "resolved=False\nofficial_counts=resolved:0,unresolved:1,errors:0\nfailed_tests=test_latex_basic\ntest_output_tail:\n______ sympy/printing/tests/test_latex.py:test_issue_8470 ______________\n  File \"/testbed/sympy/printing/tests/test_latex.py\", line 1613, in test_issue_8470\n    e = parse_expr(\"-B*A\", evaluate=False)\n  File \"/testbed/sympy/parsing/sympy_parser.py\", line 892, in parse_expr\n    code = compile(evaluateFalse(code), '<string>', 'eval')\nValueError: Name node can't be used with 'False' constant\n________________________________________________________________________________\n_____________ sympy/printing/tests/test_latex.py:test_issue_13559 ______________\n  File \"/testbed/sympy/printing/tests/test_latex.py\", line 1646, in test_issue_13559\n    expr = parse_expr('5/1', evaluate=False)\n  File \"/testbed/sympy/parsing/sympy_parser.py\", line 892, in parse_expr\n    code = compile(evaluateFalse(code), '<string>', 'eval')\nValueError: Name node can't be used with 'False' constant\n________________________________________________________________________________\n________ sympy/printing/tests/test_latex.py:test_TensorProduct_printing ________\n  File \"/testbed/sympy/printing/tests/test_latex.py\", line 1690, in test_TensorProduct_printing\n    assert latex(TensorProduct(A, B)) == r\"A \\otimes B\"\n  File \"/testbed/sympy/tensor/functions.py\", line 28, in __new__\n    if isinstance(arg, (collections.Iterable, MatrixBase, NDimArray)):\n  File \"/opt/miniconda3/envs/testbed/lib/python3.9/collections/__init__.py\", line 62, in __getattr__\n    warnings.warn(\"Using or importing the ABCs from 'collections' instead \"\nDeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n\n tests finished: 104 passed, 2 expected to fail, 10 exceptions, in 0.97 seconds \nDO *NOT* COMMIT!\n+ SWEBENCH_TEST_EXIT_CODE=1\n+ : '>>>>> End Test Output'\n+ echo '>>>>> Test Exit Code: 1'\n+ git checkout 7121bdf1facdd90d05b6994b4c2e5b2865a4638a sympy/printing/tests/test_latex.py\n>>>>> Test Exit Code: 1\nUpdated 1 path from 72f278ebf\n",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-2",
+        "patch": "diff --git a/doc/README.rst b/doc/README.rst\nindex 1234567..89abcdef 100644\n--- a/doc/README.rst\n+++ b/doc/README.rst\n@@ -1,6 +1,6 @@\n How to Build Documentation\n ===========================\n\n-Debian/Ubuntu\n+Debian/Ubuntu (with sympy/sympy-release Docker image)\n\n To make the html documentation, install the prerequisites::\n",
+        "parent_id": "candidate-1",
+        "generation": 2,
+        "evaluation": {
+          "admissible": true,
+          "failed_tests": 1,
+          "error_tests": 0,
+          "feedback": "resolved=False\nofficial_counts=resolved:0,unresolved:1,errors:0\nfailed_tests=test_latex_basic\ntest_output_tail:\n______ sympy/printing/tests/test_latex.py:test_issue_8470 ______________\n  File \"/testbed/sympy/printing/tests/test_latex.py\", line 1613, in test_issue_8470\n    e = parse_expr(\"-B*A\", evaluate=False)\n  File \"/testbed/sympy/parsing/sympy_parser.py\", line 892, in parse_expr\n    code = compile(evaluateFalse(code), '<string>', 'eval')\nValueError: Name node can't be used with 'False' constant\n________________________________________________________________________________\n_____________ sympy/printing/tests/test_latex.py:test_issue_13559 ______________\n  File \"/testbed/sympy/printing/tests/test_latex.py\", line 1646, in test_issue_13559\n    expr = parse_expr('5/1', evaluate=False)\n  File \"/testbed/sympy/parsing/sympy_parser.py\", line 892, in parse_expr\n    code = compile(evaluateFalse(code), '<string>', 'eval')\nValueError: Name node can't be used with 'False' constant\n________________________________________________________________________________\n________ sympy/printing/tests/test_latex.py:test_TensorProduct_printing ________\n  File \"/testbed/sympy/printing/tests/test_latex.py\", line 1690, in test_TensorProduct_printing\n    assert latex(TensorProduct(A, B)) == r\"A \\otimes B\"\n  File \"/testbed/sympy/tensor/functions.py\", line 28, in __new__\n    if isinstance(arg, (collections.Iterable, MatrixBase, NDimArray)):\n  File \"/opt/miniconda3/envs/testbed/lib/python3.9/collections/__init__.py\", line 62, in __getattr__\n    warnings.warn(\"Using or importing the ABCs from 'collections' instead \"\nDeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n\n tests finished: 104 passed, 2 expected to fail, 10 exceptions, in 0.97 seconds \nDO *NOT* COMMIT!\n+ SWEBENCH_TEST_EXIT_CODE=1\n+ : '>>>>> End Test Output'\n+ echo '>>>>> Test Exit Code: 1'\n+ git checkout 7121bdf1facdd90d05b6994b4c2e5b2865a4638a sympy/printing/tests/test_latex.py\n>>>>> Test Exit Code: 1\nUpdated 1 path from 72f278ebf\n",
+          "protected_paths": []
+        }
+      }
+    ],
+    "incumbent_id": "candidate-1",
+    "archive_ids": [
+      "candidate-1",
+      "candidate-2"
+    ],
+    "promotions": [
+      "candidate-1"
+    ],
+    "rejections": [
+      {
+        "candidate_id": "candidate-0",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-2",
+        "reason": "no_strict_dominance"
+      }
+    ]
+  },
+  "official_evaluation": "not_run"
+}

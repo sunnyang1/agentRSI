@@ -1,0 +1,10 @@
+diff --git a/doc/README.txt b/doc/README.txt
+index 1234567..89abcdef 100644
+--- a/doc/README.txt
++++ b/doc/README.txt
+@@ -1,4 +1,4 @@
+-Matplotlib documentation
++Matplotlib documentation (updated)
+
+ Building the documentation
+--------------------------

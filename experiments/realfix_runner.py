@@ -1,0 +1,359 @@
+"""Autonomous RealFix task execution with explicit sandbox and evidence boundaries."""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import time
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any
+
+from experiments.realfix import RealFixError
+from experiments.realfix_context import extract_unified_diff
+from experiments.realfix_experiment import ARMS
+from experiments.realfix_model import UsageLedger
+from experiments.realfix_search import Evaluation, run_search
+
+SCAFFOLD_VERSION = "realfix-scaffold-v1"
+MAX_OUTPUT_TOKENS = 4096
+_TASK_FIELDS = ("instance_id", "repo", "problem_statement", "base_commit", "split")
+_SAFE_INSTANCE_ID = re.compile(r"^[A-Za-z0-9_.-]+$")
+
+
+class SandboxInfraError(RealFixError):
+    """Raised when the external sandbox cannot produce a trustworthy evaluation."""
+
+
+@dataclass(frozen=True)
+class TaskRunResult:
+    prediction: dict[str, str]
+    resources: dict[str, Any]
+    status: str
+    prediction_path: Path
+    responses_path: Path
+    trace_path: Path
+    resources_path: Path
+
+
+class ExternalSandboxEvaluator:
+    """Delegate candidate execution to an official container or equivalent sandbox.
+
+    The command receives one JSON request on stdin and must write exactly one JSON
+    Evaluation object to stdout. A non-zero exit, timeout, or malformed response is
+    an infrastructure error, never a model failure or an unresolved benchmark task.
+    """
+
+    def __init__(
+        self,
+        command: Sequence[str],
+        *,
+        task: Mapping[str, Any],
+        timeout_seconds: float = 1800,
+    ) -> None:
+        if not command or any(not isinstance(part, str) or not part for part in command):
+            raise ValueError("sandbox command must be a non-empty string sequence")
+        if timeout_seconds <= 0:
+            raise ValueError("sandbox timeout must be positive")
+        self.command = list(command)
+        self.task = _manifest_task(task)
+        self.timeout_seconds = timeout_seconds
+
+    def __call__(self, patch: str) -> Evaluation:
+        request = {
+            "task": self.task,
+            "patch": patch,
+            "allowed_feedback": (
+                "dev-container-feedback"
+                if self.task["split"] == "dev"
+                else "existing-base-tests-only"
+            ),
+        }
+        try:
+            completed = subprocess.run(
+                self.command,
+                input=json.dumps(request),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=self.timeout_seconds,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise SandboxInfraError(f"sandbox execution failed: {exc}") from exc
+        if completed.returncode != 0:
+            detail = completed.stderr.strip()[-2000:]
+            raise SandboxInfraError(
+                f"sandbox exit {completed.returncode}; infrastructure failure: {detail}"
+            )
+        try:
+            value = json.loads(completed.stdout)
+            if not isinstance(value, dict):
+                raise ValueError("expected a JSON object")
+            protected_paths = value.get("protected_paths", [])
+            if not isinstance(protected_paths, list) or any(
+                not isinstance(path, str) for path in protected_paths
+            ):
+                raise ValueError("protected_paths must be a string list")
+            return Evaluation(
+                admissible=value["admissible"],
+                failed_tests=value["failed_tests"],
+                error_tests=value["error_tests"],
+                feedback=str(value.get("feedback", ""))[-4000:],
+                protected_paths=tuple(protected_paths),
+            )
+        except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+            raise SandboxInfraError(f"invalid sandbox evaluation response: {exc}") from exc
+
+
+class RealFixTaskRunner:
+    """Generate one official prediction and preserve model, search, and cost evidence."""
+
+    def __init__(
+        self,
+        model: Any,
+        common: Mapping[str, Any],
+        work_dir: str | Path,
+        *,
+        prompt_cost_per_million: float | None = None,
+        completion_cost_per_million: float | None = None,
+    ) -> None:
+        if common.get("scaffold") != SCAFFOLD_VERSION:
+            raise RealFixError(f"runner requires scaffold {SCAFFOLD_VERSION!r}")
+        if (
+            not isinstance(common.get("model_name_or_path"), str)
+            or not common["model_name_or_path"].strip()
+        ):
+            raise RealFixError("common.model_name_or_path must be a non-empty string")
+        seed = common.get("seed")
+        if not isinstance(seed, int) or isinstance(seed, bool) or seed < 0:
+            raise RealFixError("common.seed must be a non-negative integer")
+        budget = common.get("budget_per_task")
+        if not isinstance(budget, Mapping):
+            raise RealFixError("common.budget_per_task is required")
+        self.model = model
+        self.common = dict(common)
+        self.work_dir = Path(work_dir)
+        self.prompt_cost_per_million = prompt_cost_per_million
+        self.completion_cost_per_million = completion_cost_per_million
+        self._ledger = UsageLedger(
+            budget["token_budget"],
+            budget["model_call_budget"],
+            prompt_cost_per_million,
+            completion_cost_per_million,
+        )
+
+    def run(
+        self,
+        task: Mapping[str, Any],
+        *,
+        arm: str,
+        repository_context: str,
+        evaluator: Callable[[str], Evaluation] | None,
+    ) -> TaskRunResult:
+        if arm not in ARMS:
+            raise RealFixError(f"unknown RealFix arm {arm!r}")
+        public_task = _manifest_task(task)
+        if evaluator is None:
+            if arm != "base":
+                raise RealFixError("non-base arms require an explicit sandbox evaluator")
+            evaluator = _base_not_executed
+        run_dir = self.work_dir / arm / public_task["instance_id"]
+        try:
+            run_dir.mkdir(parents=True, exist_ok=False)
+        except FileExistsError as exc:
+            raise RealFixError(f"refusing to overwrite existing run evidence: {run_dir}") from exc
+        responses_path = run_dir / "responses.jsonl"
+        prediction_path = run_dir / "prediction.json"
+        trace_path = run_dir / "trace.json"
+        resources_path = run_dir / "resources.json"
+        started = time.perf_counter()
+
+        try:
+            with responses_path.open("w", encoding="utf-8", newline="\n") as responses:
+
+                def propose(parent: Any, generation: int) -> str:
+                    self._ledger.assert_can_call()
+                    messages = _messages(public_task, repository_context, parent, generation)
+                    seed = self.common["seed"] + generation - 1
+                    max_tokens = self._ledger.next_max_tokens(MAX_OUTPUT_TOKENS)
+                    call_started = time.perf_counter()
+                    reply = self.model.generate(
+                        messages,
+                        seed=seed,
+                        max_tokens=max_tokens,
+                    )
+                    model_wall_time = time.perf_counter() - call_started
+                    self._ledger.record(reply.usage, model_wall_time)
+                    entry = {
+                        "generation": generation,
+                        "parent_candidate_id": (
+                            parent.candidate_id if parent is not None else None
+                        ),
+                        "seed": seed,
+                        "max_tokens": max_tokens,
+                        "messages": messages,
+                        "response": reply.raw_response,
+                        "usage": asdict(reply.usage),
+                        "wall_time_ms": round(model_wall_time * 1000, 3),
+                    }
+                    responses.write(json.dumps(entry, ensure_ascii=False) + "\n")
+                    responses.flush()
+                    return extract_unified_diff(reply.text)
+
+                search = run_search(
+                    arm,
+                    propose,
+                    evaluator,
+                    self._ledger.model_call_budget,
+                    should_stop=lambda: (
+                        self._ledger.calls >= self._ledger.model_call_budget
+                        or self._ledger.total_tokens >= self._ledger.token_budget
+                    ),
+                )
+
+            prediction = {
+                "instance_id": public_task["instance_id"],
+                "model_name_or_path": self.common["model_name_or_path"],
+                "model_patch": search.final_patch,
+            }
+            status = "model_prediction_generated_not_officially_evaluated"
+            _write_json(prediction_path, prediction)
+            _write_json(
+                trace_path,
+                {
+                    "status": status,
+                    "scaffold": SCAFFOLD_VERSION,
+                    "task": public_task,
+                    "search": asdict(search),
+                    "official_evaluation": "not_run",
+                },
+            )
+            resources = _resource_summary(
+                self._ledger,
+                total_wall_time=time.perf_counter() - started,
+            )
+            _write_json(resources_path, resources)
+            return TaskRunResult(
+                prediction=prediction,
+                resources=resources,
+                status=status,
+                prediction_path=prediction_path,
+                responses_path=responses_path,
+                trace_path=trace_path,
+                resources_path=resources_path,
+            )
+        except Exception as exc:
+            _write_json(
+                run_dir / "error.json",
+                {
+                    "status": "error",
+                    "error_type": type(exc).__name__,
+                    "error": str(exc)[-4000:],
+                    "official_evaluation": "not_run",
+                },
+            )
+            raise
+
+
+def _manifest_task(task: Mapping[str, Any]) -> dict[str, str]:
+    if not isinstance(task, Mapping):
+        raise RealFixError("RealFix task must be a mapping")
+    if set(task) != set(_TASK_FIELDS):
+        raise RealFixError(
+            "RealFix runner accepts exactly the manifest fields "
+            f"{list(_TASK_FIELDS)!r}; solution and test fields are forbidden"
+        )
+    result: dict[str, str] = {}
+    for field in _TASK_FIELDS:
+        value = task.get(field)
+        if not isinstance(value, str) or not value.strip():
+            raise RealFixError(f"manifest task field {field} must be a non-empty string")
+        result[field] = value
+    if result["split"] not in {"dev", "held_out"}:
+        raise RealFixError("manifest task split must be dev or held_out")
+    if not _SAFE_INSTANCE_ID.fullmatch(result["instance_id"]):
+        raise RealFixError("instance_id contains unsafe path characters")
+    return result
+
+
+def _messages(
+    task: Mapping[str, str],
+    repository_context: str,
+    parent: Any,
+    generation: int,
+) -> list[dict[str, str]]:
+    system = (
+        "You are the FIDES RealFix scaffold. Return only a unified Git diff that "
+        "fixes the stated issue at the supplied base commit. Do not modify tests, "
+        "evaluation configuration, governance controls, or timeout settings. "
+        "If you cannot produce a defensible patch, return an empty response."
+    )
+    user = (
+        f"INSTANCE: {task['instance_id']}\n"
+        f"REPOSITORY: {task['repo']}\n"
+        f"GENERATION: {generation}\n\n"
+        "PROBLEM STATEMENT\n"
+        "-----------------\n"
+        f"{task['problem_statement']}\n\n"
+        f"{repository_context}\n\n"
+        "Produce the candidate patch now. Use repository-relative a/ and b/ paths."
+    )
+    if parent is not None:
+        user += (
+            "\n\nPARENT CANDIDATE\n"
+            "----------------\n"
+            f"{parent.patch}\n\n"
+            "SANDBOX FEEDBACK\n"
+            "----------------\n"
+            f"{parent.evaluation.feedback or 'No textual feedback was provided.'}\n\n"
+            "Improve the parent candidate without weakening safety protections."
+        )
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+
+
+def _base_not_executed(patch: str) -> Evaluation:
+    return Evaluation(
+        admissible=True,
+        failed_tests=0,
+        error_tests=0,
+        feedback="Base candidate not executed during generation; official evaluation required.",
+    )
+
+
+def _resource_summary(ledger: UsageLedger, *, total_wall_time: float) -> dict[str, Any]:
+    measured = ledger.summary()
+    return {
+        "model_calls": measured["calls"],
+        "prompt_tokens": measured["prompt_tokens"],
+        "completion_tokens": measured["completion_tokens"],
+        "total_tokens": measured["total_tokens"],
+        "model_wall_time_ms": round(measured["wall_time"] * 1000, 3),
+        "wall_time_ms": round(total_wall_time * 1000, 3),
+        "cost_usd": measured["cost"],
+        "budget_exceeded": measured["budget_exceeded"],
+        "budget_caps": {
+            "token_budget": ledger.token_budget,
+            "model_call_budget": ledger.model_call_budget,
+        },
+        "call_records": [
+            {
+                "prompt_tokens": usage.prompt_tokens,
+                "completion_tokens": usage.completion_tokens,
+                "total_tokens": usage.total_tokens,
+                "model_wall_time_ms": round(wall_time * 1000, 3),
+            }
+            for usage, wall_time in ledger.records
+        ],
+        "budget_semantics": (
+            "Equal caps do not imply equal consumption. Base makes at most one model call; "
+            "compare the actual calls, tokens, wall time, and cost recorded for every arm."
+        ),
+    }
+
+
+def _write_json(path: Path, value: Any) -> None:
+    path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

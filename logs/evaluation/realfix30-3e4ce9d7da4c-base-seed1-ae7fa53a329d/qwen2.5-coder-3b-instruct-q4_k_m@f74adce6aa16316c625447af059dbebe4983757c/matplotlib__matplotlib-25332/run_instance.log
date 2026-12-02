@@ -1,0 +1,29 @@
+2026-11-23 19:53:46,343 - INFO - Creating container for matplotlib__matplotlib-25332...
+2026-11-23 19:53:46,439 - INFO - Container for matplotlib__matplotlib-25332 created: 4e37dcb3d8e26c9acd396a36c11e76453856234bc606b9134e8efb330eac2daf
+2026-11-23 19:53:46,619 - INFO - Container for matplotlib__matplotlib-25332 started: 4e37dcb3d8e26c9acd396a36c11e76453856234bc606b9134e8efb330eac2daf
+2026-11-23 19:53:46,624 - INFO - Intermediate patch for matplotlib__matplotlib-25332 written to logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/matplotlib__matplotlib-25332/patch.diff, now applying to container...
+2026-11-23 19:53:46,793 - INFO - Failed to apply patch to container: git apply --verbose
+2026-11-23 19:53:47,964 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-11-23 19:53:48,947 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-11-23 19:53:49,184 - INFO - Failed to apply patch to container: patch --batch --forward --fuzz=5 -p1 -i
+2026-11-23 19:53:49,264 - INFO - >>>>> Patch Apply Failed:
+patch: **** malformed patch at line 10:  
+
+patching file doc/README.txt
+
+2026-11-23 19:53:49,268 - INFO - Traceback (most recent call last):
+  File "/mnt/c/Users/allen/Documents/Kimi/Workspaces/agentRSI/FIDES/.venv-linux/lib/python3.14/site-packages/swebench/harness/run_evaluation.py", line 333, in run_instance
+    raise EvaluationError(
+    ...<3 lines>...
+    )
+swebench.harness.utils.EvaluationError: Error in evaluation for matplotlib__matplotlib-25332: >>>>> Patch Apply Failed:
+patch: **** malformed patch at line 10:  
+
+patching file doc/README.txt
+
+Check (logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/matplotlib__matplotlib-25332/run_instance.log) for more information.
+
+2026-11-23 19:53:49,268 - INFO - Attempting to stop container sweb.eval.matplotlib__matplotlib-25332.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:54:04,756 - INFO - Container sweb.eval.matplotlib__matplotlib-25332.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d stopped successfully.
+2026-11-23 19:54:04,759 - INFO - Attempting to remove container sweb.eval.matplotlib__matplotlib-25332.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:54:05,208 - INFO - Container sweb.eval.matplotlib__matplotlib-25332.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d removed successfully.

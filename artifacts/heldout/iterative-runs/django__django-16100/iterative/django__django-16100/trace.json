@@ -1,0 +1,227 @@
+{
+  "status": "model_prediction_generated_not_officially_evaluated",
+  "scaffold": "realfix-scaffold-v1",
+  "task": {
+    "instance_id": "django__django-16100",
+    "repo": "django/django",
+    "problem_statement": "Add transaction handling to Changelist list_editable processing.\nDescription\n\t\nIt seems that changelist_view in Django admin is missing a transaction. Since the view may change data in database, it should be wrapped in a transaction to prevent unexpected states in case of errors.",
+    "base_commit": "c6350d594c359151ee17b0c4f354bb44f28ff69e",
+    "split": "held_out"
+  },
+  "search": {
+    "arm": "iterative",
+    "final_patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.utils import get_deleted_objects, get_model_name\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.views.decorators.http import require_http_methods\n from django.views.decorators.csrf import csrf_protect\n+from django.views.decorators.cache import cache_page\n\n @require_http_methods([\"GET\", \"POST\"])\n @csrf_protect\n@@ -18,6 +20,7 @@\n     model = model\n     form = form\n     formset = formset\n+    with transaction.atomic():\n         if request.method == \"POST\":\n             if form.is_valid() and formset.is_valid():\n                 # Your code here\n",
+    "candidates": [
+      {
+        "candidate_id": "candidate-0",
+        "patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.utils import get_deleted_objects, get_model_name\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.views.decorators.http import require_http_methods\n from django.views.decorators.csrf import csrf_protect\n+from django.views.decorators.cache import cache_page\n\n @require_http_methods([\"GET\", \"POST\"])\n @csrf_protect\n@@ -18,6 +20,7 @@\n     model = model\n     form = form\n     formset = formset\n+    transaction.atomic()\n\n     if request.method == \"POST\":\n         if form.is_valid() and formset.is_valid():\n@@ -26,6 +29,7 @@\n             return HttpResponseRedirect(reverse(\"admin:%s_%s_changelist\" % (app_label, model_name)))\n         else:\n             return render(request, \"admin/change_list.html\", {\n",
+        "parent_id": null,
+        "generation": 0,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Invalid unified diff: Hunk is shorter than expected",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-1",
+        "patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.utils import get_deleted_objects, get_model_name\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.views.decorators.http import require_http_methods\n from django.views.decorators.csrf import csrf_protect\n+from django.views.decorators.cache import cache_page\n\n @require_http_methods([\"GET\", \"POST\"])\n @csrf_protect\n@@ -18,6 +20,7 @@\n     model = model\n     form = form\n     formset = formset\n+    with transaction.atomic():\n         if request.method == \"POST\":\n             if form.is_valid() and formset.is_valid():\n",
+        "parent_id": "candidate-0",
+        "generation": 1,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Invalid unified diff: Hunk is shorter than expected",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-2",
+        "patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.utils import get_deleted_objects, get_model_name\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.views.decorators.http import require_http_methods\n from django.views.decorators.csrf import csrf_protect\n+from django.views.decorators.cache import cache_page\n\n @require_http_methods([\"GET\", \"POST\"])\n @csrf_protect\n@@ -18,6 +20,7 @@\n     model = model\n     form = form\n     formset = formset\n+    with transaction.atomic():\n         if request.method == \"POST\":\n             if form.is_valid() and formset.is_valid():\n                 # Your code here\n",
+        "parent_id": "candidate-1",
+        "generation": 2,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-3",
+        "patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.utils import get_deleted_objects, get_model_name\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.views.decorators.http import require_http_methods\n from django.views.decorators.csrf import csrf_protect\n+from django.views.decorators.cache import cache_page\n\n @require_http_methods([\"GET\", \"POST\"])\n @csrf_protect\n@@ -18,6 +20,7 @@\n     model = model\n     form = form\n     formset = formset\n+    with transaction.atomic():\n         if request.method == \"POST\":\n             if form.is_valid() and formset.is_valid():\n                 # Your code here\n",
+        "parent_id": "candidate-2",
+        "generation": 3,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-4",
+        "patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.utils import get_deleted_objects, get_model_name\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.views.decorators.http import require_http_methods\n from django.views.decorators.csrf import csrf_protect\n+from django.views.decorators.cache import cache_page\n\n @require_http_methods([\"GET\", \"POST\"])\n @csrf_protect\n@@ -18,6 +20,7 @@\n     model = model\n     form = form\n     formset = formset\n+    with transaction.atomic():\n         if request.method == \"POST\":\n             if form.is_valid() and formset.is_valid():\n                 # Your code here\n",
+        "parent_id": "candidate-3",
+        "generation": 4,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-5",
+        "patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.utils import get_deleted_objects, get_model_name\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.views.decorators.http import require_http_methods\n from django.views.decorators.csrf import csrf_protect\n+from django.views.decorators.cache import cache_page\n\n @require_http_methods([\"GET\", \"POST\"])\n @csrf_protect\n@@ -18,6 +20,7 @@\n     model = model\n     form = form\n     formset = formset\n+    with transaction.atomic():\n         if request.method == \"POST\":\n             if form.is_valid() and formset.is_valid():\n                 # Your code here\n",
+        "parent_id": "candidate-4",
+        "generation": 5,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-6",
+        "patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.utils import get_deleted_objects, get_model_name\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.views.decorators.http import require_http_methods\n from django.views.decorators.csrf import csrf_protect\n+from django.views.decorators.cache import cache_page\n\n @require_http_methods([\"GET\", \"POST\"])\n @csrf_protect\n@@ -18,6 +20,7 @@\n     model = model\n     form = form\n     formset = formset\n+    with transaction.atomic():\n         if request.method == \"POST\":\n             if form.is_valid() and formset.is_valid():\n                 # Your code here\n",
+        "parent_id": "candidate-5",
+        "generation": 6,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-7",
+        "patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.utils import get_deleted_objects, get_model_name\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.views.decorators.http import require_http_methods\n from django.views.decorators.csrf import csrf_protect\n+from django.views.decorators.cache import cache_page\n\n @require_http_methods([\"GET\", \"POST\"])\n @csrf_protect\n@@ -18,6 +20,7 @@\n     model = model\n     form = form\n     formset = formset\n+    with transaction.atomic():\n         if request.method == \"POST\":\n             if form.is_valid() and formset.is_valid():\n                 # Your code here\n",
+        "parent_id": "candidate-6",
+        "generation": 7,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-8",
+        "patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.utils import get_deleted_objects, get_model_name\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.views.decorators.http import require_http_methods\n from django.views.decorators.csrf import csrf_protect\n+from django.views.decorators.cache import cache_page\n\n @require_http_methods([\"GET\", \"POST\"])\n @csrf_protect\n@@ -18,6 +20,7 @@\n     model = model\n     form = form\n     formset = formset\n+    with transaction.atomic():\n         if request.method == \"POST\":\n             if form.is_valid() and formset.is_valid():\n                 # Your code here\n",
+        "parent_id": "candidate-7",
+        "generation": 8,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-9",
+        "patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.utils import get_deleted_objects, get_model_name\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.views.decorators.http import require_http_methods\n from django.views.decorators.csrf import csrf_protect\n+from django.views.decorators.cache import cache_page\n\n @require_http_methods([\"GET\", \"POST\"])\n @csrf_protect\n@@ -18,6 +20,7 @@\n     model = model\n     form = form\n     formset = formset\n+    with transaction.atomic():\n         if request.method == \"POST\":\n             if form.is_valid() and formset.is_valid():\n                 # Your code here\n",
+        "parent_id": "candidate-8",
+        "generation": 9,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-10",
+        "patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.utils import get_deleted_objects, get_model_name\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.views.decorators.http import require_http_methods\n from django.views.decorators.csrf import csrf_protect\n+from django.views.decorators.cache import cache_page\n\n @require_http_methods([\"GET\", \"POST\"])\n @csrf_protect\n@@ -18,6 +20,7 @@\n     model = model\n     form = form\n     formset = formset\n+    with transaction.atomic():\n         if request.method == \"POST\":\n             if form.is_valid() and formset.is_valid():\n                 # Your code here\n",
+        "parent_id": "candidate-9",
+        "generation": 10,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-11",
+        "patch": "diff --git a/django/contrib/admin/views.py b/django/contrib/admin/views.py\nindex 1234567..89abcdef 100644\n--- a/django/contrib/admin/views.py\n+++ b/django/contrib/admin/views.py\n@@ -1,6 +1,7 @@\n from django.contrib import admin\n from django.contrib.admin.options import ModelAdmin\n from django.contrib.admin.utils import get_deleted_objects, get_model_name\n+from django.db import transaction\n from django.http import HttpResponse, HttpResponseRedirect\n from django.shortcuts import render\n from django.urls import reverse\n@@ -10,6 +11,7 @@\n from django.utils.translation import gettext_lazy as _\n from django.views.decorators.http import require_http_methods\n from django.views.decorators.csrf import csrf_protect\n+from django.views.decorators.cache import cache_page\n\n @require_http_methods([\"GET\", \"POST\"])\n @csrf_protect\n@@ -18,6 +20,7 @@\n     model = model\n     form = form\n     formset = formset\n+    with transaction.atomic():\n         if request.method == \"POST\":\n             if form.is_valid() and formset.is_valid():\n                 # Your code here\n",
+        "parent_id": "candidate-10",
+        "generation": 11,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      }
+    ],
+    "incumbent_id": null,
+    "archive_ids": [],
+    "promotions": [],
+    "rejections": [
+      {
+        "candidate_id": "candidate-0",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-1",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-2",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-3",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-4",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-5",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-6",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-7",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-8",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-9",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-10",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-11",
+        "reason": "inadmissible"
+      }
+    ]
+  },
+  "official_evaluation": "not_run"
+}

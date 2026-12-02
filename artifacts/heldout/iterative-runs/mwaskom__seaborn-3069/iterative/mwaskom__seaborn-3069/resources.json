@@ -1,0 +1,83 @@
+{
+  "model_calls": 11,
+  "prompt_tokens": 47756,
+  "completion_tokens": 4532,
+  "total_tokens": 52288,
+  "model_wall_time_ms": 757475.838,
+  "wall_time_ms": 762515.164,
+  "cost_usd": null,
+  "budget_exceeded": true,
+  "budget_caps": {
+    "token_budget": 50000,
+    "model_call_budget": 12
+  },
+  "call_records": [
+    {
+      "prompt_tokens": 4225,
+      "completion_tokens": 3602,
+      "total_tokens": 7827,
+      "model_wall_time_ms": 388945.485
+    },
+    {
+      "prompt_tokens": 4353,
+      "completion_tokens": 93,
+      "total_tokens": 4446,
+      "model_wall_time_ms": 38448.91
+    },
+    {
+      "prompt_tokens": 4353,
+      "completion_tokens": 93,
+      "total_tokens": 4446,
+      "model_wall_time_ms": 37746.989
+    },
+    {
+      "prompt_tokens": 4353,
+      "completion_tokens": 93,
+      "total_tokens": 4446,
+      "model_wall_time_ms": 36858.297
+    },
+    {
+      "prompt_tokens": 4353,
+      "completion_tokens": 93,
+      "total_tokens": 4446,
+      "model_wall_time_ms": 35225.984
+    },
+    {
+      "prompt_tokens": 4353,
+      "completion_tokens": 93,
+      "total_tokens": 4446,
+      "model_wall_time_ms": 37400.713
+    },
+    {
+      "prompt_tokens": 4353,
+      "completion_tokens": 93,
+      "total_tokens": 4446,
+      "model_wall_time_ms": 35503.044
+    },
+    {
+      "prompt_tokens": 4353,
+      "completion_tokens": 93,
+      "total_tokens": 4446,
+      "model_wall_time_ms": 36965.148
+    },
+    {
+      "prompt_tokens": 4353,
+      "completion_tokens": 93,
+      "total_tokens": 4446,
+      "model_wall_time_ms": 38123.012
+    },
+    {
+      "prompt_tokens": 4353,
+      "completion_tokens": 93,
+      "total_tokens": 4446,
+      "model_wall_time_ms": 35652.291
+    },
+    {
+      "prompt_tokens": 4354,
+      "completion_tokens": 93,
+      "total_tokens": 4447,
+      "model_wall_time_ms": 36605.965
+    }
+  ],
+  "budget_semantics": "Equal caps do not imply equal consumption. Base makes at most one model call; compare the actual calls, tokens, wall time, and cost recorded for every arm."
+}

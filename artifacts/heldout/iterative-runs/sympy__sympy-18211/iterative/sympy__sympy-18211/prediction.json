@@ -1,0 +1,5 @@
+{
+  "instance_id": "sympy__sympy-18211",
+  "model_name_or_path": "qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c",
+  "model_patch": "diff --git a/sympy/solvers/solveset.py b/sympy/solvers/solveset.py\nindex 1234567..89abcdef 100644\n--- a/sympy/solvers/solveset.py\n+++ b/sympy/solvers/solveset.py\n@@ -123,6 +123,10 @@ def solveset(equation, symbol, domain=Reals):\n         return ConditionSet(symbol, equation, domain)\n     else:\n         raise NotImplementedError\n\n+    # If the equation is not solved, return a ConditionSet\n+    return ConditionSet(symbol, equation, domain)\n+```\n"
+}

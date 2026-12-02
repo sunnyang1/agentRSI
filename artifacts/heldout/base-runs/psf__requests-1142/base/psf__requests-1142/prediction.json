@@ -1,0 +1,5 @@
+{
+  "instance_id": "psf__requests-1142",
+  "model_name_or_path": "qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c",
+  "model_patch": "diff --git a/requests/requests.py b/requests/requests.py\nindex 22623bd..e1e5e1e 100644\n--- a/requests/requests.py\n+++ b/requests/requests.py\n@@ -102,7 +102,7 @@ def get(url, params=None, headers=None, cookies=None, auth=None, timeout=None,\n         if params:\n             url += '?' + urlencode(params)\n \n-        headers = headers or {}\n+        headers = headers or {'content-length': None}\n \n         if auth:\n             auth = self.auth_adapter.auth\ndiff --git a/requests/compat.py b/requests/compat.py\nindex 22623bd..e1e5e1e 100644\n--- a/requests/compat.py\n+++ b/requests/compat.py\n@@ -102,7 +102,7 @@ def get(url, params=None, headers=None, cookies=None, auth=None, timeout=None,\n         if params:\n             url += '?' + urlencode(params)\n \n-        headers = headers or {}\n+        headers = headers or {'content-length': None}\n \n         if auth:\n             auth = self.auth_adapter.auth\n"
+}

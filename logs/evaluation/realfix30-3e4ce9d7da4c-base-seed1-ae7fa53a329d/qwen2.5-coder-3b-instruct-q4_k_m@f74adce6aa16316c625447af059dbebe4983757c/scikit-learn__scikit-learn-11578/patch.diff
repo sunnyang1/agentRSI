@@ -1,0 +1,13 @@
+diff --git a/sklearn/linear_model/logistic.py b/sklearn/linear_model/logistic.py
+index 1234567..89abcdef 100644
+--- a/sklearn/linear_model/logistic.py
++++ b/sklearn/linear_model/logistic.py
+@@ -922,7 +922,7 @@ def _log_reg_scoring_path(X, y, train, test, fit_intercept=True, scoring='accuracy',
+         # Initialize the logistic regression model
+         log_reg = LogisticRegression(fit_intercept=fit_intercept)
+         log_reg.coef_ = coefs[:, :-1]
+-        log_reg.intercept_ = coefs[:, -1]
++        log_reg.intercept_ = coefs[:, -1]
+         log_reg.multi_class = multi_class  # Add this line to set the multi_class parameter
+
+         # Compute the decision function for the test set

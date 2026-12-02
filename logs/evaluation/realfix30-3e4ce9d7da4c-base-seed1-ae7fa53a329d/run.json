@@ -1,0 +1,6 @@
+{
+  "dataset": "artifacts/SWE-bench_Verified_realfix30.jsonl",
+  "split": "test",
+  "task_repo": null,
+  "created_at": "2026-11-23T11:52:49+00:00"
+}

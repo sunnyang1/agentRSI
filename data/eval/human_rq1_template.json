@@ -1,0 +1,770 @@
+{
+  "version": 1,
+  "description": "Human referent clarity ratings for RQ1 (1=ambiguous, 5=explicit entity anchors). Wave 6b: unstructured plain baseline scores hydrated from Cursor-proxy offline adjudication (data/eval/rq1_plain_llm_live_proxy_wave6b.json); ADL rows scored via prompts/judge_referent_clarity.md.",
+  "study_protocol": {
+    "purpose": "Human inter-rater referent-clarity study to supplement LLM-as-judge RQ1 pilots (AAMAS reviewer feedback)",
+    "rubric_prompt": "prompts/judge_referent_clarity.md",
+    "scale": "1-5 integers; higher = clearer entity/referent anchors in L2 prose",
+    "active_discoveries": 15,
+    "reserve_slots": 5,
+    "comparison_arms": [
+      "adl_l2",
+      "fair_plain_l2",
+      "plain_llm_unstructured"
+    ],
+    "minimum_raters": 5,
+    "recommended_raters": "5-10 independent AML or technical readers",
+    "disagreement_threshold": 2,
+    "rating_fields": {
+      "referent_clarity": "Primary human score on ADL L2 (required for inclusion in human summary)",
+      "referent_clarity_b": "Second rater score on ADL L2 (same rubric; enables ICC placeholder)",
+      "referent_clarity_fair_plain": "Paired fair-plain L2 score (same wording, structure stripped via adl_to_fair_plain)",
+      "referent_clarity_plain_llm": "Unstructured plain-LLM score (slug-matched baseline prose from plain_discovery_*.md)",
+      "rater": "Anonymous rater ID for referent_clarity",
+      "rater_b": "Anonymous rater ID for referent_clarity_b",
+      "rating_completed_at": "ISO-8601 timestamp when primary rating submitted",
+      "notes": "Free-text flags (e.g. adjudication needed when |referent_clarity - referent_clarity_b| >= 2)"
+    },
+    "instructions": [
+      "Score L2 prose only; ignore L1 YAML and L3 fenced blocks when rating the ADL arm",
+      "Use the same rubric as LLM judges but do not copy proxy scores into referent_clarity",
+      "Flag entries where |rater - rater_b| >= 2 for third-party adjudication",
+      "Fair-plain arm: rate stripped L2 from adl_to_fair_plain on the same discovery_path"
+    ],
+    "analysis_command": "python -m experiments.rq1_human_eval",
+    "output_artifact": "docs/experiments/rq1_human_summary.json",
+    "llm_proxy_reference": "docs/experiments/rq1_llm_judge_summary.json (reference only; not a substitute for human referent_clarity)"
+  },
+  "entries": [
+    {
+      "adl_id": "disc-llm-peripheral-trap",
+      "discovery_path": "experiments/outputs/llm_discovery_peripheral-trap.md",
+      "scenario": "Peripheral Attention Trap \u2014 graph peripheral node concentration while value consolidates toward a hidden sink; align with aml-attention-trap monitoring signals",
+      "referent_clarity": null,
+      "validator_pass": true,
+      "rater": null,
+      "notes": "Cursor proxy judges only (no user API keys); Claude unavailable in region",
+      "llm_judge_openai": {
+        "score": 4,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Entity anchors are mostly explicit (nodes, actors, sink accounts), but one or two abstract phrases still require light inference about exact operational ownership."
+      },
+      "llm_judge_composer": {
+        "score": 5,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Referents remain traceable sentence-to-sentence with clear naming of systems, nodes, and beneficiary accounts, and no unresolved pronoun chains."
+      },
+      "llm_judge_openai_plain": {
+        "score": 4,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "The fair-plain rendering preserves explicit node and account references, with only minor abstraction around ownership boundaries."
+      },
+      "llm_judge_composer_plain": {
+        "score": 5,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Referent flow stays explicit in plain L2, and each mechanism maps to a named entity without ambiguity."
+      },
+      "referent_clarity_openai_proxy": 4,
+      "referent_clarity_composer_proxy": 5,
+      "plain_discovery_path": "experiments/outputs/plain_discovery_peripheral-trap.md",
+      "referent_clarity_openai_plain_llm": 2,
+      "referent_clarity_composer_plain_llm": 2,
+      "llm_judge_openai_plain_llm": {
+        "score": 2,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Demonstratives and bare pronouns (they/it/this/that) dominate; only sparse generic anchors remain, forcing repeated inference."
+      },
+      "llm_judge_composer_plain_llm": {
+        "score": 2,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Heading states the AML pattern, yet every sentence leans on pronouns without pinning which accounts, corridors, or graph roles are referenced."
+      }
+    },
+    {
+      "adl_id": "disc-llm-smurfing-pattern",
+      "discovery_path": "experiments/outputs/llm_discovery_smurfing-pattern.md",
+      "scenario": "Smurfing Pattern \u2014 sub-threshold deposit structuring across a beneficial-owner network; align with aml-smurfing CTR threshold heuristics",
+      "referent_clarity": null,
+      "validator_pass": true,
+      "rater": null,
+      "notes": "Cursor proxy judges only (no user API keys); Claude unavailable in region",
+      "llm_judge_openai": {
+        "score": 5,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Entities and phases are concretely named throughout (sub-threshold deposits, linked accounts, consolidation transfer), leaving no meaningful referent ambiguity."
+      },
+      "llm_judge_composer": {
+        "score": 4,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Referents are consistently identifiable, with only minor underspecification in a few broad category phrases."
+      },
+      "llm_judge_openai_plain": {
+        "score": 5,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Plain L2 still keeps each actor, threshold, and transfer phase explicitly grounded by name."
+      },
+      "llm_judge_composer_plain": {
+        "score": 4,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Most referents are explicit and traceable, though a small number of generalized category mentions reduce maximal clarity."
+      },
+      "referent_clarity_openai_proxy": 5,
+      "referent_clarity_composer_proxy": 4,
+      "plain_discovery_path": "experiments/outputs/plain_discovery_smurfing-pattern.md",
+      "referent_clarity_openai_plain_llm": 3,
+      "referent_clarity_composer_plain_llm": 3,
+      "llm_judge_openai_plain_llm": {
+        "score": 3,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "CTR thresholds and structuring vocabulary ground the AML story; pronouns still blur which depositors versus consolidation accounts execute each hop."
+      },
+      "llm_judge_composer_plain_llm": {
+        "score": 3,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Regulatory jargon provides partial anchors, though they/it/them swaps keep counterparties ambiguous from sentence to sentence."
+      }
+    },
+    {
+      "adl_id": "disc-llm-crypto-mixer",
+      "discovery_path": "experiments/outputs/llm_discovery_crypto-mixer.md",
+      "scenario": "Crypto Mixer Exposure \u2014 wallet activity linked to tumbler contracts with peel-chain off-ramp patterns; align with aml-crypto-mix monitoring signals",
+      "referent_clarity": null,
+      "validator_pass": true,
+      "rater": null,
+      "notes": "MiMo batch 2026-05-23; L2 rephrase for validator that+have false positive. Cursor proxy judges only (no user API keys); Claude unavailable in region",
+      "llm_judge_openai": {
+        "score": 4,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Core entities are named clearly (wallets, mixer contracts, peel-chain, off-ramp), with minor abstraction in comparative statements."
+      },
+      "llm_judge_composer": {
+        "score": 4,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Referent tracing is reliable across paragraphs, but a few high-level contrasts still depend on implied pairing rather than explicit restatement."
+      },
+      "llm_judge_openai_plain": {
+        "score": 4,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Plain L2 retains explicit naming for wallet behavior and contract interactions, with only small inferential gaps in comparative phrasing."
+      },
+      "llm_judge_composer_plain": {
+        "score": 4,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "The prose keeps referents mostly explicit and stable across steps, with minor underspecification in shorthand contrasts."
+      },
+      "referent_clarity_openai_proxy": 4,
+      "referent_clarity_composer_proxy": 4,
+      "plain_discovery_path": "experiments/outputs/plain_discovery_crypto-mixer.md",
+      "referent_clarity_openai_plain_llm": 3,
+      "referent_clarity_composer_plain_llm": 4,
+      "llm_judge_openai_plain_llm": {
+        "score": 3,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Mixer hops, peels, fiat spikes, and wallet clusters mostly name observable entities yet chained they/it tails still muddy upstream custody."
+      },
+      "llm_judge_composer_plain_llm": {
+        "score": 4,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Despite pronoun-heavy phrasing, each paragraph restates wallets, hops, fiat ramps, or peel chains so laundering roles largely stay traceable."
+      }
+    },
+    {
+      "adl_id": "disc-llm-peripheral-trap-batch001",
+      "discovery_path": "experiments/outputs/llm_discovery_peripheral-trap_batch001.md",
+      "scenario": "Peripheral Attention Trap \u2014 graph peripheral node concentration while value consolidates toward a hidden sink; align with aml-attention-trap monitoring signals",
+      "referent_clarity": null,
+      "validator_pass": true,
+      "rater": null,
+      "notes": "Track B MiMo expanded batch + Cursor proxy judges (batch id 001); Claude unavailable",
+      "llm_judge_openai": {
+        "score": 4,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Entity references (monitoring architectures, flagged nodes, sink nodes) remain explicit; a few condensed policy phrases mildly compress beneficiary-level detail."
+      },
+      "llm_judge_composer": {
+        "score": 5,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Peripheral mechanisms, hops, and alert thresholds trace clearly throughout with steady naming of sinks and laundering routes."
+      },
+      "llm_judge_openai_plain": {
+        "score": 4,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Entity references (monitoring architectures, flagged nodes, sink nodes) remain explicit; a few condensed policy phrases mildly compress beneficiary-level detail. Plain rendering matches stripped L2."
+      },
+      "llm_judge_composer_plain": {
+        "score": 5,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Peripheral mechanisms, hops, and alert thresholds trace clearly throughout with steady naming of sinks and laundering routes. Plain rendering matches stripped L2."
+      },
+      "referent_clarity_openai_proxy": 4,
+      "referent_clarity_composer_proxy": 5,
+      "plain_discovery_path": "experiments/outputs/plain_discovery_peripheral-trap.md",
+      "referent_clarity_openai_plain_llm": 2,
+      "referent_clarity_composer_plain_llm": 2,
+      "llm_judge_openai_plain_llm": {
+        "score": 2,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Demonstratives and bare pronouns (they/it/this/that) dominate; only sparse generic anchors remain, forcing repeated inference."
+      },
+      "llm_judge_composer_plain_llm": {
+        "score": 2,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Heading states the AML pattern, yet every sentence leans on pronouns without pinning which accounts, corridors, or graph roles are referenced."
+      }
+    },
+    {
+      "adl_id": "disc-llm-smurfing-pattern-batch002",
+      "discovery_path": "experiments/outputs/llm_discovery_smurfing-pattern_batch002.md",
+      "scenario": "Smurfing Pattern \u2014 sub-threshold deposit structuring across a beneficial-owner network; align with aml-smurfing CTR threshold heuristics",
+      "referent_clarity": null,
+      "validator_pass": true,
+      "rater": null,
+      "notes": "Track B MiMo expanded batch + Cursor proxy judges (batch id 002); Claude unavailable",
+      "llm_judge_openai": {
+        "score": 4,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Stages and CTR framing are grounded; common smurfing nicknames lean on jargon rather than always restating counterparties."
+      },
+      "llm_judge_composer": {
+        "score": 5,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Sub-threshold deposits, consolidation phases, and system boundaries read as fully traceable with minimal inference."
+      },
+      "llm_judge_openai_plain": {
+        "score": 4,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Stages and CTR framing are grounded; common smurfing nicknames lean on jargon rather than always restating counterparties. Plain rendering matches stripped L2."
+      },
+      "llm_judge_composer_plain": {
+        "score": 5,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Sub-threshold deposits, consolidation phases, and system boundaries read as fully traceable with minimal inference. Plain rendering matches stripped L2."
+      },
+      "referent_clarity_openai_proxy": 4,
+      "referent_clarity_composer_proxy": 5,
+      "plain_discovery_path": "experiments/outputs/plain_discovery_smurfing-pattern.md",
+      "referent_clarity_openai_plain_llm": 3,
+      "referent_clarity_composer_plain_llm": 3,
+      "llm_judge_openai_plain_llm": {
+        "score": 3,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "CTR thresholds and structuring vocabulary ground the AML story; pronouns still blur which depositors versus consolidation accounts execute each hop."
+      },
+      "llm_judge_composer_plain_llm": {
+        "score": 3,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Regulatory jargon provides partial anchors, though they/it/them swaps keep counterparties ambiguous from sentence to sentence."
+      }
+    },
+    {
+      "adl_id": "disc-llm-crypto-mixer-batch003",
+      "discovery_path": "experiments/outputs/llm_discovery_crypto-mixer_batch003.md",
+      "scenario": "Crypto Mixer Exposure \u2014 wallet activity linked to tumbler contracts with peel-chain off-ramp patterns; align with aml-crypto-mix monitoring signals",
+      "referent_clarity": null,
+      "validator_pass": true,
+      "rater": null,
+      "notes": "Track B MiMo expanded batch + Cursor proxy judges (batch id 003); Claude unavailable",
+      "llm_judge_openai": {
+        "score": 4,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Mixer and peel-chain roles are spelled out, yet one compressed abstraction asks for careful reading before wallet routes lock in."
+      },
+      "llm_judge_composer": {
+        "score": 4,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Wallet, mixer-contract, peel-chain and gateway roles stay aligned across paragraphs with only shorthand labels at the margins."
+      },
+      "llm_judge_openai_plain": {
+        "score": 4,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Mixer and peel-chain roles are spelled out, yet one compressed abstraction asks for careful reading before wallet routes lock in. Plain rendering matches stripped L2."
+      },
+      "llm_judge_composer_plain": {
+        "score": 4,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Wallet, mixer-contract, peel-chain and gateway roles stay aligned across paragraphs with only shorthand labels at the margins. Plain rendering matches stripped L2."
+      },
+      "referent_clarity_openai_proxy": 4,
+      "referent_clarity_composer_proxy": 4,
+      "plain_discovery_path": "experiments/outputs/plain_discovery_crypto-mixer.md",
+      "referent_clarity_openai_plain_llm": 3,
+      "referent_clarity_composer_plain_llm": 4,
+      "llm_judge_openai_plain_llm": {
+        "score": 3,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Mixer hops, peels, fiat spikes, and wallet clusters mostly name observable entities yet chained they/it tails still muddy upstream custody."
+      },
+      "llm_judge_composer_plain_llm": {
+        "score": 4,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Despite pronoun-heavy phrasing, each paragraph restates wallets, hops, fiat ramps, or peel chains so laundering roles largely stay traceable."
+      }
+    },
+    {
+      "adl_id": "disc-llm-peripheral-trap-batch004",
+      "discovery_path": "experiments/outputs/llm_discovery_peripheral-trap_batch004.md",
+      "scenario": "Peripheral Attention Trap \u2014 graph peripheral node concentration while value consolidates toward a hidden sink; align with aml-attention-trap monitoring signals",
+      "referent_clarity": null,
+      "validator_pass": true,
+      "rater": null,
+      "notes": "Track B MiMo expanded batch + Cursor proxy judges (batch id 004); Claude unavailable",
+      "llm_judge_openai": {
+        "score": 4,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Hub versus peripheral contrasts are vivid; shorthand for monitoring assumptions maps cleanly back to centrality biases."
+      },
+      "llm_judge_composer": {
+        "score": 5,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Graph roles (hubs, peripheral accounts, sinks) recur explicitly with almost no orphaned noun phrases."
+      },
+      "llm_judge_openai_plain": {
+        "score": 4,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Hub versus peripheral contrasts are vivid; shorthand for monitoring assumptions maps cleanly back to centrality biases. Plain rendering matches stripped L2."
+      },
+      "llm_judge_composer_plain": {
+        "score": 5,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Graph roles (hubs, peripheral accounts, sinks) recur explicitly with almost no orphaned noun phrases. Plain rendering matches stripped L2."
+      },
+      "referent_clarity_openai_proxy": 4,
+      "referent_clarity_composer_proxy": 5,
+      "plain_discovery_path": "experiments/outputs/plain_discovery_peripheral-trap.md",
+      "referent_clarity_openai_plain_llm": 2,
+      "referent_clarity_composer_plain_llm": 2,
+      "llm_judge_openai_plain_llm": {
+        "score": 2,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Demonstratives and bare pronouns (they/it/this/that) dominate; only sparse generic anchors remain, forcing repeated inference."
+      },
+      "llm_judge_composer_plain_llm": {
+        "score": 2,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Heading states the AML pattern, yet every sentence leans on pronouns without pinning which accounts, corridors, or graph roles are referenced."
+      }
+    },
+    {
+      "adl_id": "disc-llm-smurfing-pattern-batch005",
+      "discovery_path": "experiments/outputs/llm_discovery_smurfing-pattern_batch005.md",
+      "scenario": "Smurfing Pattern \u2014 sub-threshold deposit structuring across a beneficial-owner network; align with aml-smurfing CTR threshold heuristics",
+      "referent_clarity": null,
+      "validator_pass": true,
+      "rater": null,
+      "notes": "Track B MiMo expanded batch + Cursor proxy judges (batch id 005); Claude unavailable",
+      "llm_judge_openai": {
+        "score": 4,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Quantitative deposit cues anchor the story; generalized references to differentiated depositors barely narrow counterparties."
+      },
+      "llm_judge_composer": {
+        "score": 5,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Flow topology descriptions keep accounts, thresholds, and edges identifiable end-to-end."
+      },
+      "llm_judge_openai_plain": {
+        "score": 4,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Quantitative deposit cues anchor the story; generalized references to differentiated depositors barely narrow counterparties. Plain rendering matches stripped L2."
+      },
+      "llm_judge_composer_plain": {
+        "score": 5,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Flow topology descriptions keep accounts, thresholds, and edges identifiable end-to-end. Plain rendering matches stripped L2."
+      },
+      "referent_clarity_openai_proxy": 4,
+      "referent_clarity_composer_proxy": 5,
+      "plain_discovery_path": "experiments/outputs/plain_discovery_smurfing-pattern.md",
+      "referent_clarity_openai_plain_llm": 3,
+      "referent_clarity_composer_plain_llm": 3,
+      "llm_judge_openai_plain_llm": {
+        "score": 3,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "CTR thresholds and structuring vocabulary ground the AML story; pronouns still blur which depositors versus consolidation accounts execute each hop."
+      },
+      "llm_judge_composer_plain_llm": {
+        "score": 3,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Regulatory jargon provides partial anchors, though they/it/them swaps keep counterparties ambiguous from sentence to sentence."
+      }
+    },
+    {
+      "adl_id": "disc-llm-crypto-mixer-batch006",
+      "discovery_path": "experiments/outputs/llm_discovery_crypto-mixer_batch006.md",
+      "scenario": "Crypto Mixer Exposure \u2014 wallet activity linked to tumbler contracts with peel-chain off-ramp patterns; align with aml-crypto-mix monitoring signals",
+      "referent_clarity": null,
+      "validator_pass": true,
+      "rater": null,
+      "notes": "Track B MiMo expanded batch + Cursor proxy judges (batch id 006); Claude unavailable",
+      "llm_judge_openai": {
+        "score": 4,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Hop counts and fiat gateways read clearly while stacked risk idioms omit repeating each intermediary nickname."
+      },
+      "llm_judge_composer": {
+        "score": 4,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Most entities\u2014mixer withdrawals, peels, fiat gateways\u2014are named; contrasts survive with modest shorthand."
+      },
+      "llm_judge_openai_plain": {
+        "score": 4,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Hop counts and fiat gateways read clearly while stacked risk idioms omit repeating each intermediary nickname. Plain rendering matches stripped L2."
+      },
+      "llm_judge_composer_plain": {
+        "score": 4,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Most entities\u2014mixer withdrawals, peels, fiat gateways\u2014are named; contrasts survive with modest shorthand. Plain rendering matches stripped L2."
+      },
+      "referent_clarity_openai_proxy": 4,
+      "referent_clarity_composer_proxy": 4,
+      "plain_discovery_path": "experiments/outputs/plain_discovery_crypto-mixer.md",
+      "referent_clarity_openai_plain_llm": 3,
+      "referent_clarity_composer_plain_llm": 4,
+      "llm_judge_openai_plain_llm": {
+        "score": 3,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Mixer hops, peels, fiat spikes, and wallet clusters mostly name observable entities yet chained they/it tails still muddy upstream custody."
+      },
+      "llm_judge_composer_plain_llm": {
+        "score": 4,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Despite pronoun-heavy phrasing, each paragraph restates wallets, hops, fiat ramps, or peel chains so laundering roles largely stay traceable."
+      }
+    },
+    {
+      "adl_id": "disc-llm-peripheral-trap-batch007",
+      "discovery_path": "experiments/outputs/llm_discovery_peripheral-trap_batch007.md",
+      "scenario": "Peripheral Attention Trap \u2014 graph peripheral node concentration while value consolidates toward a hidden sink; align with aml-attention-trap monitoring signals",
+      "referent_clarity": null,
+      "validator_pass": true,
+      "rater": null,
+      "notes": "Track B MiMo expanded batch + Cursor proxy judges (batch id 007); Claude unavailable",
+      "llm_judge_openai": {
+        "score": 4,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Centrality thresholds and simulations are precise; parallelism slightly abstracts concrete account identifiers."
+      },
+      "llm_judge_composer": {
+        "score": 5,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Peripheral sinks, thresholds, and monitoring rules stay explicit sentence to sentence."
+      },
+      "llm_judge_openai_plain": {
+        "score": 4,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Centrality thresholds and simulations are precise; parallelism slightly abstracts concrete account identifiers. Plain rendering matches stripped L2."
+      },
+      "llm_judge_composer_plain": {
+        "score": 5,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Peripheral sinks, thresholds, and monitoring rules stay explicit sentence to sentence. Plain rendering matches stripped L2."
+      },
+      "referent_clarity_openai_proxy": 4,
+      "referent_clarity_composer_proxy": 5,
+      "plain_discovery_path": "experiments/outputs/plain_discovery_peripheral-trap.md",
+      "referent_clarity_openai_plain_llm": 2,
+      "referent_clarity_composer_plain_llm": 2,
+      "llm_judge_openai_plain_llm": {
+        "score": 2,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Demonstratives and bare pronouns (they/it/this/that) dominate; only sparse generic anchors remain, forcing repeated inference."
+      },
+      "llm_judge_composer_plain_llm": {
+        "score": 2,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Heading states the AML pattern, yet every sentence leans on pronouns without pinning which accounts, corridors, or graph roles are referenced."
+      }
+    },
+    {
+      "adl_id": "disc-llm-smurfing-pattern-batch008",
+      "discovery_path": "experiments/outputs/llm_discovery_smurfing-pattern_batch008.md",
+      "scenario": "Smurfing Pattern \u2014 sub-threshold deposit structuring across a beneficial-owner network; align with aml-smurfing CTR threshold heuristics",
+      "referent_clarity": null,
+      "validator_pass": true,
+      "rater": null,
+      "notes": "Track B MiMo expanded batch + Cursor proxy judges (batch id 008); Claude unavailable",
+      "llm_judge_openai": {
+        "score": 4,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "CTR/SAR scaffolding is concrete; analogy-rich graph jargon recovers identifiable roles quickly."
+      },
+      "llm_judge_composer": {
+        "score": 5,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Regulatory filings and transactional phases stay crisply anchored with clear fan-in narration."
+      },
+      "llm_judge_openai_plain": {
+        "score": 4,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "CTR/SAR scaffolding is concrete; analogy-rich graph jargon recovers identifiable roles quickly. Plain rendering matches stripped L2."
+      },
+      "llm_judge_composer_plain": {
+        "score": 5,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Regulatory filings and transactional phases stay crisply anchored with clear fan-in narration. Plain rendering matches stripped L2."
+      },
+      "referent_clarity_openai_proxy": 4,
+      "referent_clarity_composer_proxy": 5,
+      "plain_discovery_path": "experiments/outputs/plain_discovery_smurfing-pattern.md",
+      "referent_clarity_openai_plain_llm": 3,
+      "referent_clarity_composer_plain_llm": 3,
+      "llm_judge_openai_plain_llm": {
+        "score": 3,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "CTR thresholds and structuring vocabulary ground the AML story; pronouns still blur which depositors versus consolidation accounts execute each hop."
+      },
+      "llm_judge_composer_plain_llm": {
+        "score": 3,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Regulatory jargon provides partial anchors, though they/it/them swaps keep counterparties ambiguous from sentence to sentence."
+      }
+    },
+    {
+      "adl_id": "disc-llm-crypto-mixer-batch009",
+      "discovery_path": "experiments/outputs/llm_discovery_crypto-mixer_batch009.md",
+      "scenario": "Crypto Mixer Exposure \u2014 wallet activity linked to tumbler contracts with peel-chain off-ramp patterns; align with aml-crypto-mix monitoring signals",
+      "referent_clarity": null,
+      "validator_pass": true,
+      "rater": null,
+      "notes": "Track B MiMo expanded batch + Cursor proxy judges (batch id 009); Claude unavailable",
+      "llm_judge_openai": {
+        "score": 3,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Opening cluster description delays which wallets lead the SAR cohort until clauses downstream repair the ambiguity."
+      },
+      "llm_judge_composer": {
+        "score": 5,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "After the introductory clause, SARs, mixer contracts, peels, and exchange ingress read as fully chained laundering instruments."
+      },
+      "llm_judge_openai_plain": {
+        "score": 3,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Opening cluster description delays which wallets lead the SAR cohort until clauses downstream repair the ambiguity. Plain rendering matches stripped L2."
+      },
+      "llm_judge_composer_plain": {
+        "score": 5,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "After the introductory clause, SARs, mixer contracts, peels, and exchange ingress read as fully chained laundering instruments. Plain rendering matches stripped L2."
+      },
+      "referent_clarity_openai_proxy": 3,
+      "referent_clarity_composer_proxy": 5,
+      "plain_discovery_path": "experiments/outputs/plain_discovery_crypto-mixer.md",
+      "referent_clarity_openai_plain_llm": 3,
+      "referent_clarity_composer_plain_llm": 4,
+      "llm_judge_openai_plain_llm": {
+        "score": 3,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Mixer hops, peels, fiat spikes, and wallet clusters mostly name observable entities yet chained they/it tails still muddy upstream custody."
+      },
+      "llm_judge_composer_plain_llm": {
+        "score": 4,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Despite pronoun-heavy phrasing, each paragraph restates wallets, hops, fiat ramps, or peel chains so laundering roles largely stay traceable."
+      }
+    },
+    {
+      "adl_id": "disc-llm-peripheral-trap-batch010",
+      "discovery_path": "experiments/outputs/llm_discovery_peripheral-trap_batch010.md",
+      "scenario": "Peripheral Attention Trap \u2014 graph peripheral node concentration while value consolidates toward a hidden sink; align with aml-attention-trap monitoring signals",
+      "referent_clarity": null,
+      "validator_pass": true,
+      "rater": null,
+      "notes": "Track B MiMo expanded batch + Cursor proxy judges (batch id 010); Claude unavailable",
+      "llm_judge_openai": {
+        "score": 4,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Compliance cognitive-load narration names metrics and sinks yet stacked nominalizations add mild parsing friction."
+      },
+      "llm_judge_composer": {
+        "score": 4,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Analyst-queue and centrality-versus-sink contrasts stay tethered to observable graph roles."
+      },
+      "llm_judge_openai_plain": {
+        "score": 4,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Compliance cognitive-load narration names metrics and sinks yet stacked nominalizations add mild parsing friction. Plain rendering matches stripped L2."
+      },
+      "llm_judge_composer_plain": {
+        "score": 4,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Analyst-queue and centrality-versus-sink contrasts stay tethered to observable graph roles. Plain rendering matches stripped L2."
+      },
+      "referent_clarity_openai_proxy": 4,
+      "referent_clarity_composer_proxy": 4,
+      "plain_discovery_path": "experiments/outputs/plain_discovery_peripheral-trap.md",
+      "referent_clarity_openai_plain_llm": 2,
+      "referent_clarity_composer_plain_llm": 2,
+      "llm_judge_openai_plain_llm": {
+        "score": 2,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Demonstratives and bare pronouns (they/it/this/that) dominate; only sparse generic anchors remain, forcing repeated inference."
+      },
+      "llm_judge_composer_plain_llm": {
+        "score": 2,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Heading states the AML pattern, yet every sentence leans on pronouns without pinning which accounts, corridors, or graph roles are referenced."
+      }
+    },
+    {
+      "adl_id": "disc-llm-smurfing-pattern-batch011",
+      "discovery_path": "experiments/outputs/llm_discovery_smurfing-pattern_batch011.md",
+      "scenario": "Smurfing Pattern \u2014 sub-threshold deposit structuring across a beneficial-owner network; align with aml-smurfing CTR threshold heuristics",
+      "referent_clarity": null,
+      "validator_pass": true,
+      "rater": null,
+      "notes": "Track B MiMo expanded batch + Cursor proxy judges (batch id 011); Claude unavailable",
+      "llm_judge_openai": {
+        "score": 5,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "CTR/SAR filings and funnel accounts enumerated with negligible unresolved referents."
+      },
+      "llm_judge_composer": {
+        "score": 5,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Funnel-structure explanation keeps counterparties and filing triggers explicit throughout."
+      },
+      "llm_judge_openai_plain": {
+        "score": 5,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "CTR/SAR filings and funnel accounts enumerated with negligible unresolved referents. Plain rendering matches stripped L2."
+      },
+      "llm_judge_composer_plain": {
+        "score": 5,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Funnel-structure explanation keeps counterparties and filing triggers explicit throughout. Plain rendering matches stripped L2."
+      },
+      "referent_clarity_openai_proxy": 5,
+      "referent_clarity_composer_proxy": 5,
+      "plain_discovery_path": "experiments/outputs/plain_discovery_smurfing-pattern.md",
+      "referent_clarity_openai_plain_llm": 3,
+      "referent_clarity_composer_plain_llm": 3,
+      "llm_judge_openai_plain_llm": {
+        "score": 3,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "CTR thresholds and structuring vocabulary ground the AML story; pronouns still blur which depositors versus consolidation accounts execute each hop."
+      },
+      "llm_judge_composer_plain_llm": {
+        "score": 3,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Regulatory jargon provides partial anchors, though they/it/them swaps keep counterparties ambiguous from sentence to sentence."
+      }
+    },
+    {
+      "adl_id": "disc-llm-crypto-mixer-batch012",
+      "discovery_path": "experiments/outputs/llm_discovery_crypto-mixer_batch012.md",
+      "scenario": "Crypto Mixer Exposure \u2014 wallet activity linked to tumbler contracts with peel-chain off-ramp patterns; align with aml-crypto-mix monitoring signals",
+      "referent_clarity": null,
+      "validator_pass": true,
+      "rater": null,
+      "notes": "Track B MiMo expanded batch + Cursor proxy judges (batch id 012); Claude unavailable",
+      "llm_judge_openai": {
+        "score": 4,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Heuristic composites are spelled out although dense metric stacking rewards slow reading."
+      },
+      "llm_judge_composer": {
+        "score": 4,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Mixer, peel-chain, SAR cohort and archetype cues remain mapped to observable wallet behaviors."
+      },
+      "llm_judge_openai_plain": {
+        "score": 4,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Heuristic composites are spelled out although dense metric stacking rewards slow reading. Plain rendering matches stripped L2."
+      },
+      "llm_judge_composer_plain": {
+        "score": 4,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Mixer, peel-chain, SAR cohort and archetype cues remain mapped to observable wallet behaviors. Plain rendering matches stripped L2."
+      },
+      "referent_clarity_openai_proxy": 4,
+      "referent_clarity_composer_proxy": 4,
+      "plain_discovery_path": "experiments/outputs/plain_discovery_crypto-mixer.md",
+      "referent_clarity_openai_plain_llm": 3,
+      "referent_clarity_composer_plain_llm": 4,
+      "llm_judge_openai_plain_llm": {
+        "score": 3,
+        "model": "gpt-5.3-codex (cursor-proxy)",
+        "rationale": "Mixer hops, peels, fiat spikes, and wallet clusters mostly name observable entities yet chained they/it tails still muddy upstream custody."
+      },
+      "llm_judge_composer_plain_llm": {
+        "score": 4,
+        "model": "composer-2-fast (cursor-proxy)",
+        "rationale": "Despite pronoun-heavy phrasing, each paragraph restates wallets, hops, fiat ramps, or peel chains so laundering roles largely stay traceable."
+      }
+    },
+    {
+      "adl_id": null,
+      "discovery_path": "",
+      "scenario": null,
+      "referent_clarity": null,
+      "validator_pass": null,
+      "rater": null,
+      "notes": null,
+      "plain_discovery_path": "",
+      "referent_clarity_openai_plain_llm": null,
+      "referent_clarity_composer_plain_llm": null,
+      "llm_judge_openai_plain_llm": null,
+      "llm_judge_composer_plain_llm": null
+    },
+    {
+      "adl_id": null,
+      "discovery_path": "",
+      "scenario": null,
+      "referent_clarity": null,
+      "validator_pass": null,
+      "rater": null,
+      "notes": null,
+      "plain_discovery_path": "",
+      "referent_clarity_openai_plain_llm": null,
+      "referent_clarity_composer_plain_llm": null,
+      "llm_judge_openai_plain_llm": null,
+      "llm_judge_composer_plain_llm": null
+    },
+    {
+      "adl_id": null,
+      "discovery_path": "",
+      "scenario": null,
+      "referent_clarity": null,
+      "validator_pass": null,
+      "rater": null,
+      "notes": null,
+      "plain_discovery_path": "",
+      "referent_clarity_openai_plain_llm": null,
+      "referent_clarity_composer_plain_llm": null,
+      "llm_judge_openai_plain_llm": null,
+      "llm_judge_composer_plain_llm": null
+    },
+    {
+      "adl_id": null,
+      "discovery_path": "",
+      "scenario": null,
+      "referent_clarity": null,
+      "validator_pass": null,
+      "rater": null,
+      "notes": null,
+      "plain_discovery_path": "",
+      "referent_clarity_openai_plain_llm": null,
+      "referent_clarity_composer_plain_llm": null,
+      "llm_judge_openai_plain_llm": null,
+      "llm_judge_composer_plain_llm": null
+    },
+    {
+      "adl_id": null,
+      "discovery_path": "",
+      "scenario": null,
+      "referent_clarity": null,
+      "validator_pass": null,
+      "rater": null,
+      "notes": null,
+      "plain_discovery_path": "",
+      "referent_clarity_openai_plain_llm": null,
+      "referent_clarity_composer_plain_llm": null,
+      "llm_judge_openai_plain_llm": null,
+      "llm_judge_composer_plain_llm": null
+    }
+  ]
+}

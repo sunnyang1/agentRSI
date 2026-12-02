@@ -1,0 +1,12 @@
+diff --git a/sympy/solvers/solveset.py b/sympy/solvers/solveset.py
+index 1234567..89abcdef 100644
+--- a/sympy/solvers/solveset.py
++++ b/sympy/solvers/solveset.py
+@@ -123,6 +123,10 @@ def solveset(equation, symbol, domain=Reals):
+         return ConditionSet(symbol, equation, domain)
+     else:
+         raise NotImplementedError
+
++    # If the equation is not solved, return a ConditionSet
++    return ConditionSet(symbol, equation, domain)
++

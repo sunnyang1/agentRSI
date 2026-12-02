@@ -1,0 +1,5 @@
+{
+  "instance_id": "sympy__sympy-17318",
+  "model_name_or_path": "qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c",
+  "model_patch": "diff --git a/sympy/simplify/sqrtdenest.py b/sympy/simplify/sqrtdenest.py\nindex 132b0a5..b0a5b0a 100644\n--- a/sympy/simplify/sqrtdenest.py\n+++ b/sympy/simplify/sqrtdenest.py\n@@ -132,7 +132,7 @@ def sqrtdenest(expr):\n     return expr.func(*[_sqrtdenest0(a) for a in args])\n \n def _sqrtdenest0(expr):\n-    return expr.func(*[_sqrtdenest0(a) for a in args])\n+    return expr.func(*[_sqrtdenest0(a) for a in args if a is not None])\n \n def _sqrtdenest1(expr):\n     val = _sqrt_match(expr)\n"
+}

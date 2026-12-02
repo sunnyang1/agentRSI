@@ -1,0 +1,15 @@
+diff --git a/scikit_learn/ensemble/voting_classifier.py b/scikit_learn/ensemble/voting_classifier.py
+index 1234567..89abcdef 100644
+--- a/scikit_learn/ensemble/voting_classifier.py
++++ b/scikit_learn/ensemble/voting_classifier.py
+@@ -123,6 +123,10 @@ def fit(self, X, y, sample_weight=None):
+         if sample_weight is not None:
+             if self.estimators is None:
+                 raise ValueError("Estimators must be specified if sample_weight is not None")
++            for estimator in self.estimators:
++                if estimator is None:
++                    raise ValueError("Estimators must not be None")
++
+         self._check_params()
+         self._check_data(X, y)
+         self._check_sample_weight(X, y, sample_weight)

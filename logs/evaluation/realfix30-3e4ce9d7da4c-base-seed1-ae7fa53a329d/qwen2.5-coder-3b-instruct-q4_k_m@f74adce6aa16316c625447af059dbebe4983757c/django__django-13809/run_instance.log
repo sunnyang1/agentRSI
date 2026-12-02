@@ -1,0 +1,45 @@
+2026-11-23 19:53:07,064 - INFO - Creating container for django__django-13809...
+2026-11-23 19:53:07,161 - INFO - Container for django__django-13809 created: cc398642705374eecaf0805fcf590eae6154bf4c951a7841e5a87b7a6158bcf9
+2026-11-23 19:53:07,378 - INFO - Container for django__django-13809 started: cc398642705374eecaf0805fcf590eae6154bf4c951a7841e5a87b7a6158bcf9
+2026-11-23 19:53:07,381 - INFO - Intermediate patch for django__django-13809 written to logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/django__django-13809/patch.diff, now applying to container...
+2026-11-23 19:53:07,569 - INFO - Failed to apply patch to container: git apply --verbose
+2026-11-23 19:53:11,185 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-11-23 19:53:11,668 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-11-23 19:53:12,024 - INFO - Failed to apply patch to container: patch --batch --forward --fuzz=5 -p1 -i
+2026-11-23 19:53:12,106 - INFO - >>>>> Patch Apply Failed:
+can't find file to patch at input line 5
+Perhaps you used the wrong -p or --strip option?
+The text leading up to this was:
+--------------------------
+|diff --git a/django/management/commands/runserver.py b/django/management/commands/runserver.py
+|index 1234567..89abcdef 100644
+|--- a/django/management/commands/runserver.py
+|+++ b/django/management/commands/runserver.py
+--------------------------
+No file to patch.  Skipping patch.
+1 out of 1 hunk ignored
+
+2026-11-23 19:53:12,108 - INFO - Traceback (most recent call last):
+  File "/mnt/c/Users/allen/Documents/Kimi/Workspaces/agentRSI/FIDES/.venv-linux/lib/python3.14/site-packages/swebench/harness/run_evaluation.py", line 333, in run_instance
+    raise EvaluationError(
+    ...<3 lines>...
+    )
+swebench.harness.utils.EvaluationError: Error in evaluation for django__django-13809: >>>>> Patch Apply Failed:
+can't find file to patch at input line 5
+Perhaps you used the wrong -p or --strip option?
+The text leading up to this was:
+--------------------------
+|diff --git a/django/management/commands/runserver.py b/django/management/commands/runserver.py
+|index 1234567..89abcdef 100644
+|--- a/django/management/commands/runserver.py
+|+++ b/django/management/commands/runserver.py
+--------------------------
+No file to patch.  Skipping patch.
+1 out of 1 hunk ignored
+
+Check (logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/django__django-13809/run_instance.log) for more information.
+
+2026-11-23 19:53:12,109 - INFO - Attempting to stop container sweb.eval.django__django-13809.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:53:27,639 - INFO - Container sweb.eval.django__django-13809.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d stopped successfully.
+2026-11-23 19:53:27,639 - INFO - Attempting to remove container sweb.eval.django__django-13809.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:53:27,958 - INFO - Container sweb.eval.django__django-13809.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d removed successfully.

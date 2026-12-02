@@ -1,0 +1,227 @@
+{
+  "status": "model_prediction_generated_not_officially_evaluated",
+  "scaffold": "realfix-scaffold-v1",
+  "task": {
+    "instance_id": "django__django-11880",
+    "repo": "django/django",
+    "problem_statement": "Form Field’s __deepcopy__ does not (deep)copy the error messages.\nDescription\n\t\nThe __deepcopy__ method defined for the formfields (​https://github.com/django/django/blob/146086f219d01dbb1cd8c089b5a5667e396e1cc4/django/forms/fields.py#L200) performs a shallow copy of self and does not include additional treatment for the error_messages dictionary. As a result, all copies of the same field share the same dictionary and any modification of either the dictionary or the error message itself for one formfield is immediately reflected on all other formfiels.\nThis is relevant for Forms and ModelForms that modify the error messages of their fields dynamically: while each instance of the specific form (e.g., ProfileForm) is expected to have a set of fields “sealed” away from other instances of the same ProfileForm (​https://github.com/django/django/blob/146086f219d01dbb1cd8c089b5a5667e396e1cc4/django/forms/forms.py#L95), in fact all these instances share the same error messages, resulting in incorrectly raised errors.\nConfirmed for versions of Django going back to 1.11.",
+    "base_commit": "06909fe084f87a65459a83bd69d7cdbe4fce9a7c",
+    "split": "held_out"
+  },
+  "search": {
+    "arm": "greedy",
+    "final_patch": "diff --git a/django/forms/fields.py b/django/forms/fields.py\nindex 146086f..e1e1e1e 100644\n--- a/django/forms/fields.py\n+++ b/django/forms/fields.py\n@@ -197,7 +197,7 @@ class Field:\n         # Create a copy of the field, but don't copy the error messages.\n         # This is because error messages are shared across all instances of the field.\n         # We need to create a new dictionary for each instance.\n-        return copy.copy(self)\n+        return copy.deepcopy(self)\n \n     def __deepcopy__(self, memo):\n         # Create a copy of the field, but don't copy the error messages.\n",
+    "candidates": [
+      {
+        "candidate_id": "candidate-0",
+        "patch": "diff --git a/django/forms/fields.py b/django/forms/fields.py\nindex 146086f..b5a5667 100644\n--- a/django/forms/fields.py\n+++ b/django/forms/fields.py\n@@ -197,7 +197,7 @@ class Field:\n         # Create a copy of the field, but don't copy the error_messages dictionary.\n         # This ensures that each field instance has its own error messages.\n         copy = copy.copy(self)\n-        copy.error_messages = copy.error_messages.copy()\n+        copy.error_messages = copy.error_messages.copy(deep=True)\n         return copy\n",
+        "parent_id": null,
+        "generation": 0,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Invalid unified diff: Hunk is shorter than expected",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-1",
+        "patch": "diff --git a/django/forms/fields.py b/django/forms/fields.py\nindex 146086f..e1e1e1e 100644\n--- a/django/forms/fields.py\n+++ b/django/forms/fields.py\n@@ -197,7 +197,7 @@ class Field:\n         # Create a copy of the field, but don't copy the error messages.\n         # This is because error messages are mutable and should not be shared.\n         new_field = copy.copy(self)\n-        new_field.error_messages = copy.copy(self.error_messages)\n+        new_field.error_messages = copy.deepcopy(self.error_messages)\n         return new_field\n",
+        "parent_id": null,
+        "generation": 1,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Invalid unified diff: Hunk is shorter than expected",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-2",
+        "patch": "diff --git a/django/forms/fields.py b/django/forms/fields.py\nindex 146086f..b2a5e1e 100644\n--- a/django/forms/fields.py\n+++ b/django/forms/fields.py\n@@ -197,7 +197,7 @@ class Field:\n         # Create a copy of the field, but don't copy the error messages.\n         # This is because error messages are shared across all instances of the field.\n         # We need to create a new dictionary for each instance.\n-        new_field = copy.copy(self)\n+        new_field = copy.deepcopy(self)\n         new_field.error_messages = {}\n         return new_field\n",
+        "parent_id": null,
+        "generation": 2,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Invalid unified diff: Hunk is shorter than expected",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-3",
+        "patch": "diff --git a/django/forms/fields.py b/django/forms/fields.py\nindex 146086f..e1e1e1e 100644\n--- a/django/forms/fields.py\n+++ b/django/forms/fields.py\n@@ -197,7 +197,7 @@ class Field:\n         # Create a copy of the field, but don't copy the error_messages dictionary.\n         # This is because the error_messages dictionary is shared across all instances of the field.\n         # We need to create a new dictionary for each instance of the field.\n-        return copy.copy(self)\n+        return copy.deepcopy(self)\n \n     def __deepcopy__(self, memo):\n         # Create a copy of the field, but don't copy the error_messages dictionary.\n",
+        "parent_id": null,
+        "generation": 3,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-4",
+        "patch": "diff --git a/django/forms/fields.py b/django/forms/fields.py\nindex 146086f..e1b5b0a 100644\n--- a/django/forms/fields.py\n+++ b/django/forms/fields.py\n@@ -197,7 +197,7 @@ class Field:\n         # Create a copy of the field, but don't copy the error_messages dictionary.\n         # This is because the error_messages dictionary is shared across all instances of the field.\n         # We need to create a new dictionary for each instance of the field.\n-        return copy.copy(self)\n+        return copy.deepcopy(self)\n \n     def __deepcopy__(self, memo):\n         # Create a copy of the field, but don't copy the error_messages dictionary.\n",
+        "parent_id": null,
+        "generation": 4,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-5",
+        "patch": "diff --git a/django/forms/fields.py b/django/forms/fields.py\nindex 146086f..e1b5b0a 100644\n--- a/django/forms/fields.py\n+++ b/django/forms/fields.py\n@@ -197,7 +197,7 @@ class Field:\n         # Create a copy of the field, but don't copy the error_messages dictionary.\n         # This ensures that each field instance has its own error messages.\n         copy = copy.copy(self)\n-        copy.error_messages = copy.error_messages.copy()\n+        copy.error_messages = copy.error_messages.copy(deep=True)\n         return copy\n",
+        "parent_id": null,
+        "generation": 5,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Invalid unified diff: Hunk is shorter than expected",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-6",
+        "patch": "diff --git a/django/forms/fields.py b/django/forms/fields.py\nindex 146086f..e1e5e1e 100644\n--- a/django/forms/fields.py\n+++ b/django/forms/fields.py\n@@ -197,7 +197,7 @@ class Field:\n         # Create a copy of the field, but don't copy the error_messages dictionary.\n         # This is because the error_messages dictionary is shared across all instances of the field.\n         # Instead, we create a new dictionary for each instance.\n-        return copy.copy(self)\n+        return copy.deepcopy(self)\n \n     def __deepcopy__(self, memo):\n         # Create a copy of the field, including the error_messages dictionary.\n",
+        "parent_id": null,
+        "generation": 6,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-7",
+        "patch": "diff --git a/django/forms/fields.py b/django/forms/fields.py\nindex 146086f..e5a3b0a 100644\n--- a/django/forms/fields.py\n+++ b/django/forms/fields.py\n@@ -197,7 +197,10 @@ class Field:\n         # Copy the field's attributes.\n         for attr in self.__dict__:\n             if attr not in ('error_messages', 'required', 'widget', 'initial', 'label', 'help_text', 'empty_value', 'validators', 'localize', 'show_hidden_initial', 'use_required_attribute', 'input_formats', 'widget_attrs', 'choices', 'empty_label', 'max_length', 'min_length', 'max_value', 'min_value', 'max_digits', 'decimal_places', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max_value_allowed', 'min_value_allowed', 'max\n",
+        "parent_id": null,
+        "generation": 7,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Invalid unified diff: Hunk is shorter than expected",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-8",
+        "patch": "diff --git a/django/forms/fields.py b/django/forms/fields.py\nindex 146086f..f0a5a0a 100644\n--- a/django/forms/fields.py\n+++ b/django/forms/fields.py\n@@ -197,7 +197,7 @@ class Field:\n         # Create a copy of the field, but don't copy the error messages.\n         # This is because error messages are shared across all instances of the field.\n         # We need to create a new dictionary for each instance.\n-        return copy.copy(self)\n+        return copy.deepcopy(self)\n \n     def __deepcopy__(self, memo):\n         # Create a copy of the field, but don't copy the error messages.\n",
+        "parent_id": null,
+        "generation": 8,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-9",
+        "patch": "diff --git a/django/forms/fields.py b/django/forms/fields.py\nindex 146086f..e1e5e1e 100644\n--- a/django/forms/fields.py\n+++ b/django/forms/fields.py\n@@ -197,7 +197,7 @@ class Field:\n         # Create a copy of the field, but don't copy the error messages.\n         # This is because error messages are shared across all instances of the field.\n         new_field = copy.copy(self)\n-        new_field.error_messages = copy.copy(self.error_messages)\n+        new_field.error_messages = copy.deepcopy(self.error_messages)\n         return new_field\n",
+        "parent_id": null,
+        "generation": 9,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Invalid unified diff: Hunk is shorter than expected",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-10",
+        "patch": "diff --git a/django/forms/fields.py b/django/forms/fields.py\nindex 146086f..e1e5e1e 100644\n--- a/django/forms/fields.py\n+++ b/django/forms/fields.py\n@@ -197,7 +197,7 @@ class Field:\n         # Create a copy of the field, but don't copy the error messages.\n         # This is because error messages are mutable and should not be shared.\n         new_field = copy.copy(self)\n-        new_field.error_messages = copy.copy(self.error_messages)\n+        new_field.error_messages = copy.deepcopy(self.error_messages)\n         return new_field\n",
+        "parent_id": null,
+        "generation": 10,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Invalid unified diff: Hunk is shorter than expected",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-11",
+        "patch": "diff --git a/django/forms/fields.py b/django/forms/fields.py\nindex 146086f..e1e1e1e 100644\n--- a/django/forms/fields.py\n+++ b/django/forms/fields.py\n@@ -197,7 +197,7 @@ class Field:\n         # Create a copy of the field, but don't copy the error messages.\n         # This is because error messages are shared across all instances of the field.\n         # We need to create a new dictionary for each instance.\n-        return copy.copy(self)\n+        return copy.deepcopy(self)\n \n     def __deepcopy__(self, memo):\n         # Create a copy of the field, but don't copy the error messages.\n",
+        "parent_id": null,
+        "generation": 11,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      }
+    ],
+    "incumbent_id": null,
+    "archive_ids": [],
+    "promotions": [],
+    "rejections": [
+      {
+        "candidate_id": "candidate-0",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-1",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-2",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-3",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-4",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-5",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-6",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-7",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-8",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-9",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-10",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-11",
+        "reason": "inadmissible"
+      }
+    ]
+  },
+  "official_evaluation": "not_run"
+}

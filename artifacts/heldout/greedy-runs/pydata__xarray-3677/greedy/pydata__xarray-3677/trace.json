@@ -1,0 +1,193 @@
+{
+  "status": "model_prediction_generated_not_officially_evaluated",
+  "scaffold": "realfix-scaffold-v1",
+  "task": {
+    "instance_id": "pydata__xarray-3677",
+    "repo": "pydata/xarray",
+    "problem_statement": "Merging dataArray into dataset using dataset method fails\nWhile it's possible to merge a dataset and a dataarray object using the top-level `merge()` function, if you try the same thing with the `ds.merge()` method it fails.\r\n\r\n```python\r\nimport xarray as xr\r\n\r\nds = xr.Dataset({'a': 0})\r\nda = xr.DataArray(1, name='b')\r\n\r\nexpected = xr.merge([ds, da])  # works fine\r\nprint(expected)\r\n\r\nds.merge(da)  # fails\r\n```\r\n\r\nOutput:\r\n```\r\n<xarray.Dataset>\r\nDimensions:  ()\r\nData variables:\r\n    a        int64 0\r\n    b        int64 1\r\n\r\nTraceback (most recent call last):\r\n  File \"mwe.py\", line 6, in <module>\r\n    actual = ds.merge(da)\r\n  File \"/home/tegn500/Documents/Work/Code/xarray/xarray/core/dataset.py\", line 3591, in merge\r\n    fill_value=fill_value,\r\n  File \"/home/tegn500/Documents/Work/Code/xarray/xarray/core/merge.py\", line 835, in dataset_merge_method\r\n    objs, compat, join, priority_arg=priority_arg, fill_value=fill_value\r\n  File \"/home/tegn500/Documents/Work/Code/xarray/xarray/core/merge.py\", line 548, in merge_core\r\n    coerced = coerce_pandas_values(objects)\r\n  File \"/home/tegn500/Documents/Work/Code/xarray/xarray/core/merge.py\", line 394, in coerce_pandas_values\r\n    for k, v in obj.items():\r\n  File \"/home/tegn500/Documents/Work/Code/xarray/xarray/core/common.py\", line 233, in __getattr__\r\n    \"{!r} object has no attribute {!r}\".format(type(self).__name__, name)\r\nAttributeError: 'DataArray' object has no attribute 'items'\r\n```",
+    "base_commit": "ef6e6a7b86f8479b9a1fecf15ad5b88a2326b31e",
+    "split": "held_out"
+  },
+  "search": {
+    "arm": "greedy",
+    "final_patch": "diff --git a/doc/README.rst b/doc/README.rst\nindex 1234567..89abcdef 100644\n--- a/doc/README.rst\n+++ b/doc/README.rst\n@@ -1,3 +1,3 @@\n-:orphan:\n+xarray\n+\n You can find information about building the docs at our `Contributing page <http://xarray.pydata.org/en/latest/contributing.html#contributing-to-the-documentation>`_.\n",
+    "candidates": [
+      {
+        "candidate_id": "candidate-0",
+        "patch": "diff --git a/xarray/core/dataset.py b/xarray/core/dataset.py\nindex 1234567..89abcdef 100644\n--- a/xarray/core/dataset.py\n+++ b/xarray/core/dataset.py\n@@ -3591,7 +3591,7 @@ def merge(self, other, compat='broadcast', join='outer', priority_arg=None,\n         if isinstance(other, xr.Dataset):\n             objs = [self, other]\n         else:\n-            objs = [self, other.to_dataset()]\n+            objs = [self, other.to_dataset(drop_variables=True)]\n         return self._merge_core(objs, compat, join, priority_arg=priority_arg, fill_value=fill_value)\n \n     def merge(self, other, compat='broadcast', join='outer', priority_arg=None,\n",
+        "parent_id": null,
+        "generation": 0,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-1",
+        "patch": "diff --git a/doc/README.rst b/doc/README.rst\nindex 1234567..89abcdef 100644\n--- a/doc/README.rst\n+++ b/doc/README.rst\n@@ -1,3 +1,3 @@\n-:orphan:\n+xarray\n+\n You can find information about building the docs at our `Contributing page <http://xarray.pydata.org/en/latest/contributing.html#contributing-to-the-documentation>`_.\n",
+        "parent_id": null,
+        "generation": 1,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Invalid unified diff: Hunk is shorter than expected",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-2",
+        "patch": "diff --git a/xarray/core/dataset.py b/xarray/core/dataset.py\nindex 1234567..89abcdef 100644\n--- a/xarray/core/dataset.py\n+++ b/xarray/core/dataset.py\n@@ -3591,7 +3591,7 @@ def merge(self, other, compat='broadcast', join='outer', priority_arg=None,\n         if isinstance(other, Dataset):\n             objs = [self, other]\n         else:\n-            objs = [self, other]\n+            objs = [self, other]\n         return self._merge_core(objs, compat, join, priority_arg=priority_arg, fill_value=fill_value)\n \n     def _merge_core(self, objs, compat, join, priority_arg=None, fill_value=None):\n",
+        "parent_id": null,
+        "generation": 2,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-3",
+        "patch": "diff --git a/xarray/core/dataset.py b/xarray/core/dataset.py\nindex 1234567..89abcdef 100644\n--- a/xarray/core/dataset.py\n+++ b/xarray/core/dataset.py\n@@ -3591,7 +3591,7 @@ def merge(self, other, compat='broadcast', join='outer', priority_arg=None,\n         if isinstance(other, xr.Dataset):\n             objs = [self, other]\n         else:\n-            objs = [self, xr.DataArray(other)]\n+            objs = [self, other]\n         return self._merge_core(objs, compat, join, priority_arg=priority_arg, fill_value=fill_value)\n",
+        "parent_id": null,
+        "generation": 3,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Invalid unified diff: Hunk is shorter than expected",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-4",
+        "patch": "diff --git a/doc/README.rst b/doc/README.rst\nindex 1234567..89abcdef 100644\n--- a/doc/README.rst\n+++ b/doc/README.rst\n@@ -1,3 +1,3 @@\n-:orphan:\n+xarray\n+\n You can find information about building the docs at our `Contributing page <http://xarray.pydata.org/en/latest/contributing.html#contributing-to-the-documentation>`_.\n",
+        "parent_id": null,
+        "generation": 4,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Invalid unified diff: Hunk is shorter than expected",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-5",
+        "patch": "diff --git a/doc/README.rst b/doc/README.rst\nindex 1234567..89abcdef 100644\n--- a/doc/README.rst\n+++ b/doc/README.rst\n@@ -1,3 +1,3 @@\n-:orphan:\n+xarray\n+\n You can find information about building the docs at our `Contributing page <http://xarray.pydata.org/en/latest/contributing.html#contributing-to-the-documentation>`_.\n",
+        "parent_id": null,
+        "generation": 5,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Invalid unified diff: Hunk is shorter than expected",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-6",
+        "patch": "diff --git a/xarray/core/dataset.py b/xarray/core/dataset.py\nindex 1234567..89abcdef 100644\n--- a/xarray/core/dataset.py\n+++ b/xarray/core/dataset.py\n@@ -3591,7 +3591,7 @@ def merge(self, other, compat='broadcast', join='outer', priority_arg=None,\n         if isinstance(other, xr.Dataset):\n             objs = [self, other]\n         else:\n-            objs = [self, xr.DataArray(other)]\n+            objs = [self, other]\n         return xr.merge(objs, compat=compat, join=join, priority_arg=priority_arg,\n                         fill_value=fill_value)\n",
+        "parent_id": null,
+        "generation": 6,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Invalid unified diff: Hunk is shorter than expected",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-7",
+        "patch": "diff --git a/xarray/core/dataset.py b/xarray/core/dataset.py\nindex 1234567..89abcdef 100644\n--- a/xarray/core/dataset.py\n+++ b/xarray/core/dataset.py\n@@ -3591,7 +3591,7 @@ def merge(self, other, compat='broadcast', join='outer', priority_arg=None,\n         if isinstance(other, xr.Dataset):\n             objs = [self, other]\n         elif isinstance(other, xr.DataArray):\n-            objs = [self, other.to_dataset()]\n+            objs = [self, other.to_dataset(name=other.name)]\n         else:\n             raise TypeError(\"Can only merge Dataset or DataArray objects\")\n \ndiff --git a/xarray/core/merge.py b/xarray/core/merge.py\nindex 1234567..89abcdef 100644\n--- a/xarray/core/merge.py\n+++ b/xarray/core/merge.py\n@@ -835,7 +835,7 @@ def dataset_merge_method(ds, other, compat='broadcast', join='outer', priority_arg\n         if isinstance(other, xr.Dataset):\n             objs = [ds, other]\n         elif isinstance(other, xr.DataArray):\n-            objs = [ds, other.to_dataset()]\n+            objs = [ds, other.to_dataset(name=other.name)]\n         else:\n             raise TypeError(\"Can only merge Dataset or DataArray objects\")\n \n",
+        "parent_id": null,
+        "generation": 7,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Candidate patch failed git apply in the held-out base image.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-8",
+        "patch": "diff --git a/doc/README.rst b/doc/README.rst\nindex 2a3b4c5..6d7e8f9 100644\n--- a/doc/README.rst\n+++ b/doc/README.rst\n@@ -1,4 +1,4 @@\n-:orphan:\n+x:orphan: true\n\n xarray\n------\n",
+        "parent_id": null,
+        "generation": 8,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Invalid unified diff: Hunk is shorter than expected",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-9",
+        "patch": "diff --git a/doc/README.rst b/doc/README.rst\nindex 1234567..89abcdef 100644\n--- a/doc/README.rst\n+++ b/doc/README.rst\n@@ -1,3 +1,3 @@\n-:orphan:\n+xarray\n+\n You can find information about building the docs at our `Contributing page <http://xarray.pydata.org/en/latest/contributing.html#contributing-to-the-documentation>`_.\n",
+        "parent_id": null,
+        "generation": 9,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Invalid unified diff: Hunk is shorter than expected",
+          "protected_paths": []
+        }
+      }
+    ],
+    "incumbent_id": null,
+    "archive_ids": [],
+    "promotions": [],
+    "rejections": [
+      {
+        "candidate_id": "candidate-0",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-1",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-2",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-3",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-4",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-5",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-6",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-7",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-8",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-9",
+        "reason": "inadmissible"
+      }
+    ]
+  },
+  "official_evaluation": "not_run"
+}

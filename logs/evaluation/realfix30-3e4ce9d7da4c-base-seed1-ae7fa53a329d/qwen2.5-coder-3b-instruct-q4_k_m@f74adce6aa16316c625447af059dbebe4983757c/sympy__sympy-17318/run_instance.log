@@ -1,0 +1,35 @@
+2026-11-23 19:55:32,432 - INFO - Creating container for sympy__sympy-17318...
+2026-11-23 19:55:32,554 - INFO - Container for sympy__sympy-17318 created: f2a22bd17beeddb2e8df36642f02f7389f8c568e54af509c03c12b544aa9338b
+2026-11-23 19:55:32,800 - INFO - Container for sympy__sympy-17318 started: f2a22bd17beeddb2e8df36642f02f7389f8c568e54af509c03c12b544aa9338b
+2026-11-23 19:55:32,805 - INFO - Intermediate patch for sympy__sympy-17318 written to logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/sympy__sympy-17318/patch.diff, now applying to container...
+2026-11-23 19:55:32,987 - INFO - Failed to apply patch to container: git apply --verbose
+2026-11-23 19:55:33,940 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-11-23 19:55:34,311 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-11-23 19:55:34,509 - INFO - Failed to apply patch to container: patch --batch --forward --fuzz=5 -p1 -i
+2026-11-23 19:55:34,579 - INFO - >>>>> Patch Apply Failed:
+patching file sympy/simplify/sqrtdenest.py
+Hunk #1 FAILED at 159.
+1 out of 1 hunk FAILED -- saving rejects to file sympy/simplify/sqrtdenest.py.rej
+patching file sympy/simplify/sqrtdenest.py
+Hunk #1 FAILED at 159.
+1 out of 1 hunk FAILED -- saving rejects to file sympy/simplify/sqrtdenest.py.rej
+
+2026-11-23 19:55:34,582 - INFO - Traceback (most recent call last):
+  File "/mnt/c/Users/allen/Documents/Kimi/Workspaces/agentRSI/FIDES/.venv-linux/lib/python3.14/site-packages/swebench/harness/run_evaluation.py", line 333, in run_instance
+    raise EvaluationError(
+    ...<3 lines>...
+    )
+swebench.harness.utils.EvaluationError: Error in evaluation for sympy__sympy-17318: >>>>> Patch Apply Failed:
+patching file sympy/simplify/sqrtdenest.py
+Hunk #1 FAILED at 159.
+1 out of 1 hunk FAILED -- saving rejects to file sympy/simplify/sqrtdenest.py.rej
+patching file sympy/simplify/sqrtdenest.py
+Hunk #1 FAILED at 159.
+1 out of 1 hunk FAILED -- saving rejects to file sympy/simplify/sqrtdenest.py.rej
+
+Check (logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/sympy__sympy-17318/run_instance.log) for more information.
+
+2026-11-23 19:55:34,583 - INFO - Attempting to stop container sweb.eval.sympy__sympy-17318.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:55:49,902 - INFO - Container sweb.eval.sympy__sympy-17318.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d stopped successfully.
+2026-11-23 19:55:49,903 - INFO - Attempting to remove container sweb.eval.sympy__sympy-17318.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:55:50,025 - INFO - Container sweb.eval.sympy__sympy-17318.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d removed successfully.

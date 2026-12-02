@@ -1,0 +1,35 @@
+{
+  "model_calls": 3,
+  "prompt_tokens": 48314,
+  "completion_tokens": 8707,
+  "total_tokens": 57021,
+  "model_wall_time_ms": 2594583.262,
+  "wall_time_ms": 2596835.152,
+  "cost_usd": null,
+  "budget_exceeded": true,
+  "budget_caps": {
+    "token_budget": 50000,
+    "model_call_budget": 12
+  },
+  "call_records": [
+    {
+      "prompt_tokens": 15598,
+      "completion_tokens": 4096,
+      "total_tokens": 19694,
+      "model_wall_time_ms": 1018824.35
+    },
+    {
+      "prompt_tokens": 16358,
+      "completion_tokens": 4096,
+      "total_tokens": 20454,
+      "model_wall_time_ms": 1107267.108
+    },
+    {
+      "prompt_tokens": 16358,
+      "completion_tokens": 515,
+      "total_tokens": 16873,
+      "model_wall_time_ms": 468491.805
+    }
+  ],
+  "budget_semantics": "Equal caps do not imply equal consumption. Base makes at most one model call; compare the actual calls, tokens, wall time, and cost recorded for every arm."
+}

@@ -1,0 +1,30 @@
+sequenceDiagram
+    participant Caller as Caller (ADLMemory.find_related)
+    participant Warm as WarmIndex
+    participant Adapter as Neo4jGraphAdapter
+    participant Driver as neo4j.Driver
+    participant Session as neo4j.Session
+    participant DB as Neo4j DB
+
+    Caller->>Warm: get_related("disc-7f3a9b", depth=2)
+    Warm->>Warm: acquire _lock
+
+    alt graph_backend is not None
+        Warm->>Adapter: bfs("disc-7f3a9b", depth=2)
+        Adapter->>Driver: session(database=db)
+        Driver-->>Adapter: Session
+        Adapter->>Session: run(bfs_cypher, concept_id, depth)
+        Session->>DB: MATCH (start:ADLConcept {id:...})
+        DB-->>Session: records
+        Session-->>Adapter: Result
+        Adapter->>Adapter: parse records → list[tuple]
+        Adapter-->>Warm: [(target, relation, conf), ...]
+    else graph is not None (NetworkX)
+        Warm->>Warm: _graph_bfs(concept_id, depth)
+        Warm-->>Caller: results
+    else fallback SQL
+        Warm->>Warm: _sql_bfs(concept_id, depth)
+        Warm-->>Caller: results
+    end
+
+    Warm-->>Caller: [(target, relation, conf), ...]

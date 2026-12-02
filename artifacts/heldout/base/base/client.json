@@ -1,0 +1,40 @@
+{
+  "model_name_or_path": "qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c",
+  "base_url": "http://127.0.0.1:8000/v1",
+  "api_key_env": "OPENAI_API_KEY",
+  "api_key_env_set": false,
+  "scaffold": "realfix-scaffold-v1",
+  "decoding": {
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "max_output_tokens_per_call": 4096
+  },
+  "seed": 1,
+  "selected_instance_ids": [
+    "pytest-dev__pytest-5631",
+    "sympy__sympy-17318",
+    "django__django-16100",
+    "sympy__sympy-18211",
+    "django__django-11880",
+    "django__django-13809",
+    "astropy__astropy-13453",
+    "sphinx-doc__sphinx-9711",
+    "scikit-learn__scikit-learn-25747",
+    "astropy__astropy-7671",
+    "matplotlib__matplotlib-24026",
+    "sphinx-doc__sphinx-8056",
+    "scikit-learn__scikit-learn-11578",
+    "matplotlib__matplotlib-24570",
+    "scikit-learn__scikit-learn-13779",
+    "pylint-dev__pylint-6386",
+    "pydata__xarray-4356",
+    "pydata__xarray-3677",
+    "pytest-dev__pytest-7982",
+    "psf__requests-2931",
+    "mwaskom__seaborn-3187",
+    "psf__requests-1142",
+    "pallets__flask-5014",
+    "mwaskom__seaborn-3069"
+  ],
+  "official_evaluation": "not_run"
+}

@@ -1,0 +1,7 @@
+diff --git a/doc/en/_themes/flask_small.rst b/doc/en/_themes/flask_small.rst
+index 1234567..89abcdef 100644
+--- a/doc/en/_themes/flask_small.rst
++++ b/doc/en/_themes/flask_small.rst
+@@ -1,4 +1,4 @@
+-Flask Sphinx Styles
++Flask Sphinx Styles (Small)

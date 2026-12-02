@@ -1,0 +1,5 @@
+{
+  "instance_id": "pytest-dev__pytest-7982",
+  "model_name_or_path": "qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c",
+  "model_patch": "diff --git a/pytest/__init__.py b/pytest/__init__.py\nindex 1234567..89abcdef 100644\n--- a/pytest/__init__.py\n+++ b/pytest/__init__.py\n@@ -1,6 +1,7 @@\n # -*- coding: utf-8 -*-\n import sys\n+import os\n\n from _pytest import core\n from _pytest.assertion import register_assert_rewrite\n from _pytest.config import get_config\n@@ -10,6 +11,7 @@ from _pytest.mark import register_markers\n from _pytest.python import register_plugin\n from _pytest.runner import runtestprotocol\n from _pytest.tmpdir import TempdirFactory\n+from _pytest._code import File\n\n __version__ = core.__version__\n\n@@ -20,6 +22,7 @@ def pytest_addoption(parser):\n     parser.addoption(\n         \"--junitxml\",\n         action=\"append\",\n+        default=[],\n         help=\"Write JUnit XML output to the given file(s).\",\n     )\n     parser.addoption(\n"
+}

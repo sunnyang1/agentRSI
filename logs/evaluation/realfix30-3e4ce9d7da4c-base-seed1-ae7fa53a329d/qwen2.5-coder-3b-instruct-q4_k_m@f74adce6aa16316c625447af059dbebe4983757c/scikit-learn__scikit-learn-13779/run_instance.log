@@ -1,0 +1,45 @@
+2026-11-23 19:55:14,053 - INFO - Creating container for scikit-learn__scikit-learn-13779...
+2026-11-23 19:55:14,143 - INFO - Container for scikit-learn__scikit-learn-13779 created: d175895e267348a4f180653e4756dedcd324aa5dddfb90fc59d2fde5b69e1cd4
+2026-11-23 19:55:14,353 - INFO - Container for scikit-learn__scikit-learn-13779 started: d175895e267348a4f180653e4756dedcd324aa5dddfb90fc59d2fde5b69e1cd4
+2026-11-23 19:55:14,358 - INFO - Intermediate patch for scikit-learn__scikit-learn-13779 written to logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/scikit-learn__scikit-learn-13779/patch.diff, now applying to container...
+2026-11-23 19:55:14,527 - INFO - Failed to apply patch to container: git apply --verbose
+2026-11-23 19:55:15,115 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-11-23 19:55:15,447 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-11-23 19:55:15,641 - INFO - Failed to apply patch to container: patch --batch --forward --fuzz=5 -p1 -i
+2026-11-23 19:55:15,723 - INFO - >>>>> Patch Apply Failed:
+can't find file to patch at input line 5
+Perhaps you used the wrong -p or --strip option?
+The text leading up to this was:
+--------------------------
+|diff --git a/scikit_learn/ensemble/voting_classifier.py b/scikit_learn/ensemble/voting_classifier.py
+|index 1234567..89abcdef 100644
+|--- a/scikit_learn/ensemble/voting_classifier.py
+|+++ b/scikit_learn/ensemble/voting_classifier.py
+--------------------------
+No file to patch.  Skipping patch.
+1 out of 1 hunk ignored
+
+2026-11-23 19:55:15,726 - INFO - Traceback (most recent call last):
+  File "/mnt/c/Users/allen/Documents/Kimi/Workspaces/agentRSI/FIDES/.venv-linux/lib/python3.14/site-packages/swebench/harness/run_evaluation.py", line 333, in run_instance
+    raise EvaluationError(
+    ...<3 lines>...
+    )
+swebench.harness.utils.EvaluationError: Error in evaluation for scikit-learn__scikit-learn-13779: >>>>> Patch Apply Failed:
+can't find file to patch at input line 5
+Perhaps you used the wrong -p or --strip option?
+The text leading up to this was:
+--------------------------
+|diff --git a/scikit_learn/ensemble/voting_classifier.py b/scikit_learn/ensemble/voting_classifier.py
+|index 1234567..89abcdef 100644
+|--- a/scikit_learn/ensemble/voting_classifier.py
+|+++ b/scikit_learn/ensemble/voting_classifier.py
+--------------------------
+No file to patch.  Skipping patch.
+1 out of 1 hunk ignored
+
+Check (logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/scikit-learn__scikit-learn-13779/run_instance.log) for more information.
+
+2026-11-23 19:55:15,726 - INFO - Attempting to stop container sweb.eval.scikit-learn__scikit-learn-13779.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:55:31,097 - INFO - Container sweb.eval.scikit-learn__scikit-learn-13779.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d stopped successfully.
+2026-11-23 19:55:31,098 - INFO - Attempting to remove container sweb.eval.scikit-learn__scikit-learn-13779.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:55:31,201 - INFO - Container sweb.eval.scikit-learn__scikit-learn-13779.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d removed successfully.

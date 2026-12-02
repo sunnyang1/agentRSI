@@ -1,0 +1,43 @@
+2026-11-23 19:42:31,744 - INFO - Creating container for astropy__astropy-8707...
+2026-11-23 19:42:31,843 - INFO - Container for astropy__astropy-8707 created: 4c58b8374d3f08f31caf0beb94b2bcc7f28d1e1b6a78fc93d27108ccb7f88cf7
+2026-11-23 19:42:32,049 - INFO - Container for astropy__astropy-8707 started: 4c58b8374d3f08f31caf0beb94b2bcc7f28d1e1b6a78fc93d27108ccb7f88cf7
+2026-11-23 19:42:32,054 - INFO - Intermediate patch for astropy__astropy-8707 written to logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/astropy__astropy-8707/patch.diff, now applying to container...
+2026-11-23 19:42:32,234 - INFO - Failed to apply patch to container: git apply --verbose
+2026-11-23 19:42:32,914 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-11-23 19:42:33,331 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-11-23 19:42:33,528 - INFO - >>>>> Applied Patch:
+patching file astropy/io/fits/header.py
+Hunk #1 succeeded at 1 with fuzz 5.
+
+2026-11-23 19:42:33,661 - INFO - Git diff before:
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+index ad07e6d52..00517187f 100644
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -1,4 +1,5 @@
+ # Licensed under a 3-clause BSD style license - see PYFITS.rst
++from typing import Union
+ 
+ import collections
+ import copy
+2026-11-23 19:42:33,665 - INFO - Eval script for astropy__astropy-8707 written to logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/astropy__astropy-8707/eval.sh; copying to container...
+2026-11-23 19:44:33,854 - INFO - Test runtime: 120.08 seconds
+2026-11-23 19:44:33,862 - INFO - Test output for astropy__astropy-8707 written to logs/evaluation/realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d/qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c/astropy__astropy-8707/test_output.txt
+2026-11-23 19:44:33,957 - INFO - Git diff after:
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+index ad07e6d52..00517187f 100644
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -1,4 +1,5 @@
+ # Licensed under a 3-clause BSD style license - see PYFITS.rst
++from typing import Union
+ 
+ import collections
+ import copy
+2026-11-23 19:44:33,958 - INFO - Grading answer for astropy__astropy-8707...
+2026-11-23 19:44:33,971 - INFO - report: {'astropy__astropy-8707': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_card_from_bytes']}, 'PASS_TO_PASS': {'success': ['astropy/io/fits/tests/test_header.py::test_shallow_copy', 'astropy/io/fits/tests/test_header.py::test_init_with_header', 'astropy/io/fits/tests/test_header.py::test_init_with_dict', 'astropy/io/fits/tests/test_header.py::test_init_with_ordereddict', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_rename_keyword', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_card_constructor_default_args', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_string_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_boolean_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_long_integer_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_floating_point_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_complex_value_card'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for astropy__astropy-8707: resolved: False
+2026-11-23 19:44:33,975 - INFO - Attempting to stop container sweb.eval.astropy__astropy-8707.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:44:49,506 - INFO - Container sweb.eval.astropy__astropy-8707.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d stopped successfully.
+2026-11-23 19:44:49,510 - INFO - Attempting to remove container sweb.eval.astropy__astropy-8707.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d...
+2026-11-23 19:44:50,342 - INFO - Container sweb.eval.astropy__astropy-8707.realfix30-3e4ce9d7da4c-base-seed1-ae7fa53a329d removed successfully.

@@ -1,0 +1,38 @@
+{
+  "model": {
+    "hf_repo": "Qwen/Qwen2.5-Coder-3B-Instruct-GGUF",
+    "hf_revision": "f74adce6aa16316c625447af059dbebe4983757c",
+    "experiment_name": "qwen2.5-coder-3b-instruct-q4_k_m@f74adce6aa16316c625447af059dbebe4983757c",
+    "gguf_file": "qwen2.5-coder-3b-instruct-q4_k_m.gguf",
+    "gguf_size_bytes": 2104932800,
+    "gguf_sha256": "724fb256bec1ff062b2f65e4569e871ad2e95ab2a3989723d1769c54294730b7",
+    "quantization": "Q4_K_M",
+    "context_size": 32768
+  },
+  "inference": {
+    "engine": "llama.cpp",
+    "release": "b12633",
+    "build_commit": "9c10c94e1",
+    "binary_archive": "llama-b12633-bin-win-cpu-x64.zip",
+    "binary_archive_sha256": "bad9fe0c1b554bcb1ce5630d66ad34a2285a8b390400513cc02f56feafd62c8e",
+    "execution": "Windows x86_64 CPU",
+    "threads": 8,
+    "base_url": "http://127.0.0.1:8000/v1",
+    "decoding": {
+      "temperature": 0.0,
+      "top_p": 1.0,
+      "max_output_tokens_per_call": 4096,
+      "seed": 1
+    }
+  },
+  "official_harness": {
+    "package_version": "5.0.2",
+    "source_commit": "02e7a74ffd0b707aab73d203fe87bdc7c76afc8e",
+    "dataset": "SWE-bench/SWE-bench_Verified test split",
+    "dataset_jsonl_sha256": "2d336d3f60d2a6496b21cf04ab73ed6cdd016eb52f19e1e4bb0328a278145d52",
+    "pilot_instance_id": "sympy__sympy-13798",
+    "pilot_image": "swebench/sweb.eval.x86_64.sympy_1776_sympy-13798:latest",
+    "pilot_image_digest": "sha256:c4a643ffd7be41525c113d0fb9a1c1e8d655e4cca30def373fbac04188cc91f1"
+  },
+  "boundary": "Docker Model Runner packaging and backend installation failed on this Windows CPU-only host; the identical verified GGUF is served by the official llama.cpp CPU binary. Official SWE-bench execution remains Docker-based."
+}
