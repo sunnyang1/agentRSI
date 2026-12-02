@@ -14,6 +14,7 @@ from experiments.realfix_runner import (
     SandboxInfraError,
 )
 from experiments.realfix_search import Evaluation
+from tests.realfix_support import MISSING_PATH_PATCH, VALID_PATCH, make_repository
 
 
 def _task(split: str = "dev") -> dict[str, str]:
@@ -29,7 +30,7 @@ def _task(split: str = "dev") -> dict[str, str]:
 def _common(calls: int = 3, tokens: int = 1000) -> dict:
     return {
         "model_name_or_path": "model-x",
-        "scaffold": "realfix-scaffold-v1",
+        "scaffold": "realfix-scaffold-v2",
         "seed": 7,
         "budget_per_task": {"token_budget": tokens, "model_call_budget": calls},
     }
@@ -186,3 +187,61 @@ def test_held_out_uses_only_manifest_task_fields_in_prompt(tmp_path):
     assert task["problem_statement"] in prompt
     assert "gold patch" not in prompt.lower()
     assert "test patch content" not in prompt.lower()
+
+
+def test_gate_rejects_bad_patch_and_retries_with_feedback(tmp_path):
+    repository, commit = make_repository(tmp_path)
+    model = _FakeModel([MISSING_PATH_PATCH, VALID_PATCH])
+    runner = RealFixTaskRunner(model, _common(calls=2), tmp_path / "work")
+    task = {**_task(), "base_commit": commit}
+    evaluated: list[str] = []
+
+    def sandbox(patch: str) -> Evaluation:
+        evaluated.append(patch)
+        return Evaluation(admissible=True, failed_tests=0, error_tests=0)
+
+    result = runner.run(
+        task,
+        arm="iterative",
+        repository_context="SOURCE CONTEXT",
+        evaluator=sandbox,
+        repository=repository,
+    )
+
+    assert len(model.calls) == 2
+    assert "REJECTED BEFORE SANDBOX" in json.dumps(model.calls[1]["messages"])
+    assert evaluated == [VALID_PATCH]
+    assert result.prediction["model_patch"] == VALID_PATCH
+    trace = json.loads(result.trace_path.read_text(encoding="utf-8"))
+    assert trace["patch_pipeline"]["gate_stats"] == {
+        "checked": 2,
+        "invalid_diff": 0,
+        "protected": 0,
+        "path_missing": 1,
+        "strict_mismatch": 0,
+        "passed": 1,
+    }
+
+
+def test_gate_repairs_miscounted_hunk_before_sandbox(tmp_path):
+    repository, commit = make_repository(tmp_path)
+    miscounted = VALID_PATCH.replace("@@ -1,4 +1,4 @@", "@@ -1 +1 @@")
+    model = _FakeModel([miscounted])
+    runner = RealFixTaskRunner(model, _common(calls=1), tmp_path / "work")
+    task = {**_task(), "base_commit": commit}
+    evaluated: list[str] = []
+
+    def sandbox(patch: str) -> Evaluation:
+        evaluated.append(patch)
+        return Evaluation(admissible=True, failed_tests=0, error_tests=0)
+
+    result = runner.run(
+        task,
+        arm="base",
+        repository_context="SOURCE CONTEXT",
+        evaluator=sandbox,
+        repository=repository,
+    )
+
+    assert evaluated == [VALID_PATCH]
+    assert result.prediction["model_patch"] == VALID_PATCH

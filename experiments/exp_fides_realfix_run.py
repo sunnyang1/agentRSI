@@ -197,6 +197,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 arm=args.arm,
                 repository_context=context,
                 evaluator=evaluator,
+                repository=repository,
             )
             predictions.write(json.dumps(result.prediction, ensure_ascii=False) + "\n")
             predictions.flush()

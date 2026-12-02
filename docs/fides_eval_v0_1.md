@@ -156,7 +156,7 @@ tokens, calls, wall time, and cost must still be recorded.
 ```bash
 python3 experiments/exp_fides_realfix_compare.py plan \
   --manifest experiments/realfix_30_manifest.json \
-  --model <model> --scaffold realfix-scaffold-v1 --seed 1 \
+  --model <model> --scaffold realfix-scaffold-v2 --seed 1 \
   --token-budget 50000 --model-call-budget 12 \
   --output experiments/realfix_30_plan.json
 
@@ -174,7 +174,7 @@ than letting pre-validation hide them.
 
 `exp_fides_realfix_run.py` generates real predictions from the manifest and plan;
 it does not invoke SWE-bench or assign a score. The pinned
-`realfix-scaffold-v1` uses an OpenAI-compatible chat endpoint, temperature 0,
+`realfix-scaffold-v2` uses an OpenAI-compatible chat endpoint, temperature 0,
 top-p 1, at most 4096 output tokens per call, and per-generation seeds derived
 from the planned seed. Start with one development task:
 
@@ -208,6 +208,33 @@ process errors, timeouts, and malformed responses are infrastructure errors,
 not model failures. A selected candidate with protected paths remains in the
 audit history but is never emitted to the official harness; its final
 prediction is an empty failed patch.
+
+### Patch normalization and the applicability gate (v2)
+
+`realfix-scaffold-v2` adds two deterministic steps before any sandbox call, in
+`experiments/realfix_patch.py` and `experiments/realfix_gate.py`:
+
+1. **Tolerant extraction and hunk recount.** The v1 extractor trusted each `@@`
+   header's declared counts, so a single miscount truncated the patch and
+   surfaced as `Hunk is shorter than expected`. v2 follows the diff grammar,
+   keeps the full body, and recomputes every header from the body lines.
+2. **Applicability gate.** Malformed diffs, protected edits, and patches whose
+   target paths are absent from the base tree are rejected locally with
+   actionable feedback, which the model receives on its next attempt. A context
+   mismatch on an existing path is passed through by default because the
+   official harness retries with `--3way`, `--reject`, and `patch --fuzz=5`;
+   rejecting it locally would silently change the score set. Held-out generation
+   uses the project's strict `git apply` adapter, so it passes `strict=True` and
+   rejects mismatches locally as well.
+
+Of the 253 stored candidates, 98 parsed as diffs before normalization and 253
+after it. The strict gate classified 103 as fabricated paths, 126 as context
+mismatches, 5 as protected edits, and only 19 as applicable. Those are
+properties of the 3B proposer, not of the gate: a stronger model must raise the
+applicable rate before the five-arm comparison can be informative.
+
+`SCAFFOLD_VERSION` is now `realfix-scaffold-v2`. Plans pinned to v1 are not
+comparable with v2 runs and must not be mixed in one comparison.
 
 `experiments/realfix_swebench_sandbox.py` implements this protocol for one dev
 instance with the unmodified official harness and its published instance image.

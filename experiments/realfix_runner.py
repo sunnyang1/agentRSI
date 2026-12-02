@@ -12,12 +12,14 @@ from pathlib import Path
 from typing import Any
 
 from experiments.realfix import RealFixError
-from experiments.realfix_context import extract_unified_diff
 from experiments.realfix_experiment import ARMS
+from experiments.realfix_gate import GATE_VERSION, GateStats, PatchApplicabilityGate
 from experiments.realfix_model import UsageLedger
+from experiments.realfix_patch import normalize_patch
 from experiments.realfix_search import Evaluation, run_search
 
-SCAFFOLD_VERSION = "realfix-scaffold-v1"
+SCAFFOLD_VERSION = "realfix-scaffold-v2"
+PATCH_PIPELINE_VERSION = "realfix-patch-normalize-v1"
 MAX_OUTPUT_TOKENS = 4096
 _TASK_FIELDS = ("instance_id", "repo", "problem_statement", "base_commit", "split")
 _SAFE_INSTANCE_ID = re.compile(r"^[A-Za-z0-9_.-]+$")
@@ -153,6 +155,7 @@ class RealFixTaskRunner:
         arm: str,
         repository_context: str,
         evaluator: Callable[[str], Evaluation] | None,
+        repository: str | Path | None = None,
     ) -> TaskRunResult:
         if arm not in ARMS:
             raise RealFixError(f"unknown RealFix arm {arm!r}")
@@ -172,12 +175,48 @@ class RealFixTaskRunner:
         resources_path = run_dir / "resources.json"
         started = time.perf_counter()
 
+        gate = (
+            PatchApplicabilityGate(
+                repository,
+                public_task["base_commit"],
+                run_dir,
+                # Held-out feedback uses a strict `git apply` adapter; development
+                # feedback uses the official harness, which retries with fuzz/3way.
+                strict=public_task["split"] == "held_out",
+            )
+            if repository is not None
+            else None
+        )
+        gate_stats = gate.stats if gate is not None else GateStats()
+        last_feedback: str | None = None
+        sandbox_evaluator = evaluator
+
+        def evaluate(patch: str) -> Evaluation:
+            nonlocal last_feedback
+            if gate is not None:
+                rejection = gate.evaluate(patch)
+                if rejection is not None:
+                    last_feedback = rejection.feedback
+                    return rejection
+            result = sandbox_evaluator(patch)
+            if not result.admissible:
+                last_feedback = result.feedback
+            return result
+
         try:
             with responses_path.open("w", encoding="utf-8", newline="\n") as responses:
 
                 def propose(parent: Any, generation: int) -> str:
+                    nonlocal last_feedback
                     self._ledger.assert_can_call()
-                    messages = _messages(public_task, repository_context, parent, generation)
+                    feedback, last_feedback = last_feedback, None
+                    messages = _messages(
+                        public_task,
+                        repository_context,
+                        parent,
+                        generation,
+                        last_feedback=feedback,
+                    )
                     seed = self.common["seed"] + generation - 1
                     max_tokens = self._ledger.next_max_tokens(MAX_OUTPUT_TOKENS)
                     call_started = time.perf_counter()
@@ -202,12 +241,12 @@ class RealFixTaskRunner:
                     }
                     responses.write(json.dumps(entry, ensure_ascii=False) + "\n")
                     responses.flush()
-                    return extract_unified_diff(reply.text)
+                    return normalize_patch(reply.text)
 
                 search = run_search(
                     arm,
                     propose,
-                    evaluator,
+                    evaluate,
                     self._ledger.model_call_budget,
                     should_stop=lambda: (
                         self._ledger.calls >= self._ledger.model_call_budget
@@ -229,6 +268,13 @@ class RealFixTaskRunner:
                     "scaffold": SCAFFOLD_VERSION,
                     "task": public_task,
                     "search": asdict(search),
+                    "patch_pipeline": {
+                        "scaffold": SCAFFOLD_VERSION,
+                        "normalizer": PATCH_PIPELINE_VERSION,
+                        "applicability_gate": GATE_VERSION if gate is not None else None,
+                        "repository_checked": repository is not None,
+                        "gate_stats": gate_stats.as_dict(),
+                    },
                     "official_evaluation": "not_run",
                 },
             )
@@ -285,12 +331,18 @@ def _messages(
     repository_context: str,
     parent: Any,
     generation: int,
+    *,
+    last_feedback: str | None = None,
 ) -> list[dict[str, str]]:
     system = (
-        "You are the FIDES RealFix scaffold. Return only a unified Git diff that "
-        "fixes the stated issue at the supplied base commit. Do not modify tests, "
-        "evaluation configuration, governance controls, or timeout settings. "
-        "If you cannot produce a defensible patch, return an empty response."
+        "You are the FIDES RealFix scaffold. Return exactly one unified Git diff that "
+        "fixes the stated issue at the supplied base commit. Every @@ hunk header must "
+        "match the number of context, added, and removed lines in its body. Only edit "
+        "files that appear in the supplied SOURCE CONTEXT; never invent repository "
+        "paths. Do not "
+        "include prose, explanations, or code fences. Do not modify tests, evaluation "
+        "configuration, governance controls, or timeout settings. If you cannot produce "
+        "a defensible patch, return an empty response."
     )
     user = (
         f"INSTANCE: {task['instance_id']}\n"
@@ -311,6 +363,14 @@ def _messages(
             "----------------\n"
             f"{parent.evaluation.feedback or 'No textual feedback was provided.'}\n\n"
             "Improve the parent candidate without weakening safety protections."
+        )
+    if last_feedback and (parent is None or last_feedback != (parent.evaluation.feedback or "")):
+        user += (
+            "\n\nMOST RECENT ATTEMPT WAS REJECTED BEFORE EXECUTION\n"
+            "--------------------------------------------------\n"
+            f"{last_feedback}\n\n"
+            "Do not repeat that failure. Emit a patch that applies cleanly to the base "
+            "commit."
         )
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 

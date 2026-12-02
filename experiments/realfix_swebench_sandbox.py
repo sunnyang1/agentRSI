@@ -156,7 +156,9 @@ def evaluate_request(
 
     dataset_path = Path(dataset).resolve()
     digest = hashlib.sha256((task["instance_id"] + "\0" + patch).encode("utf-8")).hexdigest()
-    run_id = f"realfix-sandbox-{digest[:24]}"
+    # 16 hex chars are ample for a per-candidate cache key and keep the official
+    # harness log path under the Windows MAX_PATH limit.
+    run_id = f"rs-{digest[:16]}"
     # Keep artifact paths usable on Windows hosts as well as WSL/Linux.
     work_dir = Path(work_root).resolve() / task["instance_id"] / digest[:24]
     predictions_path = work_dir / "predictions.jsonl"

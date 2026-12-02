@@ -18,7 +18,7 @@ def _plan(manifest):
     return build_experiment_plan(
         manifest,
         model_name_or_path="model-x",
-        scaffold="realfix-scaffold-v1",
+        scaffold="realfix-scaffold-v2",
         seed=7,
         token_budget=1000,
         model_call_budget=3,
@@ -100,6 +100,21 @@ def test_offline_single_dev_cli_generation_is_not_an_official_eval(tmp_path, mon
         lambda repo, base_commit, cache_dir: tmp_path,
     )
     monkeypatch.setattr("experiments.exp_fides_realfix_run.GitRepositoryReader", FakeReader)
+
+    class PassThroughGate:
+        """The fake manifest has no real base commit; gate tests cover the gate."""
+
+        def __init__(self, *args, **kwargs):
+            from experiments.realfix_gate import GateStats
+
+            self.stats = GateStats()
+
+        def evaluate(self, patch):
+            self.stats.checked += 1
+            self.stats.passed += 1
+            return None
+
+    monkeypatch.setattr("experiments.realfix_runner.PatchApplicabilityGate", PassThroughGate)
     monkeypatch.delenv(args.api_key_env, raising=False)
 
     result = run(args)
