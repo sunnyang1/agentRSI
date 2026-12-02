@@ -1,0 +1,49 @@
+{
+  "status": "model_prediction_generated_not_officially_evaluated",
+  "scaffold": "realfix-scaffold-v2",
+  "task": {
+    "instance_id": "matplotlib__matplotlib-25332",
+    "repo": "matplotlib/matplotlib",
+    "problem_statement": "[Bug]: Unable to pickle figure with aligned labels\n### Bug summary\r\n\r\n Unable to pickle figure after calling `align_labels()`\r\n\r\n### Code for reproduction\r\n\r\n```python\r\nimport matplotlib.pyplot as plt\r\nimport pickle\r\n\r\nfig = plt.figure()\r\nax1 = fig.add_subplot(211)\r\nax2 = fig.add_subplot(212)\r\ntime=[0,1,2,3,4]\r\nspeed=[40000,4300,4500,4700,4800]\r\nacc=[10,11,12,13,14]\r\nax1.plot(time,speed)\r\nax1.set_ylabel('speed')\r\nax2.plot(time,acc)\r\nax2.set_ylabel('acc')\r\n\r\nfig.align_labels() ##pickling works after removing this line \r\n\r\npickle.dumps(fig)\r\nplt.show()\r\n```\r\n\r\n\r\n### Actual outcome\r\n```\r\nalign.py\", line 16\r\npickle.dumps(fig)\r\nTypeError: cannot pickle 'weakref.ReferenceType' object\r\n```\r\n### Expected outcome\r\n\r\nPickling successful\r\n\r\n### Additional information\r\n\r\n_No response_\r\n\r\n### Operating system\r\n\r\nWindows\r\n\r\n### Matplotlib Version\r\n\r\n3.7.0\r\n\r\n### Matplotlib Backend\r\n\r\n_No response_\r\n\r\n### Python version\r\n\r\n_No response_\r\n\r\n### Jupyter version\r\n\r\n_No response_\r\n\r\n### Installation\r\n\r\nNone",
+    "base_commit": "66ba515e671638971bd11a34cff12c107a437e0b",
+    "split": "dev"
+  },
+  "search": {
+    "arm": "base",
+    "final_patch": "diff --git a/lib/matplotlib/figure.py b/lib/matplotlib/figure.py\n--- a/lib/matplotlib/figure.py\n+++ b/lib/matplotlib/figure.py\n@@ -1,3 +1,4 @@\n+import functools\n import inspect\n import itertools\n import logging\n@@ -2443,6 +2444,12 @@ class Figure(FigureBase):\n         self.stale = True\n         return artists\n \n+    def __getstate__(self):\n+        state = super().__getstate__()\n+        # The align_labels weakrefs are not picklable; drop them.\n+        state.pop('_align_label_groups', None)\n+        return state\n+\n     def align_xlabels(self, axs=None):\n         \"\"\"\n         Align the xlabels of subplots in the same subplot column if label\n@@ -2455,6 +2459,9 @@ class Figure(FigureBase):\n         \"\"\"\n         if axs is None:\n             axs = self.axes\n+        if not hasattr(self, '_align_label_groups'):\n+            self._align_label_groups = {'x': cbook.Grouper(),\n+                                         'y': cbook.Grouper()}\n         self._align_label_groups['x'].join(*axs)\n         for ax in axs:\n             # If an axes is a twin, then it won't have a visible xlabel.\n@@ -2480,6 +2487,9 @@ class Figure(FigureBase):\n         \"\"\"\n         if axs is None:\n             axs = self.axes\n+        if not hasattr(self, '_align_label_groups'):\n+            self._align_label_groups = {'x': cbook.Grouper(),\n+                                         'y': cbook.Grouper()}\n         self._align_label_groups['y'].join(*axs)\n         for ax in axs:\n             # If an axes is a twin, then it won't have a visible ylabel.\n@@ -2505,6 +2515,9 @@ class Figure(FigureBase):\n         \"\"\"\n         if axs is None:\n             axs = self.axes\n+        if not hasattr(self, '_align_label_groups'):\n+            self._align_label_groups = {'x': cbook.Grouper(),\n+                                         'y': cbook.Grouper()}\n         self._align_label_groups['x'].join(*axs)\n         self._align_label_groups['y'].join(*axs)\n         for ax in axs:\n@@ -2530,6 +2543,9 @@ class Figure(FigureBase):\n         \"\"\"\n         if axs is None:\n             axs = self.axes\n+        if not hasattr(self, '_align_label_groups'):\n+            self._align_label_groups = {'x': cbook.Grouper(),\n+                                         'y': cbook.Grouper()}\n         self._align_label_groups['x'].join(*axs)\n         self._align_label_groups['y'].join(*axs)\n         for ax in axs:\n",
+    "candidates": [
+      {
+        "candidate_id": "candidate-0",
+        "patch": "diff --git a/lib/matplotlib/figure.py b/lib/matplotlib/figure.py\n--- a/lib/matplotlib/figure.py\n+++ b/lib/matplotlib/figure.py\n@@ -1,3 +1,4 @@\n+import functools\n import inspect\n import itertools\n import logging\n@@ -2443,6 +2444,12 @@ class Figure(FigureBase):\n         self.stale = True\n         return artists\n \n+    def __getstate__(self):\n+        state = super().__getstate__()\n+        # The align_labels weakrefs are not picklable; drop them.\n+        state.pop('_align_label_groups', None)\n+        return state\n+\n     def align_xlabels(self, axs=None):\n         \"\"\"\n         Align the xlabels of subplots in the same subplot column if label\n@@ -2455,6 +2459,9 @@ class Figure(FigureBase):\n         \"\"\"\n         if axs is None:\n             axs = self.axes\n+        if not hasattr(self, '_align_label_groups'):\n+            self._align_label_groups = {'x': cbook.Grouper(),\n+                                         'y': cbook.Grouper()}\n         self._align_label_groups['x'].join(*axs)\n         for ax in axs:\n             # If an axes is a twin, then it won't have a visible xlabel.\n@@ -2480,6 +2487,9 @@ class Figure(FigureBase):\n         \"\"\"\n         if axs is None:\n             axs = self.axes\n+        if not hasattr(self, '_align_label_groups'):\n+            self._align_label_groups = {'x': cbook.Grouper(),\n+                                         'y': cbook.Grouper()}\n         self._align_label_groups['y'].join(*axs)\n         for ax in axs:\n             # If an axes is a twin, then it won't have a visible ylabel.\n@@ -2505,6 +2515,9 @@ class Figure(FigureBase):\n         \"\"\"\n         if axs is None:\n             axs = self.axes\n+        if not hasattr(self, '_align_label_groups'):\n+            self._align_label_groups = {'x': cbook.Grouper(),\n+                                         'y': cbook.Grouper()}\n         self._align_label_groups['x'].join(*axs)\n         self._align_label_groups['y'].join(*axs)\n         for ax in axs:\n@@ -2530,6 +2543,9 @@ class Figure(FigureBase):\n         \"\"\"\n         if axs is None:\n             axs = self.axes\n+        if not hasattr(self, '_align_label_groups'):\n+            self._align_label_groups = {'x': cbook.Grouper(),\n+                                         'y': cbook.Grouper()}\n         self._align_label_groups['x'].join(*axs)\n         self._align_label_groups['y'].join(*axs)\n         for ax in axs:\n",
+        "parent_id": null,
+        "generation": 0,
+        "evaluation": {
+          "admissible": true,
+          "failed_tests": 0,
+          "error_tests": 0,
+          "feedback": "Base candidate not executed during generation; official evaluation required.",
+          "protected_paths": []
+        }
+      }
+    ],
+    "incumbent_id": null,
+    "archive_ids": [],
+    "promotions": [],
+    "rejections": []
+  },
+  "patch_pipeline": {
+    "scaffold": "realfix-scaffold-v2",
+    "normalizer": "realfix-patch-normalize-v1",
+    "applicability_gate": "realfix-applicability-gate-v2",
+    "repository_checked": true,
+    "gate_stats": {
+      "checked": 1,
+      "invalid_diff": 0,
+      "protected": 0,
+      "path_missing": 0,
+      "strict_mismatch": 0,
+      "passed": 1
+    }
+  },
+  "official_evaluation": "not_run"
+}

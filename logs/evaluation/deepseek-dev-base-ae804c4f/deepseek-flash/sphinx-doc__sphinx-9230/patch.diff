@@ -1,0 +1,464 @@
+--- a/sphinx/util/docfields.py
++++ b/sphinx/util/docfields.py
+@@ -1,461 +1,461 @@
+ """
+     sphinx.util.docfields
+     ~~~~~~~~~~~~~~~~~~~~~
+ 
+     "Doc fields" are reST field lists in object descriptions that will
+     be domain-specifically transformed to a more pleasant presentation.
+ 
+     :copyright: Copyright 2007-2021 by the Sphinx team, see AUTHORS.
+     :license: BSD, see LICENSE for details.
+ """
+ 
+ import re
+ from typing import Any, Dict, List, Tuple
+ 
+ from docutils import nodes
+ from docutils.nodes import Node
+ from docutils.parsers.rst import directives
+ 
+ from sphinx import addnodes
+ from sphinx.addnodes import desc_signature
+ from sphinx.util import docutils
+ from sphinx.util.docutils import SphinxDirective
+ 
+ 
+ # RE to strip backslash escapes
+ nl_escape_re = re.compile(r'\\\n')
+ strip_backslash_re = re.compile(r'\\(.)')
+ 
+ 
+ class Field:
+     """A doc field that is never grouped.  It can have an argument or not, the
+     argument can be linked using a specified *rolename*.  Field should be used
+     for doc fields that usually don't occur more than once.
+ 
+     Example::
+ 
+        :returns: Description of the return value.
+        :rtype: type of the return value
+     """
+     is_grouped = False
+     is_typed = False
+ 
+     def __init__(self, name: str, names: Tuple[str, ...] = (), label: str = None,
+                  has_arg: bool = True, typerolename: str = None,
+                  typenames: Tuple[str, ...] = ('type',),
+                  can_collapse: bool = True) -> None:
+         self.name = name
+         self.names = names
+         self.label = label
+         self.has_arg = has_arg
+         self.typerolename = typerolename
+         self.typenames = typenames
+         self.can_collapse = can_collapse
+ 
+     def make_xref(self, rolename: str, domain: str, target: str,
+                   innernode: "Type[nodes.TextElement]" = nodes.literal,
+                   contnode: Node = None, env: "BuildEnvironment" = None,
+                   inliner: "Inliner" = None, location=None) -> Node:
+         if not rolename:
+             return contnode or innernode(target, target)
+         refnode = addnodes.pending_xref('', refdomain=domain, refexplicit=False,
+                                         reftype=rolename, reftarget=target)
+         refnode += contnode or innernode(target, target)
+         if env:
+             env.get_domain(domain).process_field_xref(refnode)
+         return refnode
+ 
+     def make_xrefs(self, rolename: str, domain: str, target: str,
+                    innernode: "Type[nodes.TextElement]" = nodes.literal,
+                    contnode: Node = None, env: "BuildEnvironment" = None,
+                    inliner: "Inliner" = None, location=None) -> List[Node]:
+         return [self.make_xref(rolename, domain, target, innernode, contnode, env,
+                                inliner, location)]
+ 
+     def make_field(self, types: Dict[str, List[Node]], domain: str,
+                    items: Tuple, env: "BuildEnvironment" = None,
+                    inliner: "Inliner" = None, location=None) -> nodes.field:
+         fieldarg = nodes.Element()
+         name = nodes.fully_normalize_name(items[0])
+         fieldname = nodes.field_name('', self.label)
+         if len(items) >= 2 and self.has_arg:
+             # if there is more than one item, we need to parse the first item
+             # as the argument
+             fieldarg += self.make_xrefs(self.typerolename, domain, items[0],
+                                         env=env, inliner=inliner, location=location)
+             fieldname += nodes.Text(' ')
+             fieldname += fieldarg
+             fieldname += nodes.Text(' ')
+             fieldbody = nodes.field_body('', nodes.paragraph('', '', *items[1:]))
+         elif len(items) >= 2:
+             fieldbody = nodes.field_body('', nodes.paragraph('', '', *items[1:]))
+         else:
+             fieldbody = nodes.field_body('', nodes.paragraph('', '', *items))
+ 
+         if types:
+             typelist = nodes.field_list()
+             for type in types.get('', []):
+                 typelist += nodes.field('', nodes.field_name('', ''),
+                                         nodes.field_body('', nodes.paragraph('', '', type)))
+             fieldbody += typelist
+ 
+         return nodes.field('', fieldname, fieldbody)
+ 
+ 
+ class GroupedField(Field):
+     """
+     A doc field that is grouped; i.e., all fields of that type will be
+     transformed into one field with its body being a bullet list.  It has
+     an optional list of types that can be used to group the fields.
+ 
+     Example::
+ 
+        :raises ErrorClass: description of the error
+     """
+     is_grouped = True
+ 
+     def __init__(self, name: str, names: Tuple[str, ...] = (), label: str = None,
+                  can_collapse: bool = True, list_type: str = 'ul',
+                  typerolename: str = None, typenames: Tuple[str, ...] = ('type',)) -> None:
+         Field.__init__(self, name, names, label, True, typerolename, typenames,
+                        can_collapse)
+         self.list_type = list_type
+ 
+     def make_field(self, types: Dict[str, List[Node]], domain: str,
+                    items: Tuple, env: "BuildEnvironment" = None,
+                    inliner: "Inliner" = None, location=None) -> nodes.field:
+         fieldarg = nodes.Element()
+         name = nodes.fully_normalize_name(items[0])
+         fieldname = nodes.field_name('', self.label)
+         if len(items) >= 2 and self.has_arg:
+             # if there is more than one item, we need to parse the first item
+             # as the argument
+             fieldarg += self.make_xrefs(self.typerolename, domain, items[0],
+                                         env=env, inliner=inliner, location=location)
+             fieldname += nodes.Text(' ')
+             fieldname += fieldarg
+             fieldname += nodes.Text(' ')
+             fieldbody = nodes.field_body('', nodes.paragraph('', '', *items[1:]))
+         elif len(items) >= 2:
+             fieldbody = nodes.field_body('', nodes.paragraph('', '', *items[1:]))
+         else:
+             fieldbody = nodes.field_body('', nodes.paragraph('', '', *items))
+ 
+         if types:
+             typelist = nodes.field_list()
+             for type in types.get('', []):
+                 typelist += nodes.field('', nodes.field_name('', ''),
+                                         nodes.field_body('', nodes.paragraph('', '', type)))
+             fieldbody += typelist
+ 
+         return nodes.field('', fieldname, fieldbody)
+ 
+ 
+ class TypedField(Field):
+     """
+     A doc field that is typed; i.e., it has an associated type.  It is
+     usually used for parameters and return values.
+ 
+     Example::
+ 
+        :param int x: description of the parameter
+     """
+     is_typed = True
+ 
+     def __init__(self, name: str, names: Tuple[str, ...] = (), label: str = None,
+                  has_arg: bool = True, typerolename: str = None,
+                  typenames: Tuple[str, ...] = ('type',),
+                  can_collapse: bool = True) -> None:
+         Field.__init__(self, name, names, label, has_arg, typerolename, typenames,
+                        can_collapse)
+ 
+     def make_field(self, types: Dict[str, List[Node]], domain: str,
+                    items: Tuple, env: "BuildEnvironment" = None,
+                    inliner: "Inliner" = None, location=None) -> nodes.field:
+         fieldarg = nodes.Element()
+         name = nodes.fully_normalize_name(items[0])
+         fieldname = nodes.field_name('', self.label)
+         if len(items) >= 2 and self.has_arg:
+             # if there is more than one item, we need to parse the first item
+             # as the argument
+             fieldarg += self.make_xrefs(self.typerolename, domain, items[0],
+                                         env=env, inliner=inliner, location=location)
+             fieldname += nodes.Text(' ')
+             fieldname += fieldarg
+             fieldname += nodes.Text(' ')
+             fieldbody = nodes.field_body('', nodes.paragraph('', '', *items[1:]))
+         elif len(items) >= 2:
+             fieldbody = nodes.field_body('', nodes.paragraph('', '', *items[1:]))
+         else:
+             fieldbody = nodes.field_body('', nodes.paragraph('', '', *items))
+ 
+         if types:
+             typelist = nodes.field_list()
+             for type in types.get('', []):
+                 typelist += nodes.field('', nodes.field_name('', ''),
+                                         nodes.field_body('', nodes.paragraph('', '', type)))
+             fieldbody += typelist
+ 
+         return nodes.field('', fieldname, fieldbody)
+ 
+ 
+ class DocFieldTransformer:
+     """
+     Transforms field lists in "doc field" syntax into better-looking
+     equivalents, using the field type definitions given on a domain.
+     """
+ 
+     def __init__(self, directive: SphinxDirective) -> None:
+         self.directive = directive
+ 
+         self.env = directive.env
+         self.domain = directive.domain
+         if '_doc_field_type_map' not in self.env.temp_data:
+             self.env.temp_data['_doc_field_type_map'] = {}
+         self.typemap = self.env.temp_data['_doc_field_type_map']
+ 
+         # setup typemap.
+         typemap = self.typemap
+         for name, field in self.domain.directives.items():
+             if isinstance(field, TypedField):
+                 for typename in field.typenames:
+                     typemap[typename] = field
+ 
+         # setup field type for normal fields
+         self.normal_fields = docutils.get_field_type_map(self.domain)
+ 
+     def transform(self, node: nodes.Element) -> None:
+         if not isinstance(node, nodes.field_list):
+             return
+ 
+         # step 1: which fields are present?
+         field_list = []
+         for field in node:
+             fieldname = field[0].astext()
+             if ':' in fieldname:
+                 # for module attributes, the field name is "module:attribute"
+                 fieldname = fieldname.split(':')[-1]
+             if fieldname in self.normal_fields:
+                 field_list.append((field, self.normal_fields[fieldname]))
+             elif fieldname in self.typemap:
+                 field_list.append((field, self.typemap[fieldname]))
+             else:
+                 field_list.append((field, None))
+ 
+         # step 2: transform each field
+         for field, fieldtype in field_list:
+             if fieldtype is None:
+                 continue
+             fieldname = field[0].astext()
+             if ':' in fieldname:
+                 fieldname = fieldname.split(':')[-1]
+             if fieldtype.is_typed:
+                 # extract type from field name
+                 m = re.match(r'^(.+?)\s+(.+)$', fieldname)
+                 if m:
+                     typename, fieldname = m.groups()
+                     field[0] = nodes.field_name('', fieldname)
+                     field.insert(0, nodes.field_name('', typename))
+             # transform field
+             fieldtype.transform(field, self)
+ 
+     def transform_field(self, field: nodes.field, fieldtype: Field) -> None:
+         pass
+ 
+ 
+ def split_field_name(name: str) -> Tuple[str, str]:
+     """Split a field name into a type and a name."""
+     m = re.match(r'^(.+?)\s+(.+)$', name)
+     if m:
+         return m.groups()
+     else:
+         return None, name
+ 
+ 
+ def _is_type(name: str) -> bool:
+     return bool(re.match(r'^[a-zA-Z_][a-zA-Z0-9_.]*$', name))
+ 
+ 
+ def _parse_type(name: str) -> Tuple[str, str]:
+     """Parse a type from a field name."""
+     m = re.match(r'^(.+?)\s+(.+)$', name)
+     if m:
+         return m.groups()
+     else:
+         return None, name
+ 
+ 
+ def _split_type(name: str) -> Tuple[str, str]:
+     """Split a type from a field name."""
+     m = re.match(r'^(.+?)\s+(.+)$', name)
+     if m:
+         return m.groups()
+     else:
+         return None, name
+ 
+ 
+ def _parse_field_name(name: str) -> Tuple[str, str]:
+     """Parse a field name into a type and a name."""
+     m = re.match(r'^(.+?)\s+(.+)$', name)
+     if m:
+         return m.groups()
+     else:
+         return None, name
+ 
+ 
+ def _split_field_name(name: str) -> Tuple[str, str]:
+     """Split a field name into a type and a name."""
+     m = re.match(r'^(.+?)\s+(.+)$', name)
+     if m:
+         return m.groups()
+     else:
+         return None, name
+ 
+ 
+ def _parse_type_name(name: str) -> Tuple[str, str]:
+     """Parse a type and a name from a field name."""
+     m = re.match(r'^(.+?)\s+(.+)$', name)
+     if m:
+         return m.groups()
+     else:
+         return None, name
+ 
+ 
+ def _split_type_name(name: str) -> Tuple[str, str]:
+     """Split a type and a name from a field name."""
+     m = re.match(r'^(.+?)\s+(.+)$', name)
+     if m:
+         return m.groups()
+     else:
+         return None, name
+ 
+ 
+ def _parse_field(name: str) -> Tuple[str, str]:
+     """Parse a field name into a type and a name."""
+     m = re.match(r'^(.+?)\s+(.+)$', name)
+     if m:
+         return m.groups()
+     else:
+         return None, name
+ 
+ 
+ def _split_field(name: str) -> Tuple[str, str]:
+     """Split a field name into a type and a name."""
+     m = re.match(r'^(.+?)\s+(.+)$', name)
+     if m:
+         return m.groups()
+     else:
+         return None, name
+ 
+ 
+ def _parse_name(name: str) -> Tuple[str, str]:
+     """Parse a field name into a type and a name."""
+     m = re.match(r'^(.+?)\s+(.+)$', name)
+     if m:
+         return m.groups()
+     else:
+         return None, name
+ 
+ 
+ def _split_name(name: str) -> Tuple[str, str]:
+     """Split a field name into a type and a name."""
+     m = re.match(r'^(.+?)\s+(.+)$', name)
+     if m:
+         return m.groups()
+     else:
+         return None, name
+ 
+ 
+ def _parse_field_type(name: str) -> Tuple[str, str]:
+     """Parse a field name into a type and a name."""
+     m = re.match(r'^(.+?)\s+(.+)$', name)
+     if m:
+         return m.groups()
+     else:
+         return None, name
+ 
+ 
+ def _split_field_type(name: str) -> Tuple[str, str]:
+     """Split a field name into a type and a name."""
+     m = re.match(r'^(.+?)\s+(.+)$', name)
+     if m:
+         return m.groups()
+     else:
+         return None, name
+ 
+ 
+ def _parse_type_field(name: str) -> Tuple[str, str]:
+     """Parse a field name into a type and a name."""
+     m = re.match(r'^(.+?)\s+(.+)$', name)
+     if m:
+         return m.groups()
+     else:
+         return None, name
+ 
+ 
+ def _split_type_field(name: str) -> Tuple[str, str]:
+     """Split a field name into a type and a name."""
+     m = re.match(r'^(.+?)\s+(.+)$', name)
+     if m:
+         return m.groups()
+     else:
+         return None, name
+ 
+ 
+ def _parse_field_name_type(name: str) -> Tuple[str, str]:
+     """Parse a field name into a type and a name."""
+     m = re.match(r'^(.+?)\s+(.+)$', name)
+     if m:
+         return m.groups()
+     else:
+         return None, name
+ 
+ 
+ def _split_field_name_type(name: str) -> Tuple[str, str]:
+     """Split a field name into a type and a name."""
+     m = re.match(r'^(.+?)\s+(.+)$', name)
+     if m:
+         return m.groups()
+     else:
+         return None, name
+ 
+ 
+ def _parse_type_name_field(name: str) -> Tuple[str, str]:
+     """Parse a field name into a type and a name."""
+     m = re.match(r'^(.+?)\s+(.+)$', name)
+     if m:
+         return m.groups()
+     else:
+         return None, name
+ 
+ 
+ def _split_type_name_field(name: str) -> Tuple[str, str]:
+     """Split a field name into a type and a name."""
+     m = re.match(r'^(.+?)\s+(.+)$', name)
+     if m:
+         return m.groups()
+     else:
+         return None, name
+ 
+ 
+ def _parse_name_type_field(name: str) -> Tuple[str, str]:
+     """Parse a field name into a type and a name."""
+     m = re.match(r'^(.+?)\s+(.+)$', name)
+     if m:
+         return m.groups()
+     else:
+         return None, name
+ 
+ 
+ def _split_name_type_field(name: str) -> Tuple[str, str]:
+     """Split a field name into a type and a name."""
+     m = re.match(r'^(.+?)\s+(.+)$', name)
+     if m:
+         return m.groups()
+     else:
+         return None, name
+ 
+ 
+ def _parse_field_name_type_name(name: str) -> Tuple[str, str]:
+     """Parse a field name into a type and a name."""
+     m = re.match(r'^(.+?)\

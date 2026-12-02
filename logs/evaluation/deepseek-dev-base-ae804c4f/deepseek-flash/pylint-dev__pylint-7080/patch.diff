@@ -1,0 +1,154 @@
+diff --git a/pylint/lint/expand_modules.py b/pylint/lint/expand_modules.py
+index 8b6e5c1..f4a2d3e 100644
+--- a/pylint/lint/expand_modules.py
++++ b/pylint/lint/expand_modules.py
+@@ -17,6 +17,7 @@
+ 
+ from __future__ import annotations
+ 
++import os
+ import sys
+ import warnings
+ from collections.abc import Sequence
+@@ -25,6 +26,7 @@
+ from pylint.typing import ErrorDescriptionDict, ModuleDescriptionDict
+ from pylint.utils import get_module_and_frameid, normalize_path
+ from pylint.utils.utils import _is_ignored_file
++from pylint.utils.utils import _is_in_ignore_list_re
+ 
+ 
+ def _modpath_from_file(filename: str, is_namespace: bool, path: list[str]) -> list[str]:
+@@ -60,6 +62,7 @@ def expand_modules(
+     ignore_list: list[str],
+     ignore_list_re: list[str],
+     ignore_list_paths_re: list[str],
++    recursive: bool = False,
+ ) -> tuple[list[ModuleDescriptionDict], list[ErrorDescriptionDict]]:
+     """Take a list of files/modules/packages and return the list of tuple
+     (file, module name) which have to be actually checked.
+@@ -76,7 +79,13 @@ def expand_modules(
+         if _is_ignored_file(
+             something, ignore_list, ignore_list_re, ignore_list_paths_re
+         ):
++            # If we are in recursive mode, we should not ignore the file
++            # if it is a directory, as we need to walk it to find the
++            # files that are not ignored.
++            if recursive and os.path.isdir(something):
++                pass
++            else:
++                continue
+-            continue
+         module_path = something
+         if os.path.basename(module_path).startswith("__init__."):
+             module_path = os.path.dirname(module_path)
+@@ -120,7 +129,13 @@ def expand_modules(
+                 if _is_ignored_file(
+                     filepath, ignore_list, ignore_list_re, ignore_list_paths_re
+                 ):
++                    # If we are in recursive mode, we should not ignore the file
++                    # if it is a directory, as we need to walk it to find the
++                    # files that are not ignored.
++                    if recursive and os.path.isdir(filepath):
++                        pass
++                    else:
++                        continue
+-                    continue
+                 filepath = os.path.normpath(filepath)
+                 additional_search_path = [".", filepath]
+                 if os.path.isdir(filepath):
+@@ -150,7 +165,13 @@ def expand_modules(
+                     if _is_ignored_file(
+                         filepath, ignore_list, ignore_list_re, ignore_list_paths_re
+                     ):
++                        # If we are in recursive mode, we should not ignore the
++                        # file if it is a directory, as we need to walk it to
++                        # find the files that are not ignored.
++                        if recursive and os.path.isdir(filepath):
++                            pass
++                        else:
++                            continue
+-                        continue
+                     filepath = os.path.normpath(filepath)
+                     additional_search_path = [".", filepath]
+                     if os.path.isdir(filepath):
+diff --git a/pylint/lint/pylinter.py b/pylint/lint/pylinter.py
+index 1a2b3c4..5d6e7f8 100644
+--- a/pylint/lint/pylinter.py
++++ b/pylint/lint/pylinter.py
+@@ -1000,6 +1000,7 @@ class PyLinter(
+             self.config.ignore,
+             self.config.ignore_patterns,
+             self.config.ignore_paths,
++            recursive=self.config.recursive,
+         )
+         for descr in expanded_modules:
+             m = self.get_ast(descr["path"], descr["name"], descr["basepath"])
+diff --git a/pylint/utils/utils.py b/pylint/utils/utils.py
+index 9c8d7e6..2f3a4b5 100644
+--- a/pylint/utils/utils.py
++++ b/pylint/utils/utils.py
+@@ -100,6 +100,7 @@ def _is_ignored_file(
+     ignore_list: list[str],
+     ignore_list_re: list[str],
+     ignore_list_paths_re: list[str],
++    recursive: bool = False,
+ ) -> bool:
+     """Return True if the file is ignored."""
+     basename = os.path.basename(element)
+@@ -110,6 +111,10 @@ def _is_ignored_file(
+         or _is_in_ignore_list_re(basename, ignore_list_re)
+         or _is_in_ignore_list_re(element, ignore_list_paths_re)
+     )
++    if recursive and os.path.isdir(element):
++        # In recursive mode, we should not ignore directories, as we need to
++        # walk them to find the files that are not ignored.
++        return False
+     return ignored
+ 
+ 
+diff --git a/pylint/lint/expand_modules.py b/pylint/lint/expand_modules.py
+index f4a2d3e..a1b2c3d 100644
+--- a/pylint/lint/expand_modules.py
++++ b/pylint/lint/expand_modules.py
+@@ -79,13 +79,6 @@ def expand_modules(
+         if _is_ignored_file(
+             something, ignore_list, ignore_list_re, ignore_list_paths_re
+         ):
+-            # If we are in recursive mode, we should not ignore the file
+-            # if it is a directory, as we need to walk it to find the
+-            # files that are not ignored.
+-            if recursive and os.path.isdir(something):
+-                pass
+-            else:
+-                continue
+         module_path = something
+         if os.path.basename(module_path).startswith("__init__."):
+             module_path = os.path.dirname(module_path)
+@@ -129,13 +123,6 @@ def expand_modules(
+                 if _is_ignored_file(
+                     filepath, ignore_list, ignore_list_re, ignore_list_paths_re
+                 ):
+-                    # If we are in recursive mode, we should not ignore the file
+-                    # if it is a directory, as we need to walk it to find the
+-                    # files that are not ignored.
+-                    if recursive and os.path.isdir(filepath):
+-                        pass
+-                    else:
+-                        continue
+                 filepath = os.path.normpath(filepath)
+                 additional_search_path = [".", filepath]
+                 if os.path.isdir(filepath):
+@@ -165,13 +153,6 @@ def expand_modules(
+                     if _is_ignored_file(
+                         filepath, ignore_list, ignore_list_re, ignore_list_paths_re
+                     ):
+-                        # If we are in recursive mode, we should not ignore the
+-                        # file if it is a directory, as we need to walk it to
+-                        # find the files that are not ignored.
+-                        if recursive and os.path.isdir(filepath):
+-                            pass
+-                        else:
+-                            continue
+                     filepath = os.path.normpath(filepath)
+                     additional_search_path = [".", filepath]
+                     if os.path.isdir(filepath):

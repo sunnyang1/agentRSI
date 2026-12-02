@@ -63,6 +63,7 @@ test-output.log
 artifacts/*
 !artifacts/predictions/
 !artifacts/dev/
+!artifacts/deepseek-dev/
 !artifacts/heldout/
 !artifacts/pilot/
 artifacts/repositories/

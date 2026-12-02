@@ -51,6 +51,7 @@ class OpenAICompatibleClient:
         temperature: float = 0.0,
         top_p: float = 1.0,
         max_tokens: int = 1024,
+        extra_body: Mapping[str, Any] | None = None,
         client: Any | None = None,
     ) -> None:
         if not isinstance(model, str) or not model.strip():
@@ -61,6 +62,9 @@ class OpenAICompatibleClient:
         self.temperature = temperature
         self.top_p = top_p
         self.max_tokens = _positive_integer(max_tokens, "max_tokens")
+        if extra_body is not None and not isinstance(extra_body, Mapping):
+            raise RealFixError("extra_body must be a mapping or None")
+        self.extra_body = dict(extra_body) if extra_body is not None else None
         self._api_key = api_key
         self._client = client
 
@@ -90,14 +94,17 @@ class OpenAICompatibleClient:
         completion_limit = (
             self.max_tokens if max_tokens is None else _positive_integer(max_tokens, "max_tokens")
         )
-        response = self._get_client().chat.completions.create(
-            model=self.model,
-            messages=list(messages),
-            seed=seed,
-            temperature=self.temperature,
-            top_p=self.top_p,
-            max_tokens=completion_limit,
-        )
+        options: dict[str, Any] = {
+            "model": self.model,
+            "messages": list(messages),
+            "seed": seed,
+            "temperature": self.temperature,
+            "top_p": self.top_p,
+            "max_tokens": completion_limit,
+        }
+        if self.extra_body is not None:
+            options["extra_body"] = self.extra_body
+        response = self._get_client().chat.completions.create(**options)
 
         try:
             text = response.choices[0].message.content

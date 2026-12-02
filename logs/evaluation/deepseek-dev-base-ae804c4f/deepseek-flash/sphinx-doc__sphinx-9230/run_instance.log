@@ -1,0 +1,29 @@
+2026-12-02 14:02:18,998 - INFO - Creating container for sphinx-doc__sphinx-9230...
+2026-12-02 14:02:19,289 - INFO - Container for sphinx-doc__sphinx-9230 created: 0998dc6fb14bcb8f00e51f328251b66f1daf19f22ff9f033eccd282888a75af8
+2026-12-02 14:02:19,664 - INFO - Container for sphinx-doc__sphinx-9230 started: 0998dc6fb14bcb8f00e51f328251b66f1daf19f22ff9f033eccd282888a75af8
+2026-12-02 14:02:19,673 - INFO - Intermediate patch for sphinx-doc__sphinx-9230 written to logs/evaluation/deepseek-dev-base-ae804c4f/deepseek-flash/sphinx-doc__sphinx-9230/patch.diff, now applying to container...
+2026-12-02 14:02:20,009 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-02 14:02:21,567 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-12-02 14:02:21,870 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-12-02 14:02:22,166 - INFO - Failed to apply patch to container: patch --batch --forward --fuzz=5 -p1 -i
+2026-12-02 14:02:22,273 - INFO - >>>>> Patch Apply Failed:
+patching file sphinx/util/docfields.py
+patch: **** malformed patch at line 464:      m = re.match(r'^(.+?)\
+
+
+2026-12-02 14:02:22,303 - INFO - Traceback (most recent call last):
+  File "/mnt/c/Users/allen/Documents/Kimi/Workspaces/agentRSI/FIDES/.venv-linux/lib/python3.14/site-packages/swebench/harness/run_evaluation.py", line 333, in run_instance
+    raise EvaluationError(
+    ...<3 lines>...
+    )
+swebench.harness.utils.EvaluationError: Error in evaluation for sphinx-doc__sphinx-9230: >>>>> Patch Apply Failed:
+patching file sphinx/util/docfields.py
+patch: **** malformed patch at line 464:      m = re.match(r'^(.+?)\
+
+
+Check (logs/evaluation/deepseek-dev-base-ae804c4f/deepseek-flash/sphinx-doc__sphinx-9230/run_instance.log) for more information.
+
+2026-12-02 14:02:22,306 - INFO - Attempting to stop container sweb.eval.sphinx-doc__sphinx-9230.deepseek-dev-base-ae804c4f...
+2026-12-02 14:02:37,857 - INFO - Container sweb.eval.sphinx-doc__sphinx-9230.deepseek-dev-base-ae804c4f stopped successfully.
+2026-12-02 14:02:37,859 - INFO - Attempting to remove container sweb.eval.sphinx-doc__sphinx-9230.deepseek-dev-base-ae804c4f...
+2026-12-02 14:02:38,020 - INFO - Container sweb.eval.sphinx-doc__sphinx-9230.deepseek-dev-base-ae804c4f removed successfully.

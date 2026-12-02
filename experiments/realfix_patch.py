@@ -60,17 +60,30 @@ def _next_is_diff(lines: list[str], index: int) -> bool:
     return following.startswith((*_BODY_PREFIXES, "@@ ", DIFF_START, *_METADATA_PREFIXES))
 
 
-def extract_diff(text: str) -> str:
-    """Return the first unified Git diff, tolerating wrong hunk counts.
+def _diff_start(lines: list[str]) -> int | None:
+    """First line of a Git diff, with or without the ``diff --git`` header."""
+    for index, line in enumerate(lines):
+        if line.startswith(DIFF_START):
+            return index
+    for index in range(len(lines) - 1):
+        if lines[index].startswith("--- ") and lines[index + 1].startswith("+++ "):
+            return index
+    return None
 
-    The scan stops at a closing code fence, at prose, or at an empty line that is
-    not followed by more diff content. Body lines are kept even when the header
-    claims a shorter or longer hunk; :func:`repair_hunk_headers` fixes the counts.
+
+def extract_diff(text: str) -> str:
+    """Return the first unified diff, tolerating wrong hunk counts.
+
+    Accepts both ``diff --git`` patches and bare ``---``/``+++`` patches that
+    small models often emit. The scan stops at a closing code fence, at prose, or
+    at an empty line that is not followed by more diff content. Body lines are
+    kept even when the header claims a shorter or longer hunk;
+    :func:`repair_hunk_headers` fixes the counts.
     """
     if not text:
         return ""
     lines = text.splitlines()
-    start = next((index for index, line in enumerate(lines) if line.startswith(DIFF_START)), None)
+    start = _diff_start(lines)
     if start is None:
         return ""
 

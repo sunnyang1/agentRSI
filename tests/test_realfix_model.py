@@ -73,6 +73,30 @@ class FakeSDK:
         self.chat = SimpleNamespace(completions=self.completions)
 
 
+def test_extra_body_is_forwarded_only_when_configured():
+    sdk = FakeSDK(FakeResponse())
+    client = OpenAICompatibleClient(
+        model="model-x",
+        client=sdk,
+        extra_body={"thinking": {"type": "disabled"}},
+    )
+
+    client.generate([{"role": "user", "content": "x"}], seed=1)
+
+    assert sdk.completions.calls[0]["extra_body"] == {"thinking": {"type": "disabled"}}
+
+    plain_sdk = FakeSDK(FakeResponse())
+    OpenAICompatibleClient(model="model-x", client=plain_sdk).generate(
+        [{"role": "user", "content": "x"}], seed=1
+    )
+    assert "extra_body" not in plain_sdk.completions.calls[0]
+
+
+def test_extra_body_must_be_a_mapping():
+    with pytest.raises(RealFixError, match="extra_body"):
+        OpenAICompatibleClient(model="model-x", extra_body=["not", "a", "mapping"])
+
+
 def test_generate_returns_fields_raw_json_and_stable_decoding():
     first_response = FakeResponse(text="first")
     second_response = FakeResponse(text="second", usage=(7, 3, 10))

@@ -1,0 +1,45 @@
+2026-12-02 14:01:23,924 - INFO - Creating container for pylint-dev__pylint-7080...
+2026-12-02 14:01:24,063 - INFO - Container for pylint-dev__pylint-7080 created: d034e88e65d4aae73bdf56ff2175233814d63ae1043a03994c1200ee37ba4662
+2026-12-02 14:01:24,466 - INFO - Container for pylint-dev__pylint-7080 started: d034e88e65d4aae73bdf56ff2175233814d63ae1043a03994c1200ee37ba4662
+2026-12-02 14:01:24,473 - INFO - Intermediate patch for pylint-dev__pylint-7080 written to logs/evaluation/deepseek-dev-base-ae804c4f/deepseek-flash/pylint-dev__pylint-7080/patch.diff, now applying to container...
+2026-12-02 14:01:24,782 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-02 14:01:26,141 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-12-02 14:01:26,549 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-12-02 14:01:26,812 - INFO - Failed to apply patch to container: patch --batch --forward --fuzz=5 -p1 -i
+2026-12-02 14:01:26,925 - INFO - >>>>> Patch Apply Failed:
+patching file pylint/lint/expand_modules.py
+Reversed (or previously applied) patch detected!  Skipping patch.
+6 out of 6 hunks ignored -- saving rejects to file pylint/lint/expand_modules.py.rej
+patching file pylint/lint/pylinter.py
+Hunk #1 succeeded at 1000 with fuzz 3.
+patching file pylint/utils/utils.py
+Hunk #1 succeeded at 100 with fuzz 3.
+Hunk #2 succeeded at 111 with fuzz 3.
+patching file pylint/lint/expand_modules.py
+Reversed (or previously applied) patch detected!  Skipping patch.
+3 out of 3 hunks ignored -- saving rejects to file pylint/lint/expand_modules.py.rej
+
+2026-12-02 14:01:26,962 - INFO - Traceback (most recent call last):
+  File "/mnt/c/Users/allen/Documents/Kimi/Workspaces/agentRSI/FIDES/.venv-linux/lib/python3.14/site-packages/swebench/harness/run_evaluation.py", line 333, in run_instance
+    raise EvaluationError(
+    ...<3 lines>...
+    )
+swebench.harness.utils.EvaluationError: Error in evaluation for pylint-dev__pylint-7080: >>>>> Patch Apply Failed:
+patching file pylint/lint/expand_modules.py
+Reversed (or previously applied) patch detected!  Skipping patch.
+6 out of 6 hunks ignored -- saving rejects to file pylint/lint/expand_modules.py.rej
+patching file pylint/lint/pylinter.py
+Hunk #1 succeeded at 1000 with fuzz 3.
+patching file pylint/utils/utils.py
+Hunk #1 succeeded at 100 with fuzz 3.
+Hunk #2 succeeded at 111 with fuzz 3.
+patching file pylint/lint/expand_modules.py
+Reversed (or previously applied) patch detected!  Skipping patch.
+3 out of 3 hunks ignored -- saving rejects to file pylint/lint/expand_modules.py.rej
+
+Check (logs/evaluation/deepseek-dev-base-ae804c4f/deepseek-flash/pylint-dev__pylint-7080/run_instance.log) for more information.
+
+2026-12-02 14:01:26,963 - INFO - Attempting to stop container sweb.eval.pylint-dev__pylint-7080.deepseek-dev-base-ae804c4f...
+2026-12-02 14:01:44,000 - INFO - Container sweb.eval.pylint-dev__pylint-7080.deepseek-dev-base-ae804c4f stopped successfully.
+2026-12-02 14:01:44,001 - INFO - Attempting to remove container sweb.eval.pylint-dev__pylint-7080.deepseek-dev-base-ae804c4f...
+2026-12-02 14:01:44,176 - INFO - Container sweb.eval.pylint-dev__pylint-7080.deepseek-dev-base-ae804c4f removed successfully.

@@ -81,6 +81,19 @@ def _base_url(value: str) -> str:
     return urlunsplit((parsed.scheme, parsed.netloc, parsed.path, "", ""))
 
 
+def _extra_body(value: str | None) -> dict[str, Any] | None:
+    """Parse a provider-specific JSON object passed through as OpenAI ``extra_body``."""
+    if value is None:
+        return None
+    try:
+        parsed = json.loads(value)
+    except json.JSONDecodeError as exc:
+        raise RealFixError(f"--extra-body is not valid JSON: {exc}") from exc
+    if not isinstance(parsed, dict):
+        raise RealFixError("--extra-body must be a JSON object")
+    return parsed
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -93,6 +106,21 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--base-url", required=True, help="OpenAI-compatible model endpoint")
     run.add_argument("--api-key-env", default="OPENAI_API_KEY")
     run.add_argument("--model-timeout", type=float, default=300.0)
+    run.add_argument(
+        "--disable-thinking",
+        action="store_true",
+        help=(
+            'send {"thinking": {"type": "disabled"}} as extra_body; required for '
+            "DeepSeek models, whose thinking mode is on by default"
+        ),
+    )
+    run.add_argument(
+        "--extra-body",
+        help=(
+            "JSON object passed verbatim as OpenAI extra_body; use it for provider "
+            "switches not covered by --disable-thinking"
+        ),
+    )
     run.add_argument("--repository-cache", type=Path, required=True)
     run.add_argument("--predictions", type=Path, required=True)
     run.add_argument("--work-dir", type=Path, required=True)
@@ -134,6 +162,13 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
 
     endpoint = _base_url(args.base_url)
     api_key = os.environ.get(args.api_key_env, "local-no-key")
+    if getattr(args, "disable_thinking", False) and args.extra_body:
+        raise RealFixError("--disable-thinking conflicts with --extra-body")
+    extra_body = (
+        {"thinking": {"type": "disabled"}}
+        if getattr(args, "disable_thinking", False)
+        else _extra_body(args.extra_body)
+    )
     model = OpenAICompatibleClient(
         model=common["model_name_or_path"],
         base_url=endpoint,
@@ -142,6 +177,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         temperature=TEMPERATURE,
         top_p=TOP_P,
         max_tokens=MAX_OUTPUT_TOKENS,
+        extra_body=extra_body,
     )
     client_metadata = {
         "model_name_or_path": common["model_name_or_path"],
@@ -149,6 +185,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         "api_key_env": args.api_key_env,
         "api_key_env_set": args.api_key_env in os.environ,
         "scaffold": SCAFFOLD_VERSION,
+        "extra_body": extra_body,
         "decoding": {
             "temperature": TEMPERATURE,
             "top_p": TOP_P,

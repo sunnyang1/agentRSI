@@ -1,0 +1,118 @@
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -1,6 +1,7 @@
+ # Licensed under a 3-clause BSD style license - see LICENSE.rst
+ 
+ import collections
++import io
+ import os
+ import sys
+ import warnings
+@@ -14,5 +15,6 @@ from .card import Card, _pad, _rstrip_inplace
+ from .file import _File
+ from .util import (encode_ascii, decode_ascii, fileobj_name, isreadable,
+                    iswritable, _array_from_file, _array_to_file)
++from ..extern import six
+ 
+ BLOCK_SIZE = 2880  # the FITS block size
+@@ -100,6 +102,9 @@ class Header(object):
+         if isinstance(data, Header):
+             # Make a copy of the header
+             self._cards = list(data._cards)
++        elif isinstance(data, bytes):
++            # Allow bytes input on Python 3
++            data = decode_ascii(data)
+ 
+         if isinstance(data, (str, bytes)):
+             self.fromstring(data)
+@@ -300,6 +305,9 @@ class Header(object):
+         if isinstance(data, Header):
+             # Make a copy of the header
+             self._cards = list(data._cards)
++        elif isinstance(data, bytes):
++            # Allow bytes input on Python 3
++            data = decode_ascii(data)
+ 
+         if isinstance(data, (str, bytes)):
+             self.fromstring(data)
+@@ -500,6 +508,9 @@ class Header(object):
+         """
+         Create a new Header object from a string.
+ 
++        The string may be either a text string (``str``) or a byte string
++        (``bytes``).
++
+         If the string contains less than a whole FITS header, the remainder
+         is filled with spaces.  There is special handling to ensure the string
+         is of the correct length; no longer than 2880 * n for n >= 1, and no
+@@ -512,6 +523,9 @@ class Header(object):
+             A string containing the entire header.
+         """
+ 
++        if isinstance(data, bytes):
++            data = decode_ascii(data)
++
+         if len(data) % BLOCK_SIZE != 0:
+             raise ValueError(
+                 'Header size is not multiple of {0}: {1}'.format(
+@@ -540,6 +554,8 @@ class Header(object):
+         """
+         Like fromstring, but reads the header from a file object.
+ 
++        The file object may be opened in either text or binary mode.
++
+         Parameters
+         ----------
+         fileobj : file-like
+@@ -560,6 +577,9 @@ class Header(object):
+         if isinstance(data, bytes):
+             data = decode_ascii(data)
+ 
++        if isinstance(data, bytes):
++            data = decode_ascii(data)
++
+         self.fromstring(data)
+ 
+     @classmethod
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -1,6 +1,7 @@
+ # Licensed under a 3-clause BSD style license - see LICENSE.rst
+ 
+ import re
++import io
+ import warnings
+ 
+ from .util import (encode_ascii, decode_ascii, _pad)
+@@ -100,6 +101,9 @@ class Card(object):
+         if isinstance(data, Card):
+             # Make a copy of the card
+             self._image = data._image
++        elif isinstance(data, bytes):
++            # Allow bytes input on Python 3
++            data = decode_ascii(data)
+ 
+         if isinstance(data, (str, bytes)):
+             self.fromstring(data)
+@@ -300,6 +304,9 @@ class Card(object):
+         """
+         Construct the card from a string.
+ 
++        The string may be either a text string (``str``) or a byte string
++        (``bytes``).
++
+         Parameters
+         ----------
+         image : str
+@@ -310,6 +317,9 @@ class Card(object):
+             A string containing the entire card.
+         """
+ 
++        if isinstance(data, bytes):
++            data = decode_ascii(data)
++
+         if len(data) > CARD_LENGTH:
+             raise ValueError(
+                 'Card is too long: {0}'.format(len(data)))

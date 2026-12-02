@@ -1,0 +1,277 @@
+2026-12-02 14:01:23,921 - INFO - Creating container for astropy__astropy-8707...
+2026-12-02 14:01:24,069 - INFO - Container for astropy__astropy-8707 created: 0c8ecb3aaa1708e63a949347b415c87c998eca1ccf91f331192a9e1e9d1824ee
+2026-12-02 14:01:24,454 - INFO - Container for astropy__astropy-8707 started: 0c8ecb3aaa1708e63a949347b415c87c998eca1ccf91f331192a9e1e9d1824ee
+2026-12-02 14:01:24,460 - INFO - Intermediate patch for astropy__astropy-8707 written to logs/evaluation/deepseek-dev-base-ae804c4f/deepseek-flash/astropy__astropy-8707/patch.diff, now applying to container...
+2026-12-02 14:01:24,774 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-02 14:01:25,768 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-12-02 14:01:26,224 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-12-02 14:01:26,451 - INFO - >>>>> Applied Patch:
+patching file astropy/io/fits/header.py
+Hunk #1 succeeded at 1 with fuzz 3.
+Hunk #2 succeeded at 15 with fuzz 3.
+Hunk #3 succeeded at 102 with fuzz 3.
+Hunk #4 succeeded at 305 with fuzz 3.
+Hunk #5 succeeded at 508 with fuzz 3.
+Hunk #6 succeeded at 523 with fuzz 3.
+Hunk #7 succeeded at 608 with fuzz 2 (offset 54 lines).
+Hunk #8 succeeded at 630 with fuzz 3 (offset 54 lines).
+patching file astropy/io/fits/card.py
+Hunk #1 succeeded at 1 with fuzz 1.
+Hunk #2 succeeded at 101 with fuzz 3.
+Hunk #3 succeeded at 569 with fuzz 2 (offset 265 lines).
+Hunk #4 succeeded at 582 with fuzz 3 (offset 265 lines).
+
+2026-12-02 14:01:26,609 - INFO - Git diff before:
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+index 8c1ac5d73..7aa3269f7 100644
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -1,6 +1,7 @@
+ # Licensed under a 3-clause BSD style license - see PYFITS.rst
+ 
+ import re
++import io
+ import warnings
+ 
+ import numpy as np
+@@ -100,6 +101,9 @@ class Card(_Verify):
+                 r'(?P<bool>[FT])|'
+                 r'(?P<numr>' + _numr_FSC + r')|'
+                 r'(?P<cplx>\( *'
++        elif isinstance(data, bytes):
++            # Allow bytes input on Python 3
++            data = decode_ascii(data)
+                     r'(?P<real>' + _numr_FSC + r') *, *'
+                     r'(?P<imag>' + _numr_FSC + r') *\))'
+             r')? *)'
+@@ -565,6 +569,9 @@ class Card(_Verify):
+         field-specifier to uppercase.  The effect is to raise the key to
+         uppercase and leave the field specifier in its original case.
+ 
++        The string may be either a text string (``str``) or a byte string
++        (``bytes``).
++
+         Parameters
+         ----------
+         keyword : or str
+@@ -575,6 +582,9 @@ class Card(_Verify):
+         # in standard all-caps
+         if (len(keyword) <= KEYWORD_LENGTH and
+                 cls._keywd_FSC_RE.match(keyword)):
++        if isinstance(data, bytes):
++            data = decode_ascii(data)
++
+             return keyword
+ 
+         # Test if this is a record-valued keyword
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+index ad07e6d52..5a6264ef5 100644
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -1,6 +1,7 @@
+ # Licensed under a 3-clause BSD style license - see PYFITS.rst
+ 
+ import collections
++import io
+ import copy
+ import itertools
+ import re
+@@ -14,6 +15,7 @@ from ._utils import parse_header
+ from astropy.utils import isiterable
+ from astropy.utils.exceptions import AstropyUserWarning
+ from astropy.utils.decorators import deprecated_renamed_argument
++from ..extern import six
+ 
+ 
+ BLOCK_SIZE = 2880  # the FITS block size
+@@ -100,6 +102,9 @@ class Header:
+             if copy:
+                 cards = cards.copy()
+             cards = cards.cards
++        elif isinstance(data, bytes):
++            # Allow bytes input on Python 3
++            data = decode_ascii(data)
+         elif isinstance(cards, dict):
+             cards = cards.items()
+ 
+@@ -300,6 +305,9 @@ class Header:
+ 
+         Comments can also be updated through this interface:
+ 
++        elif isinstance(data, bytes):
++            # Allow bytes input on Python 3
++            data = decode_ascii(data)
+             >>> header.comments['NAXIS'] = 'Number of data axes'
+ 
+         """
+@@ -500,6 +508,9 @@ class Header:
+         if not is_binary:
+             # TODO: There needs to be error handling at *this* level for
+             # non-ASCII characters; maybe at this stage decoding latin-1 might
++        The string may be either a text string (``str``) or a byte string
++        (``bytes``).
++
+             # be safer
+             block = encode_ascii(block)
+ 
+@@ -512,6 +523,9 @@ class Header:
+             # find the END card
+             end_found, block = cls._find_end_card(block, clen)
+ 
++        if isinstance(data, bytes):
++            data = decode_ascii(data)
++
+             read_blocks.append(decode_ascii(block))
+ 
+             if end_found:
+@@ -594,6 +608,8 @@ class Header:
+         pads the string with spaces to the next multiple of 2880 bytes.  That
+         is, it returns the header exactly as it would appear in a FITS file.
+ 
++        The file object may be opened in either text or binary mode.
++
+         Parameters
+         ----------
+         sep : str, optional
+@@ -614,6 +630,9 @@ class Header:
+         s : str
+             A string representing a FITS header.
+         """
++        if isinstance(data, bytes):
++            data = decode_ascii(data)
++
+ 
+         lines = []
+         for card in self._cards:
+2026-12-02 14:01:26,614 - INFO - Eval script for astropy__astropy-8707 written to logs/evaluation/deepseek-dev-base-ae804c4f/deepseek-flash/astropy__astropy-8707/eval.sh; copying to container...
+2026-12-02 14:03:04,824 - INFO - Test runtime: 98.08 seconds
+2026-12-02 14:03:04,837 - INFO - Test output for astropy__astropy-8707 written to logs/evaluation/deepseek-dev-base-ae804c4f/deepseek-flash/astropy__astropy-8707/test_output.txt
+2026-12-02 14:03:05,008 - INFO - Git diff after:
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+index 8c1ac5d73..7aa3269f7 100644
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -1,6 +1,7 @@
+ # Licensed under a 3-clause BSD style license - see PYFITS.rst
+ 
+ import re
++import io
+ import warnings
+ 
+ import numpy as np
+@@ -100,6 +101,9 @@ class Card(_Verify):
+                 r'(?P<bool>[FT])|'
+                 r'(?P<numr>' + _numr_FSC + r')|'
+                 r'(?P<cplx>\( *'
++        elif isinstance(data, bytes):
++            # Allow bytes input on Python 3
++            data = decode_ascii(data)
+                     r'(?P<real>' + _numr_FSC + r') *, *'
+                     r'(?P<imag>' + _numr_FSC + r') *\))'
+             r')? *)'
+@@ -565,6 +569,9 @@ class Card(_Verify):
+         field-specifier to uppercase.  The effect is to raise the key to
+         uppercase and leave the field specifier in its original case.
+ 
++        The string may be either a text string (``str``) or a byte string
++        (``bytes``).
++
+         Parameters
+         ----------
+         keyword : or str
+@@ -575,6 +582,9 @@ class Card(_Verify):
+         # in standard all-caps
+         if (len(keyword) <= KEYWORD_LENGTH and
+                 cls._keywd_FSC_RE.match(keyword)):
++        if isinstance(data, bytes):
++            data = decode_ascii(data)
++
+             return keyword
+ 
+         # Test if this is a record-valued keyword
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+index ad07e6d52..5a6264ef5 100644
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -1,6 +1,7 @@
+ # Licensed under a 3-clause BSD style license - see PYFITS.rst
+ 
+ import collections
++import io
+ import copy
+ import itertools
+ import re
+@@ -14,6 +15,7 @@ from ._utils import parse_header
+ from astropy.utils import isiterable
+ from astropy.utils.exceptions import AstropyUserWarning
+ from astropy.utils.decorators import deprecated_renamed_argument
++from ..extern import six
+ 
+ 
+ BLOCK_SIZE = 2880  # the FITS block size
+@@ -100,6 +102,9 @@ class Header:
+             if copy:
+                 cards = cards.copy()
+             cards = cards.cards
++        elif isinstance(data, bytes):
++            # Allow bytes input on Python 3
++            data = decode_ascii(data)
+         elif isinstance(cards, dict):
+             cards = cards.items()
+ 
+@@ -300,6 +305,9 @@ class Header:
+ 
+         Comments can also be updated through this interface:
+ 
++        elif isinstance(data, bytes):
++            # Allow bytes input on Python 3
++            data = decode_ascii(data)
+             >>> header.comments['NAXIS'] = 'Number of data axes'
+ 
+         """
+@@ -500,6 +508,9 @@ class Header:
+         if not is_binary:
+             # TODO: There needs to be error handling at *this* level for
+             # non-ASCII characters; maybe at this stage decoding latin-1 might
++        The string may be either a text string (``str``) or a byte string
++        (``bytes``).
++
+             # be safer
+             block = encode_ascii(block)
+ 
+@@ -512,6 +523,9 @@ class Header:
+             # find the END card
+             end_found, block = cls._find_end_card(block, clen)
+ 
++        if isinstance(data, bytes):
++            data = decode_ascii(data)
++
+             read_blocks.append(decode_ascii(block))
+ 
+             if end_found:
+@@ -594,6 +608,8 @@ class Header:
+         pads the string with spaces to the next multiple of 2880 bytes.  That
+         is, it returns the header exactly as it would appear in a FITS file.
+ 
++        The file object may be opened in either text or binary mode.
++
+         Parameters
+         ----------
+         sep : str, optional
+@@ -614,6 +630,9 @@ class Header:
+         s : str
+             A string representing a FITS header.
+         """
++        if isinstance(data, bytes):
++            data = decode_ascii(data)
++
+ 
+         lines = []
+         for card in self._cards:
+2026-12-02 14:03:05,009 - INFO - Grading answer for astropy__astropy-8707...
+2026-12-02 14:03:05,026 - INFO - report: {'astropy__astropy-8707': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_card_from_bytes']}, 'PASS_TO_PASS': {'success': [], 'failure': ['astropy/io/fits/tests/test_header.py::test_shallow_copy', 'astropy/io/fits/tests/test_header.py::test_init_with_header', 'astropy/io/fits/tests/test_header.py::test_init_with_dict', 'astropy/io/fits/tests/test_header.py::test_init_with_ordereddict', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_rename_keyword', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_card_constructor_default_args', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_string_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_boolean_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_long_integer_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_floating_point_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_complex_value_card']}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for astropy__astropy-8707: resolved: False
+2026-12-02 14:03:05,031 - INFO - Attempting to stop container sweb.eval.astropy__astropy-8707.deepseek-dev-base-ae804c4f...
+2026-12-02 14:03:20,485 - INFO - Container sweb.eval.astropy__astropy-8707.deepseek-dev-base-ae804c4f stopped successfully.
+2026-12-02 14:03:20,487 - INFO - Attempting to remove container sweb.eval.astropy__astropy-8707.deepseek-dev-base-ae804c4f...
+2026-12-02 14:03:20,839 - INFO - Container sweb.eval.astropy__astropy-8707.deepseek-dev-base-ae804c4f removed successfully.

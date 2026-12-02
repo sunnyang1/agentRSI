@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from experiments.exp_fides_realfix_run import _base_url, run
+from experiments.exp_fides_realfix_run import _base_url, _extra_body, run
 from experiments.realfix import RealFixError
 from experiments.realfix_experiment import build_experiment_plan
 from experiments.realfix_model import ModelReply, ModelUsage
@@ -39,6 +39,8 @@ def _args(tmp_path, manifest, plan, arm="base", split="dev"):
         allow_held_out=False,
         base_url="http://127.0.0.1:8000/v1",
         api_key_env="TEST_REALFIX_KEY",
+        extra_body=None,
+        disable_thinking=False,
         model_timeout=10.0,
         repository_cache=tmp_path / "repositories",
         predictions=tmp_path / f"{arm}.jsonl",
@@ -48,6 +50,16 @@ def _args(tmp_path, manifest, plan, arm="base", split="dev"):
         sandbox_timeout=10.0,
         sandbox_command=None,
     )
+
+
+def test_disable_thinking_conflicts_with_extra_body(tmp_path):
+    manifest = _manifest(tmp_path)
+    args = _args(tmp_path, manifest, _plan(manifest))
+    args.disable_thinking = True
+    args.extra_body = '{"thinking": {"type": "enabled"}}'
+
+    with pytest.raises(RealFixError, match="conflicts"):
+        run(args)
 
 
 def test_cli_rejects_held_out_without_explicit_opt_in(tmp_path):
@@ -69,6 +81,15 @@ def test_cli_rejects_multi_candidate_arm_without_sandbox(tmp_path):
 def test_base_url_rejects_embedded_credentials():
     with pytest.raises(RealFixError, match="credentials"):
         _base_url("https://user:secret@example.invalid/v1")
+
+
+def test_extra_body_parser_requires_a_json_object():
+    assert _extra_body(None) is None
+    assert _extra_body('{"thinking": {"type": "disabled"}}') == {"thinking": {"type": "disabled"}}
+    with pytest.raises(RealFixError, match="valid JSON"):
+        _extra_body("{not json}")
+    with pytest.raises(RealFixError, match="JSON object"):
+        _extra_body('["thinking"]')
 
 
 def test_offline_single_dev_cli_generation_is_not_an_official_eval(tmp_path, monkeypatch):

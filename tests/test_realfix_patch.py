@@ -61,6 +61,13 @@ def test_extraction_keeps_body_lines_beyond_the_declared_counts():
     assert normalize_patch(text) == _VALID
 
 
+def test_headerless_diff_is_accepted():
+    headerless = _VALID.split("diff --git a/src/parser.py b/src/parser.py\n", 1)[1]
+    text = "```diff\n" + headerless + "```\n"
+
+    assert normalize_patch(text) == headerless
+
+
 def test_prose_only_and_empty_inputs_produce_no_patch():
     assert extract_diff("") == ""
     assert extract_diff("I could not find a fix.") == ""
