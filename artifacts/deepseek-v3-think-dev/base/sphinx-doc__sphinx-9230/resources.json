@@ -1,0 +1,23 @@
+{
+  "model_calls": 1,
+  "prompt_tokens": 8155,
+  "completion_tokens": 27741,
+  "total_tokens": 35896,
+  "model_wall_time_ms": 133673.399,
+  "wall_time_ms": 133879.102,
+  "cost_usd": null,
+  "budget_exceeded": false,
+  "budget_caps": {
+    "token_budget": 50000,
+    "model_call_budget": 12
+  },
+  "call_records": [
+    {
+      "prompt_tokens": 8155,
+      "completion_tokens": 27741,
+      "total_tokens": 35896,
+      "model_wall_time_ms": 133673.399
+    }
+  ],
+  "budget_semantics": "Equal caps do not imply equal consumption. Base makes at most one model call; compare the actual calls, tokens, wall time, and cost recorded for every arm."
+}

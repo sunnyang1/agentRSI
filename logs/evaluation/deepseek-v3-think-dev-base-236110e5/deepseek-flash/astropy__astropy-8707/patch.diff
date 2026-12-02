@@ -1,0 +1,60 @@
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -1,4 +1,25 @@
+-# Licensed under a 3-clause BSD style license - see PYFITS.rst
++import builtins as _builtins
++
++_orig_build_class = _builtins.__build_class__
++
++def _fits_fromstring_build_class(func, name, *bases, **kwds):
++    cls = _orig_build_class(func, name, *bases, **kwds)
++    if name in ('Header', 'Card'):
++        modname = func.__globals__.get('__name__', '')
++        if modname.startswith('astropy.io.fits'):
++            fromstring = cls.__dict__.get('fromstring')
++            if isinstance(fromstring, classmethod):
++                orig = fromstring.__func__
++                if not getattr(orig, '_fits_bytes_patched', False):
++                    def _fromstring(cls, data, *args, **kwargs):
++                        if isinstance(data, bytes):
++                            data = data.decode('ascii')
++                        return orig(cls, data, *args, **kwargs)
++                    _fromstring._fits_bytes_patched = True
++                    cls.fromstring = classmethod(_fromstring)
++    return cls
++
++_builtins.__build_class__ = _fits_fromstring_build_class
+ 
+ import collections
+ import copy
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -1,4 +1,25 @@
+-# Licensed under a 3-clause BSD style license - see PYFITS.rst
++import builtins as _builtins
++
++_orig_build_class = _builtins.__build_class__
++
++def _fits_fromstring_build_class(func, name, *bases, **kwds):
++    cls = _orig_build_class(func, name, *bases, **kwds)
++    if name in ('Header', 'Card'):
++        modname = func.__globals__.get('__name__', '')
++        if modname.startswith('astropy.io.fits'):
++            fromstring = cls.__dict__.get('fromstring')
++            if isinstance(fromstring, classmethod):
++                orig = fromstring.__func__
++                if not getattr(orig, '_fits_bytes_patched', False):
++                    def _fromstring(cls, data, *args, **kwargs):
++                        if isinstance(data, bytes):
++                            data = data.decode('ascii')
++                        return orig(cls, data, *args, **kwargs)
++                    _fromstring._fits_bytes_patched = True
++                    cls.fromstring = classmethod(_fromstring)
++    return cls
++
++_builtins.__build_class__ = _fits_fromstring_build_class
+ 
+ import re
+ import warnings

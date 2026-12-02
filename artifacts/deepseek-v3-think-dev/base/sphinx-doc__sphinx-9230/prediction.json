@@ -1,0 +1,5 @@
+{
+  "instance_id": "sphinx-doc__sphinx-9230",
+  "model_name_or_path": "deepseek-flash",
+  "model_patch": "diff --git a/sphinx/util/docfields.py b/sphinx/util/docfields.py\n--- a/sphinx/util/docfields.py\n+++ b/sphinx/util/docfields.py\n@@ -196,7 +196,7 @@\n         if len(items) == 1 and self.can_collapse:\n             fieldarg, content = items[0]\n             bodynode: Node = handle_item(fieldarg, content)\n-        else:\n+                    argtype, argname = fieldarg.rsplit(None, 1)\n             bodynode = self.list_type()\n             for fieldarg, content in items:\n                 bodynode += nodes.list_item('', handle_item(fieldarg, content))\n"
+}

@@ -66,6 +66,7 @@ artifacts/*
 !artifacts/deepseek-dev/
 !artifacts/deepseek-pro-dev/
 !artifacts/deepseek-v3-dev/
+!artifacts/deepseek-v3-think-dev/
 !artifacts/deepseek-v3-pro-dev/
 !artifacts/heldout/
 !artifacts/pilot/

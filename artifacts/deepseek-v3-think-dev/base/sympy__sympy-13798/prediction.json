@@ -1,0 +1,5 @@
+{
+  "instance_id": "sympy__sympy-13798",
+  "model_name_or_path": "deepseek-flash",
+  "model_patch": "diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py\n--- a/sympy/printing/latex.py\n+++ b/sympy/printing/latex.py\n@@ -336,8 +336,8 @@\n         separator = self._settings['mul_symbol_latex_numbers']\n \n         if 'e' in str_real:\n-            (mant, exp) = str_real.split('e')\n-\n+            else:\n+                mul_symbol = self._settings['mul_symbol']\n             if exp[0] == '+':\n                 exp = exp[1:]\n \n"
+}

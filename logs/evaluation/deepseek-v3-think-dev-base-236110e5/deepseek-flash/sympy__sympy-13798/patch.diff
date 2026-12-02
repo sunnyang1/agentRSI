@@ -1,0 +1,14 @@
+diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py
+--- a/sympy/printing/latex.py
++++ b/sympy/printing/latex.py
+@@ -336,8 +336,8 @@
+         separator = self._settings['mul_symbol_latex_numbers']
+ 
+         if 'e' in str_real:
+-            (mant, exp) = str_real.split('e')
+-
++            else:
++                mul_symbol = self._settings['mul_symbol']
+             if exp[0] == '+':
+                 exp = exp[1:]
+ 

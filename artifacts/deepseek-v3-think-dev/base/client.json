@@ -1,0 +1,24 @@
+{
+  "model_name_or_path": "deepseek-flash",
+  "base_url": "https://api.deepseek.com",
+  "api_key_env": "DEEPSEEK_API_KEY",
+  "api_key_env_set": true,
+  "scaffold": "realfix-scaffold-v3",
+  "extra_body": null,
+  "decoding": {
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "max_output_tokens_per_call": 32768,
+    "reasoning_effort": "low"
+  },
+  "seed": 1,
+  "selected_instance_ids": [
+    "sympy__sympy-13798",
+    "sphinx-doc__sphinx-9230",
+    "astropy__astropy-8707",
+    "pylint-dev__pylint-7080",
+    "matplotlib__matplotlib-25332",
+    "pytest-dev__pytest-7432"
+  ],
+  "official_evaluation": "not_run"
+}

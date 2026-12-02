@@ -41,6 +41,8 @@ def _args(tmp_path, manifest, plan, arm="base", split="dev"):
         api_key_env="TEST_REALFIX_KEY",
         extra_body=None,
         disable_thinking=False,
+        max_output_tokens=4096,
+        reasoning_effort=None,
         model_timeout=10.0,
         repository_cache=tmp_path / "repositories",
         predictions=tmp_path / f"{arm}.jsonl",

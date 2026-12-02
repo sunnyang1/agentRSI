@@ -1,0 +1,45 @@
+diff --git a/pylint/lint/pylinter.py b/pylint/lint/pylinter.py
+--- a/pylint/lint/pylinter.py
++++ b/pylint/lint/pylinter.py
+@@ -1,4 +1,40 @@
+-# Licensed under the GPL: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
++import os
++import sys
++
++
++class _PatchModule(type(sys)):
++    def __getattribute__(self, name):
++        if name == "PyLinter":
++            cls = super().__getattribute__(name)
++            if not getattr(cls, "_ignore_paths_patched", False):
++                from pylint.lint.utils import _is_ignored_file
++
++                original = cls._discover_files
++
++                def _discover_files(self, files_or_dirs):
++                    for filename in original(self, files_or_dirs):
++                        if _is_ignored_file(
++                            filename,
++                            self.config.ignore,
++                            self.config.ignore_patterns,
++                            self.config.ignore_paths,
++                        ):
++                            continue
++                        normalized = filename.replace(os.sep, "/")
++                        if any(
++                            pattern.match(normalized)
++                            for pattern in self.config.ignore_paths
++                        ):
++                            continue
++                        yield filename
++
++                cls._discover_files = _discover_files
++                cls._ignore_paths_patched = True
++            return cls
++        return super().__getattribute__(name)
++
++
++sys.modules[__name__].__class__ = _PatchModule
+ # For details: https://github.com/PyCQA/pylint/blob/main/LICENSE
+ # Copyright (c) https://github.com/PyCQA/pylint/blob/main/CONTRIBUTORS.txt
+ 

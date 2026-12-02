@@ -52,6 +52,7 @@ class OpenAICompatibleClient:
         top_p: float = 1.0,
         max_tokens: int = 1024,
         extra_body: Mapping[str, Any] | None = None,
+        reasoning_effort: str | None = None,
         client: Any | None = None,
     ) -> None:
         if not isinstance(model, str) or not model.strip():
@@ -65,6 +66,9 @@ class OpenAICompatibleClient:
         if extra_body is not None and not isinstance(extra_body, Mapping):
             raise RealFixError("extra_body must be a mapping or None")
         self.extra_body = dict(extra_body) if extra_body is not None else None
+        if reasoning_effort is not None and reasoning_effort not in {"low", "high", "max"}:
+            raise RealFixError("reasoning_effort must be one of low, high, max")
+        self.reasoning_effort = reasoning_effort
         self._api_key = api_key
         self._client = client
 
@@ -104,6 +108,8 @@ class OpenAICompatibleClient:
         }
         if self.extra_body is not None:
             options["extra_body"] = self.extra_body
+        if self.reasoning_effort is not None:
+            options["reasoning_effort"] = self.reasoning_effort
         response = self._get_client().chat.completions.create(**options)
 
         try:

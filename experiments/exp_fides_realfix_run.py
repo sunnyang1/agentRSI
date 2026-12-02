@@ -107,6 +107,17 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--api-key-env", default="OPENAI_API_KEY")
     run.add_argument("--model-timeout", type=float, default=300.0)
     run.add_argument(
+        "--max-output-tokens",
+        type=int,
+        default=MAX_OUTPUT_TOKENS,
+        help="per-call output cap; reasoning tokens count toward it when thinking is on",
+    )
+    run.add_argument(
+        "--reasoning-effort",
+        choices=("low", "high", "max"),
+        help="DeepSeek thinking effort; omitted means the provider default",
+    )
+    run.add_argument(
         "--disable-thinking",
         action="store_true",
         help=(
@@ -176,8 +187,9 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         timeout=args.model_timeout,
         temperature=TEMPERATURE,
         top_p=TOP_P,
-        max_tokens=MAX_OUTPUT_TOKENS,
+        max_tokens=args.max_output_tokens,
         extra_body=extra_body,
+        reasoning_effort=getattr(args, "reasoning_effort", None),
     )
     client_metadata = {
         "model_name_or_path": common["model_name_or_path"],
@@ -189,7 +201,8 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         "decoding": {
             "temperature": TEMPERATURE,
             "top_p": TOP_P,
-            "max_output_tokens_per_call": MAX_OUTPUT_TOKENS,
+            "max_output_tokens_per_call": args.max_output_tokens,
+            "reasoning_effort": getattr(args, "reasoning_effort", None),
         },
         "seed": common["seed"],
         "selected_instance_ids": [task["instance_id"] for task in selected],
@@ -230,6 +243,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 args.work_dir,
                 prompt_cost_per_million=args.prompt_cost_per_million,
                 completion_cost_per_million=args.completion_cost_per_million,
+                max_output_tokens=args.max_output_tokens,
             )
             result = runner.run(
                 task,

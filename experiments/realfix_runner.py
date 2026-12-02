@@ -123,6 +123,7 @@ class RealFixTaskRunner:
         *,
         prompt_cost_per_million: float | None = None,
         completion_cost_per_million: float | None = None,
+        max_output_tokens: int | None = None,
     ) -> None:
         if common.get("scaffold") != SCAFFOLD_VERSION:
             raise RealFixError(f"runner requires scaffold {SCAFFOLD_VERSION!r}")
@@ -142,6 +143,16 @@ class RealFixTaskRunner:
         self.work_dir = Path(work_dir)
         self.prompt_cost_per_million = prompt_cost_per_million
         self.completion_cost_per_million = completion_cost_per_million
+        if max_output_tokens is None:
+            self.max_output_tokens = MAX_OUTPUT_TOKENS
+        elif (
+            isinstance(max_output_tokens, bool)
+            or not isinstance(max_output_tokens, int)
+            or max_output_tokens < 1
+        ):
+            raise RealFixError("max_output_tokens must be a positive integer")
+        else:
+            self.max_output_tokens = max_output_tokens
         self._ledger = UsageLedger(
             budget["token_budget"],
             budget["model_call_budget"],
@@ -231,7 +242,7 @@ class RealFixTaskRunner:
                         last_feedback=feedback,
                     )
                     seed = self.common["seed"] + generation - 1
-                    max_tokens = self._ledger.next_max_tokens(MAX_OUTPUT_TOKENS)
+                    max_tokens = self._ledger.next_max_tokens(self.max_output_tokens)
                     call_started = time.perf_counter()
                     reply = self.model.generate(
                         messages,

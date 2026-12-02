@@ -1,0 +1,48 @@
+2026-12-02 15:50:59,412 - INFO - Creating container for sympy__sympy-13798...
+2026-12-02 15:50:59,583 - INFO - Container for sympy__sympy-13798 created: 33f364eb97a613eae509cd4b85890ee21e777d877c876d2e690cbd50986335ff
+2026-12-02 15:50:59,792 - INFO - Container for sympy__sympy-13798 started: 33f364eb97a613eae509cd4b85890ee21e777d877c876d2e690cbd50986335ff
+2026-12-02 15:50:59,796 - INFO - Intermediate patch for sympy__sympy-13798 written to logs/evaluation/deepseek-v3-think-dev-base-236110e5/deepseek-flash/sympy__sympy-13798/patch.diff, now applying to container...
+2026-12-02 15:50:59,991 - INFO - >>>>> Applied Patch:
+Checking patch sympy/printing/latex.py...
+Applied patch sympy/printing/latex.py cleanly.
+
+2026-12-02 15:51:00,814 - INFO - Git diff before:
+diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py
+index ad4d7d961..5e21aff73 100644
+--- a/sympy/printing/latex.py
++++ b/sympy/printing/latex.py
+@@ -336,8 +336,8 @@ def _print_Float(self, expr):
+         separator = self._settings['mul_symbol_latex_numbers']
+ 
+         if 'e' in str_real:
+-            (mant, exp) = str_real.split('e')
+-
++            else:
++                mul_symbol = self._settings['mul_symbol']
+             if exp[0] == '+':
+                 exp = exp[1:]
+2026-12-02 15:51:00,818 - INFO - Eval script for sympy__sympy-13798 written to logs/evaluation/deepseek-v3-think-dev-base-236110e5/deepseek-flash/sympy__sympy-13798/eval.sh; copying to container...
+2026-12-02 15:51:03,626 - INFO - Test runtime: 2.72 seconds
+2026-12-02 15:51:03,630 - INFO - Test output for sympy__sympy-13798 written to logs/evaluation/deepseek-v3-think-dev-base-236110e5/deepseek-flash/sympy__sympy-13798/test_output.txt
+2026-12-02 15:51:03,699 - INFO - Git diff after:
+diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py
+index ad4d7d961..5e21aff73 100644
+--- a/sympy/printing/latex.py
++++ b/sympy/printing/latex.py
+@@ -336,8 +336,8 @@ def _print_Float(self, expr):
+         separator = self._settings['mul_symbol_latex_numbers']
+ 
+         if 'e' in str_real:
+-            (mant, exp) = str_real.split('e')
+-
++            else:
++                mul_symbol = self._settings['mul_symbol']
+             if exp[0] == '+':
+                 exp = exp[1:]
+2026-12-02 15:51:03,700 - INFO - Grading answer for sympy__sympy-13798...
+2026-12-02 15:51:03,706 - INFO - report: {'sympy__sympy-13798': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': False, 'resolved': False, 'infra_failure': False}}
+Result for sympy__sympy-13798: resolved: False
+2026-12-02 15:51:03,710 - INFO - Attempting to stop container sweb.eval.sympy__sympy-13798.deepseek-v3-think-dev-base-236110e5...
+2026-12-02 15:51:19,018 - INFO - Container sweb.eval.sympy__sympy-13798.deepseek-v3-think-dev-base-236110e5 stopped successfully.
+2026-12-02 15:51:19,019 - INFO - Attempting to remove container sweb.eval.sympy__sympy-13798.deepseek-v3-think-dev-base-236110e5...
+2026-12-02 15:51:19,075 - INFO - Container sweb.eval.sympy__sympy-13798.deepseek-v3-think-dev-base-236110e5 removed successfully.

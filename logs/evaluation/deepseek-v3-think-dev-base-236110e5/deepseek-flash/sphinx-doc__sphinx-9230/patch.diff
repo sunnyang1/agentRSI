@@ -1,0 +1,12 @@
+diff --git a/sphinx/util/docfields.py b/sphinx/util/docfields.py
+--- a/sphinx/util/docfields.py
++++ b/sphinx/util/docfields.py
+@@ -196,7 +196,7 @@
+         if len(items) == 1 and self.can_collapse:
+             fieldarg, content = items[0]
+             bodynode: Node = handle_item(fieldarg, content)
+-        else:
++                    argtype, argname = fieldarg.rsplit(None, 1)
+             bodynode = self.list_type()
+             for fieldarg, content in items:
+                 bodynode += nodes.list_item('', handle_item(fieldarg, content))

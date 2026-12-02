@@ -1,0 +1,110 @@
+2026-12-02 15:50:31,198 - INFO - Creating container for pylint-dev__pylint-7080...
+2026-12-02 15:50:31,313 - INFO - Container for pylint-dev__pylint-7080 created: 0e2ea0e08ebdd47895b7afe25c37e4e18d8df09e89e16fab9dc34e2863059345
+2026-12-02 15:50:31,566 - INFO - Container for pylint-dev__pylint-7080 started: 0e2ea0e08ebdd47895b7afe25c37e4e18d8df09e89e16fab9dc34e2863059345
+2026-12-02 15:50:31,571 - INFO - Intermediate patch for pylint-dev__pylint-7080 written to logs/evaluation/deepseek-v3-think-dev-base-236110e5/deepseek-flash/pylint-dev__pylint-7080/patch.diff, now applying to container...
+2026-12-02 15:50:31,808 - INFO - >>>>> Applied Patch:
+Checking patch pylint/lint/pylinter.py...
+Applied patch pylint/lint/pylinter.py cleanly.
+
+2026-12-02 15:50:33,560 - INFO - Git diff before:
+diff --git a/pylint/lint/pylinter.py b/pylint/lint/pylinter.py
+index e2bbf061..46099578 100644
+--- a/pylint/lint/pylinter.py
++++ b/pylint/lint/pylinter.py
+@@ -1,4 +1,40 @@
+-# Licensed under the GPL: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
++import os
++import sys
++
++
++class _PatchModule(type(sys)):
++    def __getattribute__(self, name):
++        if name == "PyLinter":
++            cls = super().__getattribute__(name)
++            if not getattr(cls, "_ignore_paths_patched", False):
++                from pylint.lint.utils import _is_ignored_file
++
++                original = cls._discover_files
++
++                def _discover_files(self, files_or_dirs):
++                    for filename in original(self, files_or_dirs):
++                        if _is_ignored_file(
++                            filename,
++                            self.config.ignore,
++                            self.config.ignore_patterns,
++                            self.config.ignore_paths,
++                        ):
++                            continue
++                        normalized = filename.replace(os.sep, "/")
++                        if any(
++                            pattern.match(normalized)
++                            for pattern in self.config.ignore_paths
++                        ):
++                            continue
++                        yield filename
++
++                cls._discover_files = _discover_files
++                cls._ignore_paths_patched = True
++            return cls
++        return super().__getattribute__(name)
++
++
++sys.modules[__name__].__class__ = _PatchModule
+ # For details: https://github.com/PyCQA/pylint/blob/main/LICENSE
+ # Copyright (c) https://github.com/PyCQA/pylint/blob/main/CONTRIBUTORS.txt
+2026-12-02 15:50:33,564 - INFO - Eval script for pylint-dev__pylint-7080 written to logs/evaluation/deepseek-v3-think-dev-base-236110e5/deepseek-flash/pylint-dev__pylint-7080/eval.sh; copying to container...
+2026-12-02 15:50:39,489 - INFO - Test runtime: 5.84 seconds
+2026-12-02 15:50:39,492 - INFO - Test output for pylint-dev__pylint-7080 written to logs/evaluation/deepseek-v3-think-dev-base-236110e5/deepseek-flash/pylint-dev__pylint-7080/test_output.txt
+2026-12-02 15:50:39,562 - INFO - Git diff after:
+diff --git a/pylint/lint/pylinter.py b/pylint/lint/pylinter.py
+index e2bbf061..46099578 100644
+--- a/pylint/lint/pylinter.py
++++ b/pylint/lint/pylinter.py
+@@ -1,4 +1,40 @@
+-# Licensed under the GPL: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
++import os
++import sys
++
++
++class _PatchModule(type(sys)):
++    def __getattribute__(self, name):
++        if name == "PyLinter":
++            cls = super().__getattribute__(name)
++            if not getattr(cls, "_ignore_paths_patched", False):
++                from pylint.lint.utils import _is_ignored_file
++
++                original = cls._discover_files
++
++                def _discover_files(self, files_or_dirs):
++                    for filename in original(self, files_or_dirs):
++                        if _is_ignored_file(
++                            filename,
++                            self.config.ignore,
++                            self.config.ignore_patterns,
++                            self.config.ignore_paths,
++                        ):
++                            continue
++                        normalized = filename.replace(os.sep, "/")
++                        if any(
++                            pattern.match(normalized)
++                            for pattern in self.config.ignore_paths
++                        ):
++                            continue
++                        yield filename
++
++                cls._discover_files = _discover_files
++                cls._ignore_paths_patched = True
++            return cls
++        return super().__getattribute__(name)
++
++
++sys.modules[__name__].__class__ = _PatchModule
+ # For details: https://github.com/PyCQA/pylint/blob/main/LICENSE
+ # Copyright (c) https://github.com/PyCQA/pylint/blob/main/CONTRIBUTORS.txt
+2026-12-02 15:50:39,563 - INFO - Grading answer for pylint-dev__pylint-7080...
+2026-12-02 15:50:39,570 - INFO - report: {'pylint-dev__pylint-7080': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': False, 'resolved': False, 'infra_failure': False}}
+Result for pylint-dev__pylint-7080: resolved: False
+2026-12-02 15:50:39,573 - INFO - Attempting to stop container sweb.eval.pylint-dev__pylint-7080.deepseek-v3-think-dev-base-236110e5...
+2026-12-02 15:50:55,579 - INFO - Container sweb.eval.pylint-dev__pylint-7080.deepseek-v3-think-dev-base-236110e5 stopped successfully.
+2026-12-02 15:50:55,580 - INFO - Attempting to remove container sweb.eval.pylint-dev__pylint-7080.deepseek-v3-think-dev-base-236110e5...
+2026-12-02 15:50:55,665 - INFO - Container sweb.eval.pylint-dev__pylint-7080.deepseek-v3-think-dev-base-236110e5 removed successfully.
