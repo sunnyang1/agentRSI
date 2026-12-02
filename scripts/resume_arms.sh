@@ -14,6 +14,7 @@ SANDBOX=artifacts/sandbox-dev
 
 # The interrupted matplotlib run has no trace; remove it so it can be retried.
 rm -rf "$WORK/iterative/matplotlib__matplotlib-25332"
+rm -f "$ROOT/iterative-resume.jsonl" "$ROOT/iterative-resume.jsonl.partial"
 # The original client.json records all six dev tasks; keep it for provenance and
 # let this subset run write its own.
 if [ -f "$WORK/iterative/client.json" ] && [ ! -f "$WORK/iterative/client.full.json" ]; then

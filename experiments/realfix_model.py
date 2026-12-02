@@ -3,11 +3,26 @@
 from __future__ import annotations
 
 import math
+import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 from experiments.realfix import RealFixError
+
+MAX_ATTEMPTS = 3
+RETRY_DELAYS = (4.0, 15.0)
+_RETRYABLE_NAMES = {
+    "APIConnectionError",
+    "APITimeoutError",
+    "InternalServerError",
+    "RateLimitError",
+}
+
+
+def _is_retryable(exc: Exception) -> bool:
+    """Classify by name so the client can stay import-agnostic."""
+    return type(exc).__name__ in _RETRYABLE_NAMES
 
 
 @dataclass(frozen=True)
@@ -88,6 +103,20 @@ class OpenAICompatibleClient:
             self._client = OpenAI(**options)
         return self._client
 
+    def _create_with_retries(self, options: dict[str, Any]) -> Any:
+        """Retry transient provider failures; a retry is one logical model call."""
+        last_error: Exception | None = None
+        for attempt in range(MAX_ATTEMPTS):
+            try:
+                return self._get_client().chat.completions.create(**options)
+            except Exception as exc:  # noqa: BLE001 - classified by name below
+                if not _is_retryable(exc) or attempt == MAX_ATTEMPTS - 1:
+                    raise
+                last_error = exc
+                time.sleep(RETRY_DELAYS[attempt])
+        assert last_error is not None
+        raise last_error
+
     def generate(
         self,
         messages: Sequence[Mapping[str, Any]],
@@ -110,7 +139,7 @@ class OpenAICompatibleClient:
             options["extra_body"] = self.extra_body
         if self.reasoning_effort is not None:
             options["reasoning_effort"] = self.reasoning_effort
-        response = self._get_client().chat.completions.create(**options)
+        response = self._create_with_retries(options)
 
         try:
             text = response.choices[0].message.content

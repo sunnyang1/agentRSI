@@ -73,6 +73,52 @@ class FakeSDK:
         self.chat = SimpleNamespace(completions=self.completions)
 
 
+def test_transient_connection_error_is_retried(monkeypatch):
+    class APIConnectionError(Exception):
+        pass
+
+    class FlakyCompletions:
+        def __init__(self):
+            self.calls = 0
+
+        def create(self, **kwargs):
+            self.calls += 1
+            if self.calls < 3:
+                raise APIConnectionError("temporary")
+            return FakeResponse(text="recovered")
+
+    completions = FlakyCompletions()
+    sdk = SimpleNamespace(chat=SimpleNamespace(completions=completions))
+    monkeypatch.setattr("experiments.realfix_model.time.sleep", lambda _seconds: None)
+    client = OpenAICompatibleClient(model="model-x", client=sdk)
+
+    reply = client.generate([{"role": "user", "content": "x"}], seed=1)
+
+    assert reply.text == "recovered"
+    assert completions.calls == 3
+
+
+def test_non_retryable_error_is_raised_immediately():
+    class BadRequestError(Exception):
+        pass
+
+    class FailingCompletions:
+        def __init__(self):
+            self.calls = 0
+
+        def create(self, **kwargs):
+            self.calls += 1
+            raise BadRequestError("bad request")
+
+    completions = FailingCompletions()
+    sdk = SimpleNamespace(chat=SimpleNamespace(completions=completions))
+    client = OpenAICompatibleClient(model="model-x", client=sdk)
+
+    with pytest.raises(BadRequestError):
+        client.generate([{"role": "user", "content": "x"}], seed=1)
+    assert completions.calls == 1
+
+
 def test_extra_body_is_forwarded_only_when_configured():
     sdk = FakeSDK(FakeResponse())
     client = OpenAICompatibleClient(
