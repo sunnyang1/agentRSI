@@ -1,0 +1,29 @@
+2026-12-02 14:08:04,200 - INFO - Creating container for pylint-dev__pylint-7080...
+2026-12-02 14:08:04,314 - INFO - Container for pylint-dev__pylint-7080 created: 7a12cf8cb7f9980048080b594e6713ec77ec9e95d59a5050c2aee2829721f6d0
+2026-12-02 14:08:04,582 - INFO - Container for pylint-dev__pylint-7080 started: 7a12cf8cb7f9980048080b594e6713ec77ec9e95d59a5050c2aee2829721f6d0
+2026-12-02 14:08:04,588 - INFO - Intermediate patch for pylint-dev__pylint-7080 written to logs/evaluation/deepseek-pro-dev-base-583177a9/deepseek-v4-pro/pylint-dev__pylint-7080/patch.diff, now applying to container...
+2026-12-02 14:08:04,859 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-02 14:08:06,076 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-12-02 14:08:06,409 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-12-02 14:08:06,619 - INFO - Failed to apply patch to container: patch --batch --forward --fuzz=5 -p1 -i
+2026-12-02 14:08:06,695 - INFO - >>>>> Patch Apply Failed:
+patching file pylint/lint/expand_modules.py
+patch: **** malformed patch at line 329: --- 166,165 ----
+
+
+2026-12-02 14:08:06,699 - INFO - Traceback (most recent call last):
+  File "/mnt/c/Users/allen/Documents/Kimi/Workspaces/agentRSI/FIDES/.venv-linux/lib/python3.14/site-packages/swebench/harness/run_evaluation.py", line 333, in run_instance
+    raise EvaluationError(
+    ...<3 lines>...
+    )
+swebench.harness.utils.EvaluationError: Error in evaluation for pylint-dev__pylint-7080: >>>>> Patch Apply Failed:
+patching file pylint/lint/expand_modules.py
+patch: **** malformed patch at line 329: --- 166,165 ----
+
+
+Check (logs/evaluation/deepseek-pro-dev-base-583177a9/deepseek-v4-pro/pylint-dev__pylint-7080/run_instance.log) for more information.
+
+2026-12-02 14:08:06,699 - INFO - Attempting to stop container sweb.eval.pylint-dev__pylint-7080.deepseek-pro-dev-base-583177a9...
+2026-12-02 14:08:22,160 - INFO - Container sweb.eval.pylint-dev__pylint-7080.deepseek-pro-dev-base-583177a9 stopped successfully.
+2026-12-02 14:08:22,161 - INFO - Attempting to remove container sweb.eval.pylint-dev__pylint-7080.deepseek-pro-dev-base-583177a9...
+2026-12-02 14:08:22,365 - INFO - Container sweb.eval.pylint-dev__pylint-7080.deepseek-pro-dev-base-583177a9 removed successfully.

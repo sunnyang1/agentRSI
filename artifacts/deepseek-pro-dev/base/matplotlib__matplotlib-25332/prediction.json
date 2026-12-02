@@ -1,0 +1,5 @@
+{
+  "instance_id": "matplotlib__matplotlib-25332",
+  "model_name_or_path": "deepseek-v4-pro",
+  "model_patch": "--- a/lib/matplotlib/figure.py\n+++ b/lib/matplotlib/figure.py\n@@ -181,6 +181,9 @@ def _stale_figure_callback(self, val):\n         if self.figure:\n             self.figure.stale = val\n \n+    def __getstate__(self):\n+        return {**self.__dict__, \"_weakref\": None}\n+\n \n class Figure(FigureBase):\n     \"\"\"\n"
+}

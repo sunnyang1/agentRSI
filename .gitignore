@@ -64,6 +64,7 @@ artifacts/*
 !artifacts/predictions/
 !artifacts/dev/
 !artifacts/deepseek-dev/
+!artifacts/deepseek-pro-dev/
 !artifacts/heldout/
 !artifacts/pilot/
 artifacts/repositories/

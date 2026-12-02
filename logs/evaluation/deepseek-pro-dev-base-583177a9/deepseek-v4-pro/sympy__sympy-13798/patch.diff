@@ -1,0 +1,330 @@
+--- a/sympy/printing/latex.py
++++ b/sympy/printing/latex.py
+@@ -1,3 +1,4 @@
++from __future__ import print_function, division
+ """
+ A Printer for generating LaTeX code.
+ """
+@@ -15,6 +16,7 @@
+ from sympy.core import S, Add, Symbol, Mod
+ from sympy.core.alphabets import greeks
+ from sympy.core.operations import AssocOp
++from sympy.core.compatibility import default_sort_key, range
+ from sympy.core.function import _coeff_isneg, AppliedUndef, Derivative
+ from sympy.logic.boolalg import true
+ from sympy.printing.conventions import split_super_sub, requires_partial
+@@ -22,7 +24,7 @@
+ from sympy.printing.precedence import precedence_traditional
+ from sympy.printing.printer import Printer
+ from sympy.printing.str import StrPrinter
+-from sympy.core.compatibility import default_sort_key, range
++
+ 
+ from sympy.utilities.iterables import has_variety
+ 
+@@ -30,7 +32,7 @@
+ 
+ # Hand-picked functions which can be used directly in both LaTeX and MathJax
+ # Complete list at http://www.mathjax.org/docs/1.1/tex.html#supported-latex-commands
+-# This variable only contains those functions which sympy uses.
++# This variable only contains those functions which SymPy uses.
+ accepted_latex_functions = ['arcsin', 'arccos', 'arctan', 'sin', 'cos', 'tan',
+                             'sinh', 'cosh', 'tanh', 'sqrt', 'ln', 'log', 'sec',
+                             'csc', 'cot', 'coth', 're', 'im', 'frac', 'root',
+@@ -39,7 +41,7 @@
+ 
+ tex_greek_dictionary = {
+     'Alpha': 'A',
+-    'Beta': 'B',
++    'Beta': 'B',
+     'Gamma': r'\Gamma',
+     'Delta': r'\Delta',
+     'Epsilon': 'E',
+@@ -47,7 +49,7 @@
+     'Eta': 'H',
+     'Theta': r'\Theta',
+     'Iota': 'I',
+-    'Kappa': 'K',
++    'Kappa': 'K',
+     'Lambda': r'\Lambda',
+     'Mu': 'M',
+     'Nu': 'N',
+@@ -55,7 +57,7 @@
+     'Omicron': 'O',
+     'Pi': r'\Pi',
+     'Rho': 'P',
+-    'Sigma': r'\Sigma',
++    'Sigma': r'\Sigma',
+     'Tau': 'T',
+     'Upsilon': r'\Upsilon',
+     'Phi': r'\Phi',
+@@ -63,7 +65,7 @@
+     'Psi': r'\Psi',
+     'Omega': r'\Omega',
+     'alpha': r'\alpha',
+-    'beta': r'\beta',
++    'beta': r'\beta',
+     'gamma': r'\gamma',
+     'delta': r'\delta',
+     'epsilon': r'\epsilon',
+@@ -71,7 +73,7 @@
+     'eta': r'\eta',
+     'theta': r'\theta',
+     'iota': r'\iota',
+-    'kappa': r'\kappa',
++    'kappa': r'\kappa',
+     'lambda': r'\lambda',
+     'mu': r'\mu',
+     'nu': r'\nu',
+@@ -79,7 +81,7 @@
+     'omicron': 'o',
+     'pi': r'\pi',
+     'rho': r'\rho',
+-    'sigma': r'\sigma',
++    'sigma': r'\sigma',
+     'tau': r'\tau',
+     'upsilon': r'\upsilon',
+     'phi': r'\phi',
+@@ -87,7 +89,7 @@
+     'psi': r'\psi',
+     'omega': r'\omega',
+     'digamma': r'\digamma',
+-    'varkappa': r'\varkappa',
++    'varkappa': r'\varkappa',
+ }
+ 
+ other_symbols = set(['aleph', 'beth', 'gimel', 'daleth', 'hbar', 'ell',
+@@ -95,7 +97,7 @@
+ 
+ def latex(expr, **settings):
+     r"""
+-    Convert the given expression to LaTeX representation.
++    Convert the given expression to LaTeX string representation.
+ 
+     >>> from sympy import latex, pi, sin, asin, Integral, Matrix, Rational
+     >>> from sympy.abc import x, y, mu, r, tau
+@@ -103,7 +105,7 @@
+     >>> print(latex((2*tau)**Rational(7,2)))
+     \left(2 \tau\right)^{\frac{7}{2}}
+ 
+-    Not using a print statement for printing, results in double backslashes in
++    Not using a print statement for printing, results in double backslashes in
+     string output:
+ 
+     >>> latex((2*tau)**Rational(7,2))
+@@ -111,8 +113,8 @@
+ 
+     >>> print(latex((2*mu)**Rational(7,2), mode='plain'))
+     \left(2 \mu\right)^{\frac{7}{2}}
+ 
+-    >>> print(latex((2*tau)**Rational(7,2), inline=True))
++    >>> print(latex((2*tau)**Rational(7,2), inline=True))
+     $\left(2 \tau\right)^{7 / 2}$
+ 
+     >>> print(latex((2*mu)**Rational(7,2), mode='inline'))
+@@ -119,8 +121,8 @@
+ 
+     >>> print(latex((2*mu)**Rational(7,2), mode='equation*'))
+     \begin{equation*}\left(2 \mu\right)^{\frac{7}{2}}\end{equation*}
+ 
+-    >>> print(latex((2*mu)**Rational(7,2), mode='equation'))
++    >>> print(latex((2*mu)**Rational(7,2), mode='equation'))
+     \begin{equation}\left(2 \mu\right)^{\frac{7}{2}}\end{equation}
+     """
+     return LatexPrinter(settings).doprint(expr)
+@@ -127,8 +129,8 @@
+ 
+ class LatexPrinter(Printer):
+     printmethod = "_latex"
+ 
+-    _default_settings = {
++    _default_settings = {
+         "order": None,
+         "mode": "plain",
+         "itex": False,
+@@ -135,7 +137,7 @@
+         "fold_frac_powers": False,
+         "fold_func_brackets": False,
+         "fold_short_frac": None,
+-        "long_frac_ratio": None,
++        "long_frac_ratio": None,
+         "mul_symbol": None,
+         "inv_trig_style": "abbreviated",
+         "mat_str": None,
+@@ -143,7 +145,7 @@
+         "mat_delim": "[",
+         "symbol_names": {},
+         "root_notation": True,
+-        "mul_symbol": None,
++        "mul_symbol": None,
+     }
+ 
+     def __init__(self, settings=None):
+@@ -151,7 +153,7 @@
+ 
+         self._settings = self._default_settings.copy()
+         self._settings.update(settings)
+-        self._settings['mul_symbol_latex'] = \
++        self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+ 
+@@ -159,7 +161,7 @@
+         self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+-        self._settings['mul_symbol_latex'] = \
++        self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+ 
+@@ -167,7 +169,7 @@
+         self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+-        self._settings['mul_symbol_latex'] = \
++        self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+ 
+@@ -175,7 +177,7 @@
+         self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+-        self._settings['mul_symbol_latex'] = \
++        self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+ 
+@@ -183,7 +185,7 @@
+         self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+-        self._settings['mul_symbol_latex'] = \
++        self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+ 
+@@ -191,7 +193,7 @@
+         self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+-        self._settings['mul_symbol_latex'] = \
++        self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+ 
+@@ -199,7 +201,7 @@
+         self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+-        self._settings['mul_symbol_latex'] = \
++        self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+ 
+@@ -207,7 +209,7 @@
+         self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+-        self._settings['mul_symbol_latex'] = \
++        self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+ 
+@@ -215,7 +217,7 @@
+         self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+-        self._settings['mul_symbol_latex'] = \
++        self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+ 
+@@ -223,7 +225,7 @@
+         self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+-        self._settings['mul_symbol_latex'] = \
++        self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+ 
+@@ -231,7 +233,7 @@
+         self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+-        self._settings['mul_symbol_latex'] = \
++        self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+ 
+@@ -239,7 +241,7 @@
+         self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+-        self._settings['mul_symbol_latex'] = \
++        self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+ 
+@@ -247,7 +249,7 @@
+         self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+-        self._settings['mul_symbol_latex'] = \
++        self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+ 
+@@ -255,7 +257,7 @@
+         self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+-        self._settings['mul_symbol_latex'] = \
++        self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+ 
+@@ -263,7 +265,7 @@
+         self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+-        self._settings['mul_symbol_latex'] = \
++        self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+ 
+@@ -271,7 +273,7 @@
+         self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+-        self._settings['mul_symbol_latex'] = \
++        self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+ 
+@@ -279,7 +281,7 @@
+         self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+-        self._settings['mul_symbol_latex'] = \
++        self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+ 
+@@ -287,7 +289,7 @@
+         self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+-        self._settings['mul_symbol_latex'] = \
++        self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+ 
+@@ -295,4 +297,4 @@
+         self._settings['mul_symbol_latex'] = \
+             {None: "", "dot": " \\cdot ", "ldot": " \\, . \\, ",
+              "times": " \\times "}[self._settings['mul_symbol']]
+-        self._settings['mul_symbol_latex'] = \
++        self._settings['mul

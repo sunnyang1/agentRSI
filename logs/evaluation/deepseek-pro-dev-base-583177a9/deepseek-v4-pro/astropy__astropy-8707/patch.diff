@@ -1,0 +1,24 @@
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -129,7 +129,10 @@ class Card(_Verify):
+ 
+     @classmethod
+     def fromstring(cls, image):
++        if isinstance(image, bytes):
++            image = image.decode('ascii')
++
+         """
+         Construct a `Card` object from a (raw) string. It will pad the string
+         if it is not the length of a card image (80 columns).  If the card
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -91,6 +91,9 @@ class Header:
+ 
+     @classmethod
+     def fromstring(cls, data, sep=''):
++        if isinstance(data, bytes):
++            data = data.decode('ascii')
++
+         """
+         Creates an HDU header from a byte string containing the entire header
+         data.

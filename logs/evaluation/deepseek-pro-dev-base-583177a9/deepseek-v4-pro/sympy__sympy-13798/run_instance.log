@@ -1,0 +1,99 @@
+2026-12-02 14:08:40,545 - INFO - Creating container for sympy__sympy-13798...
+2026-12-02 14:08:40,654 - INFO - Container for sympy__sympy-13798 created: c5de32a5a0bebe56f9d324f4252c9912ba6c0215cb055dccb2b0e0d64f13c6b1
+2026-12-02 14:08:40,877 - INFO - Container for sympy__sympy-13798 started: c5de32a5a0bebe56f9d324f4252c9912ba6c0215cb055dccb2b0e0d64f13c6b1
+2026-12-02 14:08:40,881 - INFO - Intermediate patch for sympy__sympy-13798 written to logs/evaluation/deepseek-pro-dev-base-583177a9/deepseek-v4-pro/sympy__sympy-13798/patch.diff, now applying to container...
+2026-12-02 14:08:41,134 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-02 14:08:41,770 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-12-02 14:08:42,107 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-12-02 14:08:42,290 - INFO - Failed to apply patch to container: patch --batch --forward --fuzz=5 -p1 -i
+2026-12-02 14:08:42,366 - INFO - >>>>> Patch Apply Failed:
+patching file sympy/printing/latex.py
+Hunk #1 succeeded at 1 with fuzz 2.
+Hunk #2 succeeded at 16 with fuzz 3.
+Hunk #3 succeeded at 25 with fuzz 3 (offset 1 line).
+Hunk #4 succeeded at 32 with fuzz 2.
+Hunk #5 succeeded at 40 (offset -1 lines).
+Hunk #6 succeeded at 48 (offset -1 lines).
+Hunk #8 FAILED at 65.
+Hunk #9 FAILED at 73.
+Hunk #10 FAILED at 81.
+Hunk #11 succeeded at 69 with fuzz 3 (offset -20 lines).
+Hunk #12 succeeded at 2079 (offset 1982 lines).
+Hunk #13 FAILED at 105.
+Hunk #14 FAILED at 113.
+Hunk #15 succeeded at 2116 with fuzz 4 (offset 1995 lines).
+Hunk #16 FAILED at 129.
+Hunk #17 FAILED at 137.
+Hunk #18 FAILED at 145.
+Hunk #19 FAILED at 153.
+Hunk #20 FAILED at 161.
+Hunk #21 FAILED at 169.
+Hunk #22 FAILED at 177.
+Hunk #23 FAILED at 185.
+Hunk #24 FAILED at 193.
+Hunk #25 FAILED at 201.
+Hunk #26 FAILED at 209.
+Hunk #27 FAILED at 217.
+Hunk #28 FAILED at 225.
+Hunk #29 FAILED at 233.
+Hunk #30 FAILED at 241.
+Hunk #31 FAILED at 249.
+Hunk #32 FAILED at 257.
+Hunk #33 FAILED at 265.
+Hunk #34 FAILED at 273.
+Hunk #35 FAILED at 281.
+Hunk #36 FAILED at 289.
+Hunk #37 FAILED at 297.
+27 out of 37 hunks FAILED -- saving rejects to file sympy/printing/latex.py.rej
+
+2026-12-02 14:08:42,369 - INFO - Traceback (most recent call last):
+  File "/mnt/c/Users/allen/Documents/Kimi/Workspaces/agentRSI/FIDES/.venv-linux/lib/python3.14/site-packages/swebench/harness/run_evaluation.py", line 333, in run_instance
+    raise EvaluationError(
+    ...<3 lines>...
+    )
+swebench.harness.utils.EvaluationError: Error in evaluation for sympy__sympy-13798: >>>>> Patch Apply Failed:
+patching file sympy/printing/latex.py
+Hunk #1 succeeded at 1 with fuzz 2.
+Hunk #2 succeeded at 16 with fuzz 3.
+Hunk #3 succeeded at 25 with fuzz 3 (offset 1 line).
+Hunk #4 succeeded at 32 with fuzz 2.
+Hunk #5 succeeded at 40 (offset -1 lines).
+Hunk #6 succeeded at 48 (offset -1 lines).
+Hunk #8 FAILED at 65.
+Hunk #9 FAILED at 73.
+Hunk #10 FAILED at 81.
+Hunk #11 succeeded at 69 with fuzz 3 (offset -20 lines).
+Hunk #12 succeeded at 2079 (offset 1982 lines).
+Hunk #13 FAILED at 105.
+Hunk #14 FAILED at 113.
+Hunk #15 succeeded at 2116 with fuzz 4 (offset 1995 lines).
+Hunk #16 FAILED at 129.
+Hunk #17 FAILED at 137.
+Hunk #18 FAILED at 145.
+Hunk #19 FAILED at 153.
+Hunk #20 FAILED at 161.
+Hunk #21 FAILED at 169.
+Hunk #22 FAILED at 177.
+Hunk #23 FAILED at 185.
+Hunk #24 FAILED at 193.
+Hunk #25 FAILED at 201.
+Hunk #26 FAILED at 209.
+Hunk #27 FAILED at 217.
+Hunk #28 FAILED at 225.
+Hunk #29 FAILED at 233.
+Hunk #30 FAILED at 241.
+Hunk #31 FAILED at 249.
+Hunk #32 FAILED at 257.
+Hunk #33 FAILED at 265.
+Hunk #34 FAILED at 273.
+Hunk #35 FAILED at 281.
+Hunk #36 FAILED at 289.
+Hunk #37 FAILED at 297.
+27 out of 37 hunks FAILED -- saving rejects to file sympy/printing/latex.py.rej
+
+Check (logs/evaluation/deepseek-pro-dev-base-583177a9/deepseek-v4-pro/sympy__sympy-13798/run_instance.log) for more information.
+
+2026-12-02 14:08:42,371 - INFO - Attempting to stop container sweb.eval.sympy__sympy-13798.deepseek-pro-dev-base-583177a9...
+2026-12-02 14:08:57,684 - INFO - Container sweb.eval.sympy__sympy-13798.deepseek-pro-dev-base-583177a9 stopped successfully.
+2026-12-02 14:08:57,685 - INFO - Attempting to remove container sweb.eval.sympy__sympy-13798.deepseek-pro-dev-base-583177a9...
+2026-12-02 14:08:57,797 - INFO - Container sweb.eval.sympy__sympy-13798.deepseek-pro-dev-base-583177a9 removed successfully.

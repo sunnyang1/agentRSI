@@ -1,0 +1,81 @@
+{
+  "suite": "FIDES-Eval RealFix-30 controlled comparison",
+  "plan_version": "realfix-experiment-plan-v1",
+  "status": "planned_not_run",
+  "manifest_sha256": "f7c0e64ff7bb92a9d1da11a532b7d4b8ec7198c26fb5f9b1e303e41212d969f7",
+  "task_ids": [
+    "sympy__sympy-13798",
+    "pytest-dev__pytest-5631",
+    "sympy__sympy-17318",
+    "django__django-16100",
+    "sympy__sympy-18211",
+    "sphinx-doc__sphinx-9230",
+    "django__django-11880",
+    "django__django-13809",
+    "astropy__astropy-13453",
+    "sphinx-doc__sphinx-9711",
+    "astropy__astropy-8707",
+    "scikit-learn__scikit-learn-25747",
+    "astropy__astropy-7671",
+    "matplotlib__matplotlib-24026",
+    "sphinx-doc__sphinx-8056",
+    "pylint-dev__pylint-7080",
+    "scikit-learn__scikit-learn-11578",
+    "matplotlib__matplotlib-24570",
+    "scikit-learn__scikit-learn-13779",
+    "pylint-dev__pylint-6386",
+    "matplotlib__matplotlib-25332",
+    "pydata__xarray-4356",
+    "pydata__xarray-3677",
+    "pytest-dev__pytest-7982",
+    "psf__requests-2931",
+    "pytest-dev__pytest-7432",
+    "mwaskom__seaborn-3187",
+    "psf__requests-1142",
+    "pallets__flask-5014",
+    "mwaskom__seaborn-3069"
+  ],
+  "common": {
+    "model_name_or_path": "deepseek-v4-pro",
+    "scaffold": "realfix-scaffold-v2",
+    "seed": 1,
+    "budget_per_task": {
+      "token_budget": 50000,
+      "model_call_budget": 12
+    }
+  },
+  "budget_semantics": "Equal per-task caps, not proof of equal consumption. Record actual tokens, model calls, wall time, and cost for every arm.",
+  "arms": [
+    {
+      "arm": "base",
+      "run_id_stem": "realfix30-5b495794b553-base-seed1",
+      "predictions_file": "predictions/base.jsonl",
+      "official_report": "logs/evaluation/realfix30-5b495794b553-base-seed1-<prediction-sha256-prefix>/results.json"
+    },
+    {
+      "arm": "iterative",
+      "run_id_stem": "realfix30-5b495794b553-iterative-seed1",
+      "predictions_file": "predictions/iterative.jsonl",
+      "official_report": "logs/evaluation/realfix30-5b495794b553-iterative-seed1-<prediction-sha256-prefix>/results.json"
+    },
+    {
+      "arm": "greedy",
+      "run_id_stem": "realfix30-5b495794b553-greedy-seed1",
+      "predictions_file": "predictions/greedy.jsonl",
+      "official_report": "logs/evaluation/realfix30-5b495794b553-greedy-seed1-<prediction-sha256-prefix>/results.json"
+    },
+    {
+      "arm": "fides_single_line",
+      "run_id_stem": "realfix30-5b495794b553-fides_single_line-seed1",
+      "predictions_file": "predictions/fides_single_line.jsonl",
+      "official_report": "logs/evaluation/realfix30-5b495794b553-fides_single_line-seed1-<prediction-sha256-prefix>/results.json"
+    },
+    {
+      "arm": "fides_full_archive",
+      "run_id_stem": "realfix30-5b495794b553-fides_full_archive-seed1",
+      "predictions_file": "predictions/fides_full_archive.jsonl",
+      "official_report": "logs/evaluation/realfix30-5b495794b553-fides_full_archive-seed1-<prediction-sha256-prefix>/results.json"
+    }
+  ],
+  "boundary": "Configuration only; no predictions were generated and no evaluation was run."
+}

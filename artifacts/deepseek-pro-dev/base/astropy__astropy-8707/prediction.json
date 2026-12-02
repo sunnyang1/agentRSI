@@ -1,0 +1,5 @@
+{
+  "instance_id": "astropy__astropy-8707",
+  "model_name_or_path": "deepseek-v4-pro",
+  "model_patch": "--- a/astropy/io/fits/card.py\n+++ b/astropy/io/fits/card.py\n@@ -129,7 +129,10 @@ class Card(_Verify):\n \n     @classmethod\n     def fromstring(cls, image):\n+        if isinstance(image, bytes):\n+            image = image.decode('ascii')\n+\n         \"\"\"\n         Construct a `Card` object from a (raw) string. It will pad the string\n         if it is not the length of a card image (80 columns).  If the card\n--- a/astropy/io/fits/header.py\n+++ b/astropy/io/fits/header.py\n@@ -91,6 +91,9 @@ class Header:\n \n     @classmethod\n     def fromstring(cls, data, sep=''):\n+        if isinstance(data, bytes):\n+            data = data.decode('ascii')\n+\n         \"\"\"\n         Creates an HDU header from a byte string containing the entire header\n         data.\n"
+}

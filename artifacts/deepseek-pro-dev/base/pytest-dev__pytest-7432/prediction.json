@@ -1,0 +1,5 @@
+{
+  "instance_id": "pytest-dev__pytest-7432",
+  "model_name_or_path": "deepseek-v4-pro",
+  "model_patch": "--- a/src/_pytest/skipping.py\n+++ b/src/_pytest/skipping.py\n@@ -238,7 +238,7 @@ def pytest_runtest_makereport(item: Item, call: CallInfo[None]):\n         rep.outcome = \"failed\"\n     elif item.config.option.runxfail:\n         pass  # don't interfere\n-    elif call.excinfo and isinstance(call.excinfo.value, xfail.Exception):\n+    elif call.excinfo and isinstance(call.excinfo.value, xfail.Exception):\n         assert call.excinfo.value.msg is not None\n         rep.wasxfail = \"reason: \" + call.excinfo.value.msg\n         rep.outcome = \"skipped\"\n@@ -258,7 +258,7 @@ def pytest_runtest_makereport(item: Item, call: CallInfo[None]):\n     elif (\n         item._store.get(skipped_by_mark_key, True)\n         and rep.skipped\n-        and type(rep.longrepr) is tuple\n+        and type(rep.longrepr) is tuple\n     ):\n         # skipped by mark.skipif; change the location of the failure\n         # to point to the item definition, otherwise it will display\n"
+}

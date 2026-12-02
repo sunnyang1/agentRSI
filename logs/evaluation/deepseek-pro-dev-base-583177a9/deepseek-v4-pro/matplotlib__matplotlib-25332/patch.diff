@@ -1,0 +1,12 @@
+--- a/lib/matplotlib/figure.py
++++ b/lib/matplotlib/figure.py
+@@ -181,6 +181,9 @@ def _stale_figure_callback(self, val):
+         if self.figure:
+             self.figure.stale = val
+ 
++    def __getstate__(self):
++        return {**self.__dict__, "_weakref": None}
++
+ 
+ class Figure(FigureBase):
+     """

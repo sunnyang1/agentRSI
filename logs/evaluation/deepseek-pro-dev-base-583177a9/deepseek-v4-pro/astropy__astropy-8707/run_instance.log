@@ -1,0 +1,31 @@
+2026-12-02 14:08:04,203 - INFO - Creating container for astropy__astropy-8707...
+2026-12-02 14:08:04,312 - INFO - Container for astropy__astropy-8707 created: 29ea3b4be818265f51985353e5c831463060fa9172bfe562a28f61e208b00597
+2026-12-02 14:08:04,599 - INFO - Container for astropy__astropy-8707 started: 29ea3b4be818265f51985353e5c831463060fa9172bfe562a28f61e208b00597
+2026-12-02 14:08:04,607 - INFO - Intermediate patch for astropy__astropy-8707 written to logs/evaluation/deepseek-pro-dev-base-583177a9/deepseek-v4-pro/astropy__astropy-8707/patch.diff, now applying to container...
+2026-12-02 14:08:04,848 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-02 14:08:05,722 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-12-02 14:08:06,146 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-12-02 14:08:06,329 - INFO - Failed to apply patch to container: patch --batch --forward --fuzz=5 -p1 -i
+2026-12-02 14:08:06,412 - INFO - >>>>> Patch Apply Failed:
+patching file astropy/io/fits/card.py
+Hunk #1 FAILED at 129.
+Hunk #2 succeeded at 91 with fuzz 3.
+1 out of 2 hunks FAILED -- saving rejects to file astropy/io/fits/card.py.rej
+
+2026-12-02 14:08:06,423 - INFO - Traceback (most recent call last):
+  File "/mnt/c/Users/allen/Documents/Kimi/Workspaces/agentRSI/FIDES/.venv-linux/lib/python3.14/site-packages/swebench/harness/run_evaluation.py", line 333, in run_instance
+    raise EvaluationError(
+    ...<3 lines>...
+    )
+swebench.harness.utils.EvaluationError: Error in evaluation for astropy__astropy-8707: >>>>> Patch Apply Failed:
+patching file astropy/io/fits/card.py
+Hunk #1 FAILED at 129.
+Hunk #2 succeeded at 91 with fuzz 3.
+1 out of 2 hunks FAILED -- saving rejects to file astropy/io/fits/card.py.rej
+
+Check (logs/evaluation/deepseek-pro-dev-base-583177a9/deepseek-v4-pro/astropy__astropy-8707/run_instance.log) for more information.
+
+2026-12-02 14:08:06,424 - INFO - Attempting to stop container sweb.eval.astropy__astropy-8707.deepseek-pro-dev-base-583177a9...
+2026-12-02 14:08:22,161 - INFO - Container sweb.eval.astropy__astropy-8707.deepseek-pro-dev-base-583177a9 stopped successfully.
+2026-12-02 14:08:22,163 - INFO - Attempting to remove container sweb.eval.astropy__astropy-8707.deepseek-pro-dev-base-583177a9...
+2026-12-02 14:08:22,289 - INFO - Container sweb.eval.astropy__astropy-8707.deepseek-pro-dev-base-583177a9 removed successfully.
