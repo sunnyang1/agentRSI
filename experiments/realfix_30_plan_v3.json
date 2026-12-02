@@ -1,7 +1,7 @@
 {
   "suite": "FIDES-Eval RealFix-30 controlled comparison",
-  "plan_version": "realfix-experiment-plan-v1",
-  "status": "planned_not_run",
+  "plan_version": "realfix-experiment-plan-v3",
+  "status": "dev_base_calibrated_dev_arms_pending",
   "manifest_sha256": "f7c0e64ff7bb92a9d1da11a532b7d4b8ec7198c26fb5f9b1e303e41212d969f7",
   "task_ids": [
     "sympy__sympy-13798",
@@ -44,6 +44,42 @@
       "model_call_budget": 12
     }
   },
+  "frozen_decoding": {
+    "base_url": "https://api.deepseek.com/v1",
+    "api_key_env": "DEEPSEEK_API_KEY",
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "max_output_tokens_per_call": 32768,
+    "reasoning_effort": "low",
+    "structured_edits": "start_line/end_line over numbered SOURCE CONTEXT",
+    "cli_flags": [
+      "--max-output-tokens 32768",
+      "--reasoning-effort low"
+    ],
+    "note": "Passing the flags above is mandatory; omitting --reasoning-effort reverts to the provider default and is a different configuration."
+  },
+  "calibration_evidence": {
+    "dev_base_thinking_low": {
+      "run_id": "deepseek-v3-think-dev-base-236110e5",
+      "resolved": "2/6",
+      "admissible_candidates": "5/6",
+      "empty_patch_ids": ["matplotlib__matplotlib-25332"],
+      "empty_patch_root_cause": "SOURCE CONTEXT did not include lib/matplotlib/cbook.py; the model issued line 2893 for a 2278-line file and the edit was rejected before the sandbox",
+      "infra_failures": 0
+    },
+    "dev_base_thinking_disabled": {
+      "run_id": "deepseek-v3-dev-base-f992640b",
+      "resolved": "1/6",
+      "admissible_candidates": "6/6",
+      "infra_failures": 0
+    },
+    "g1": {
+      "resolved_criterion": "met (2/6 >= 2/6)",
+      "admissibility_criterion": "not met (5/6 = 83.3% < 90%)",
+      "status": "partially_met",
+      "waiver": "none: do not claim G1 as fully met until the context-selection issue is fixed and base dev is recalibrated"
+    }
+  },
   "budget_semantics": "Equal per-task caps, not proof of equal consumption. Record actual tokens, model calls, wall time, and cost for every arm.",
   "arms": [
     {
@@ -77,5 +113,5 @@
       "official_report": "logs/evaluation/realfix30-119460e7c5b5-fides_full_archive-seed1-<prediction-sha256-prefix>/results.json"
     }
   ],
-  "boundary": "Configuration only; no predictions were generated and no evaluation was run."
+  "boundary": "Configuration plus six-task base dev calibration only. No five-arm dev run, no held-out run, no comparison or significance result under this plan. Historical 86/150 coverage and 0/30 belong to the earlier 3B/v2 baseline and must not be compared with this plan."
 }

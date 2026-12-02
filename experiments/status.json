@@ -1,0 +1,72 @@
+{
+  "schema_version": "fides-realfix-status-v1",
+  "updated_at": "2026-12-02T16:50:50+08:00",
+  "source_of_truth": "This file is the machine-readable status anchor. STATUS_AND_ROADMAP.md is the human-readable narrative; if they disagree, the artifacts listed here win.",
+  "repository": {
+    "head": "759f41e",
+    "branch": "main",
+    "clean_at_update": true,
+    "recent_commits": [
+      "382a16d feat(realfix): scaffold v3 structured line-range edits",
+      "759f41e feat(realfix): thinking-enabled flash baseline (2/6 dev)"
+    ]
+  },
+  "active_plan": "experiments/realfix_30_plan_v3.json",
+  "baseline": {
+    "model": "deepseek-flash",
+    "scaffold": "realfix-scaffold-v3",
+    "reasoning_effort": "low",
+    "max_output_tokens_per_call": 32768,
+    "seed": 1,
+    "budget_caps_per_task": {"token_budget": 50000, "model_call_budget": 12},
+    "baseline_note": "Caps are not matched compute; ledger every arm's actual calls, tokens, wall time and cost."
+  },
+  "gates": {
+    "G0": {"status": "met", "evidence": "Docker 29.9.3, WSL swebench 5.0.2, one official single-instance eval reproduced on 2026-12-02"},
+    "G1": {
+      "status": "partially_met",
+      "resolved_criterion": "met: 2/6 dev resolved by deepseek-v3-think-dev-base-236110e5",
+      "admissibility_criterion": "not met: 5/6 admissible = 83.3%, target >= 90%",
+      "empty_patch": "matplotlib__matplotlib-25332",
+      "root_cause": "SOURCE CONTEXT omitted lib/matplotlib/cbook.py; model emitted an out-of-range line number (2893 for a 2278-line file); edit rejected before sandbox",
+      "action": "Fix context selection, then recalibrate base dev; do not claim G1 fully met or proceed to held-out on a waiver"
+    },
+    "G2": {"status": "not_started"},
+    "G3": {"status": "not_started"}
+  },
+  "calibration_runs": [
+    {"run_id": "deepseek-v3-dev-base-f992640b", "config": "flash/v3/thinking disabled/4096", "resolved": "1/6", "admissible": "6/6", "infra_failures": 0},
+    {"run_id": "deepseek-v3-pro-dev-base-8b22f9a3", "config": "v4-pro/v3/thinking disabled", "resolved": "0/6", "admissible": "3/6", "infra_failures": 0},
+    {"run_id": "deepseek-v3-think-dev-base-236110e5", "config": "flash/v3/thinking low/32768", "resolved": "2/6", "admissible": "5/6", "infra_failures": 0}
+  ],
+  "coverage_under_active_plan": {
+    "dev": {"base": "6/6 generated, 6/6 officially scored", "iterative": "0/6", "greedy": "0/6", "fides_single_line": "0/6", "fides_full_archive": "0/6"},
+    "held_out": "0/24 under this plan",
+    "five_arm_comparison": "not run",
+    "comparison_or_significance": "not run"
+  },
+  "test_evidence": {
+    "command": ".venv/Scripts/python.exe -m pytest tests/test_realfix_edits.py tests/test_realfix_runner.py tests/test_realfix_run_cli.py -q",
+    "result": "25 passed at 2026-12-02 16:45",
+    "caveat": "Host safe-delete plugin emitted an EPERM cleanup error after pytest output; it is not a test failure but makes the process exit code unreliable in this shell."
+  },
+  "blockers": [
+    {"id": "model-key", "detail": "DEEPSEEK_API_KEY is absent from both the agent shell and PowerShell process; hosted generation cannot start."},
+    {"id": "sandbox", "detail": "wsl.exe is blocked by the command security policy in this session; the official WSL sandbox path cannot be launched here. Docker 29.9.3 is available but the WSL-based harness path has not been substituted."},
+    {"id": "context-selection", "detail": "Documentation files crowd out source files in GitRepositoryReader.context() for matplotlib-25332, causing a hallucinated line range and 1 of 6 empty patches."}
+  ],
+  "next_actions": [
+    "Fix context selection so source files are present for code-edit tasks; add a regression test and recalibrate base dev (6 tasks) under the frozen decoding flags.",
+    "Only after G1 is unambiguous, run five arms x 6 dev with the frozen plan, recording promotions, archive entries, neutral-bridge parents and actual cost.",
+    "Apply the Go/No-Go criteria before touching held-out; do not reuse the old 86/150 matrix or 0/30 score across baselines."
+  ],
+  "claims_allowed": [
+    "The v3 scaffold removed all apply/evaluation errors on six flash dev tasks with thinking disabled (6/6 admissible).",
+    "Flash + v3 + thinking(low) resolved 2 of 6 dev tasks with zero infrastructure failures."
+  ],
+  "claims_forbidden": [
+    "G1 is fully met.",
+    "Governed search outperforms greedy/iterative search.",
+    "Any held-out or significance claim under plan v3."
+  ]
+}
