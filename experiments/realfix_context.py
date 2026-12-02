@@ -365,6 +365,8 @@ class GitRepositoryReader:
         problem_statement: str,
         max_files: int = 8,
         max_chars: int = 60000,
+        *,
+        numbered: bool = False,
     ) -> str:
         """Build a bounded prompt containing the issue and base-version source files.
 
@@ -427,6 +429,11 @@ class GitRepositoryReader:
             if truncated:
                 marker = "\n[file truncated]\n"
                 body = content[: max(0, body_budget - len(marker))] + marker[:body_budget]
+            if numbered:
+                body = "".join(
+                    f"{line_number:6d} | {line}\n"
+                    for line_number, line in enumerate(body.splitlines(), 1)
+                )
             output += header + body + footer
             included += 1
             if truncated:

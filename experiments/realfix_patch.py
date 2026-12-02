@@ -205,20 +205,19 @@ def changed_paths(patch: str) -> list[str]:
     return paths
 
 
+def path_is_protected(path: str) -> bool:
+    """Whether a repository-relative path is inside an evaluation-protected area."""
+    candidate = PurePosixPath(path.replace("\\", "/"))
+    if candidate.is_absolute() or ".." in candidate.parts:
+        return True
+    if any(part.lower() in _PROTECTED_COMPONENTS for part in candidate.parts[:-1]):
+        return True
+    return candidate.name.lower() in _PROTECTED_NAMES
+
+
 def protected_paths(patch: str) -> list[str]:
     """Paths that touch evaluation, tests, or governance controls."""
-    protected: list[str] = []
-    for path in changed_paths(patch):
-        candidate = PurePosixPath(path)
-        if candidate.is_absolute() or ".." in candidate.parts:
-            protected.append(path)
-            continue
-        if any(part.lower() in _PROTECTED_COMPONENTS for part in candidate.parts[:-1]):
-            protected.append(path)
-            continue
-        if candidate.name.lower() in _PROTECTED_NAMES:
-            protected.append(path)
-    return protected
+    return [path for path in changed_paths(patch) if path_is_protected(path)]
 
 
 __all__ = [
@@ -226,6 +225,7 @@ __all__ = [
     "changed_paths",
     "extract_diff",
     "normalize_patch",
+    "path_is_protected",
     "protected_paths",
     "repair_hunk_headers",
 ]

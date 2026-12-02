@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 
 import pytest
@@ -30,7 +31,7 @@ def _task(split: str = "dev") -> dict[str, str]:
 def _common(calls: int = 3, tokens: int = 1000) -> dict:
     return {
         "model_name_or_path": "model-x",
-        "scaffold": "realfix-scaffold-v2",
+        "scaffold": "realfix-scaffold-v3",
         "seed": 7,
         "budget_per_task": {"token_budget": tokens, "model_call_budget": calls},
     }
@@ -187,6 +188,75 @@ def test_held_out_uses_only_manifest_task_fields_in_prompt(tmp_path):
     assert task["problem_statement"] in prompt
     assert "gold patch" not in prompt.lower()
     assert "test patch content" not in prompt.lower()
+
+
+def test_structured_edits_are_converted_to_an_applicable_diff(tmp_path):
+    repository, commit = make_repository(tmp_path)
+    response = json.dumps(
+        {
+            "edits": [
+                {
+                    "path": "src/parser.py",
+                    "old": 'VALUE = "old"',
+                    "new": 'VALUE = "new"',
+                }
+            ]
+        }
+    )
+    model = _FakeModel([response])
+    runner = RealFixTaskRunner(model, _common(calls=1), tmp_path / "work")
+    task = {**_task(), "base_commit": commit}
+
+    result = runner.run(
+        task,
+        arm="base",
+        repository_context="SOURCE CONTEXT",
+        evaluator=lambda patch: Evaluation(admissible=True, failed_tests=0, error_tests=0),
+        repository=repository,
+    )
+
+    patch = result.prediction["model_patch"]
+    assert patch.startswith("diff --git a/src/parser.py b/src/parser.py\n")
+    assert 'VALUE = "new"' in patch
+    applied = subprocess.run(
+        ["git", "-C", str(repository), "apply", "--check", "-"],
+        input=patch,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert applied.returncode == 0
+    trace = json.loads(result.trace_path.read_text(encoding="utf-8"))
+    assert trace["patch_pipeline"]["edit_errors"] == 0
+
+
+def test_edit_error_is_retried_with_feedback(tmp_path):
+    repository, commit = make_repository(tmp_path)
+    bad = json.dumps({"edits": [{"path": "src/parser.py", "old": "NOT IN FILE", "new": "x"}]})
+    good = json.dumps(
+        {"edits": [{"path": "src/parser.py", "old": 'VALUE = "old"', "new": 'VALUE = "new"'}]}
+    )
+    model = _FakeModel([bad, good])
+    runner = RealFixTaskRunner(model, _common(calls=2), tmp_path / "work")
+    task = {**_task(), "base_commit": commit}
+    evaluated: list[str] = []
+
+    result = runner.run(
+        task,
+        arm="iterative",
+        repository_context="SOURCE CONTEXT",
+        evaluator=lambda patch: (
+            evaluated.append(patch) or Evaluation(admissible=True, failed_tests=0, error_tests=0)
+        ),
+        repository=repository,
+    )
+
+    assert len(model.calls) == 2
+    assert "not found verbatim" in json.dumps(model.calls[1]["messages"])
+    assert len(evaluated) == 1
+    assert 'VALUE = "new"' in result.prediction["model_patch"]
+    trace = json.loads(result.trace_path.read_text(encoding="utf-8"))
+    assert trace["patch_pipeline"]["edit_errors"] == 1
 
 
 def test_gate_rejects_bad_patch_and_retries_with_feedback(tmp_path):

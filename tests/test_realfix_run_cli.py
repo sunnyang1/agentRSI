@@ -18,7 +18,7 @@ def _plan(manifest):
     return build_experiment_plan(
         manifest,
         model_name_or_path="model-x",
-        scaffold="realfix-scaffold-v2",
+        scaffold="realfix-scaffold-v3",
         seed=7,
         token_budget=1000,
         model_call_budget=3,
@@ -112,7 +112,7 @@ def test_offline_single_dev_cli_generation_is_not_an_official_eval(tmp_path, mon
         def __init__(self, repository):
             self.repository = repository
 
-        def context(self, base_commit, problem_statement):
+        def context(self, base_commit, problem_statement, **kwargs):
             return f"PROBLEM STATEMENT\n{problem_statement}\nBASE SOURCE\nVALUE = 1"
 
     monkeypatch.setattr("experiments.exp_fides_realfix_run.OpenAICompatibleClient", FakeModel)

@@ -1,0 +1,9 @@
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -1,4 +1,4 @@
+-# Licensed under a 3-clause BSD style license - see PYFITS.rst
++# placeholder
+ 
+ import collections
+ import copy

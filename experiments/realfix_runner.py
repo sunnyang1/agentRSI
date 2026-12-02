@@ -12,13 +12,14 @@ from pathlib import Path
 from typing import Any
 
 from experiments.realfix import RealFixError
+from experiments.realfix_edits import EditFormatError, build_patch, parse_edits
 from experiments.realfix_experiment import ARMS
 from experiments.realfix_gate import GATE_VERSION, GateStats, PatchApplicabilityGate
 from experiments.realfix_model import UsageLedger
 from experiments.realfix_patch import normalize_patch
 from experiments.realfix_search import Evaluation, run_search
 
-SCAFFOLD_VERSION = "realfix-scaffold-v2"
+SCAFFOLD_VERSION = "realfix-scaffold-v3"
 PATCH_PIPELINE_VERSION = "realfix-patch-normalize-v1"
 MAX_OUTPUT_TOKENS = 4096
 _TASK_FIELDS = ("instance_id", "repo", "problem_statement", "base_commit", "split")
@@ -189,10 +190,22 @@ class RealFixTaskRunner:
         )
         gate_stats = gate.stats if gate is not None else GateStats()
         last_feedback: str | None = None
+        pending_edit_error: str | None = None
+        edit_errors = 0
         sandbox_evaluator = evaluator
 
         def evaluate(patch: str) -> Evaluation:
-            nonlocal last_feedback
+            nonlocal last_feedback, pending_edit_error, edit_errors
+            if pending_edit_error is not None and not patch.strip():
+                message, pending_edit_error = pending_edit_error, None
+                edit_errors += 1
+                last_feedback = message
+                return Evaluation(
+                    admissible=False,
+                    failed_tests=0,
+                    error_tests=1,
+                    feedback=message,
+                )
             if gate is not None:
                 rejection = gate.evaluate(patch)
                 if rejection is not None:
@@ -207,7 +220,7 @@ class RealFixTaskRunner:
             with responses_path.open("w", encoding="utf-8", newline="\n") as responses:
 
                 def propose(parent: Any, generation: int) -> str:
-                    nonlocal last_feedback
+                    nonlocal last_feedback, pending_edit_error
                     self._ledger.assert_can_call()
                     feedback, last_feedback = last_feedback, None
                     messages = _messages(
@@ -241,7 +254,11 @@ class RealFixTaskRunner:
                     }
                     responses.write(json.dumps(entry, ensure_ascii=False) + "\n")
                     responses.flush()
-                    return normalize_patch(reply.text)
+                    try:
+                        return _response_patch(reply.text, repository, public_task["base_commit"])
+                    except EditFormatError as exc:
+                        pending_edit_error = f"REJECTED BEFORE SANDBOX: {exc}"
+                        return ""
 
                 search = run_search(
                     arm,
@@ -273,6 +290,7 @@ class RealFixTaskRunner:
                         "normalizer": PATCH_PIPELINE_VERSION,
                         "applicability_gate": GATE_VERSION if gate is not None else None,
                         "repository_checked": repository is not None,
+                        "edit_errors": edit_errors,
                         "gate_stats": gate_stats.as_dict(),
                     },
                     "official_evaluation": "not_run",
@@ -335,14 +353,15 @@ def _messages(
     last_feedback: str | None = None,
 ) -> list[dict[str, str]]:
     system = (
-        "You are the FIDES RealFix scaffold. Return exactly one unified Git diff that "
-        "fixes the stated issue at the supplied base commit. Every @@ hunk header must "
-        "match the number of context, added, and removed lines in its body. Only edit "
-        "files that appear in the supplied SOURCE CONTEXT; never invent repository "
-        "paths. Do not "
-        "include prose, explanations, or code fences. Do not modify tests, evaluation "
-        "configuration, governance controls, or timeout settings. If you cannot produce "
-        "a defensible patch, return an empty response."
+        "You are the FIDES RealFix scaffold. Return only JSON in the form "
+        '{"edits":[{"path":"repo/relative.py","start_line":12,"end_line":14,'
+        '"new":"replacement text"}]}. '
+        "SOURCE CONTEXT lines are numbered as `    12 | code`. start_line and "
+        "end_line are 1-based inclusive line numbers in that file at the base "
+        "commit. Replace the smallest useful range (one to eight lines), and use one "
+        "edit per file. The path must appear in SOURCE CONTEXT. Return at least one "
+        "edit; never return an empty list. Do not modify tests, evaluation "
+        "configuration, governance controls, or timeout settings."
     )
     user = (
         f"INSTANCE: {task['instance_id']}\n"
@@ -352,7 +371,7 @@ def _messages(
         "-----------------\n"
         f"{task['problem_statement']}\n\n"
         f"{repository_context}\n\n"
-        "Produce the candidate patch now. Use repository-relative a/ and b/ paths."
+        "Return the JSON edit object now."
     )
     if parent is not None:
         user += (
@@ -373,6 +392,26 @@ def _messages(
             "commit."
         )
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+
+
+def _response_patch(
+    text: str,
+    repository: str | Path | None,
+    base_commit: str,
+) -> str:
+    """Convert a model response into a diff: structured edits first, raw diff fallback."""
+    edits = parse_edits(text)
+    if edits is not None:
+        if repository is None:
+            raise EditFormatError("structured edits require a repository checkout")
+        return build_patch(repository, base_commit, edits)
+    patch = normalize_patch(text)
+    if patch:
+        return patch
+    raise EditFormatError(
+        "response contained neither structured edits nor a unified diff; return "
+        '{"edits":[{"path":...,"old":...,"new":...}]}'
+    )
 
 
 def _base_not_executed(patch: str) -> Evaluation:

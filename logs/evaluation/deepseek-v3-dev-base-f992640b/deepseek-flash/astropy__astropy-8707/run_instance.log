@@ -1,0 +1,40 @@
+2026-12-02 15:29:23,233 - INFO - Creating container for astropy__astropy-8707...
+2026-12-02 15:29:23,435 - INFO - Container for astropy__astropy-8707 created: d758e5672d08e688a1800cdf5880ef56e99fe1eb0d146bfa8fae6325caf442cc
+2026-12-02 15:29:24,057 - INFO - Container for astropy__astropy-8707 started: d758e5672d08e688a1800cdf5880ef56e99fe1eb0d146bfa8fae6325caf442cc
+2026-12-02 15:29:24,063 - INFO - Intermediate patch for astropy__astropy-8707 written to logs/evaluation/deepseek-v3-dev-base-f992640b/deepseek-flash/astropy__astropy-8707/patch.diff, now applying to container...
+2026-12-02 15:29:24,370 - INFO - >>>>> Applied Patch:
+Checking patch astropy/io/fits/header.py...
+Applied patch astropy/io/fits/header.py cleanly.
+
+2026-12-02 15:29:25,848 - INFO - Git diff before:
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+index ad07e6d52..9acb80bed 100644
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -1,4 +1,4 @@
+-# Licensed under a 3-clause BSD style license - see PYFITS.rst
++# placeholder
+ 
+ import collections
+ import copy
+2026-12-02 15:29:25,853 - INFO - Eval script for astropy__astropy-8707 written to logs/evaluation/deepseek-v3-dev-base-f992640b/deepseek-flash/astropy__astropy-8707/eval.sh; copying to container...
+2026-12-02 15:29:56,164 - INFO - Test runtime: 30.20 seconds
+2026-12-02 15:29:56,171 - INFO - Test output for astropy__astropy-8707 written to logs/evaluation/deepseek-v3-dev-base-f992640b/deepseek-flash/astropy__astropy-8707/test_output.txt
+2026-12-02 15:29:56,250 - INFO - Git diff after:
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+index ad07e6d52..9acb80bed 100644
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -1,4 +1,4 @@
+-# Licensed under a 3-clause BSD style license - see PYFITS.rst
++# placeholder
+ 
+ import collections
+ import copy
+2026-12-02 15:29:56,251 - INFO - Grading answer for astropy__astropy-8707...
+2026-12-02 15:29:56,259 - INFO - report: {'astropy__astropy-8707': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_card_from_bytes']}, 'PASS_TO_PASS': {'success': ['astropy/io/fits/tests/test_header.py::test_shallow_copy', 'astropy/io/fits/tests/test_header.py::test_init_with_header', 'astropy/io/fits/tests/test_header.py::test_init_with_dict', 'astropy/io/fits/tests/test_header.py::test_init_with_ordereddict', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_rename_keyword', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_card_constructor_default_args', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_string_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_boolean_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_long_integer_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_floating_point_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_complex_value_card'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for astropy__astropy-8707: resolved: False
+2026-12-02 15:29:56,264 - INFO - Attempting to stop container sweb.eval.astropy__astropy-8707.deepseek-v3-dev-base-f992640b...
+2026-12-02 15:30:12,039 - INFO - Container sweb.eval.astropy__astropy-8707.deepseek-v3-dev-base-f992640b stopped successfully.
+2026-12-02 15:30:12,040 - INFO - Attempting to remove container sweb.eval.astropy__astropy-8707.deepseek-v3-dev-base-f992640b...
+2026-12-02 15:30:12,188 - INFO - Container sweb.eval.astropy__astropy-8707.deepseek-v3-dev-base-f992640b removed successfully.

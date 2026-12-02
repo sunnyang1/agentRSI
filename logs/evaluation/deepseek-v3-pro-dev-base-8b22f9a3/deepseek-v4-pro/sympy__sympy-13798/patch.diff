@@ -1,0 +1,9 @@
+diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py
+--- a/sympy/printing/latex.py
++++ b/sympy/printing/latex.py
+@@ -1,4 +1,4 @@
+-"""
++from sympy.printing.latex import LatexPrinter
+ A Printer which converts an expression into its LaTeX equivalent.
+ """
+ 

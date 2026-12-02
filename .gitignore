@@ -65,6 +65,8 @@ artifacts/*
 !artifacts/dev/
 !artifacts/deepseek-dev/
 !artifacts/deepseek-pro-dev/
+!artifacts/deepseek-v3-dev/
+!artifacts/deepseek-v3-pro-dev/
 !artifacts/heldout/
 !artifacts/pilot/
 artifacts/repositories/

@@ -1,0 +1,9 @@
+diff --git a/sphinx/util/docfields.py b/sphinx/util/docfields.py
+--- a/sphinx/util/docfields.py
++++ b/sphinx/util/docfields.py
+@@ -1,4 +1,4 @@
+-"""
++# placeholder
+     sphinx.util.docfields
+     ~~~~~~~~~~~~~~~~~~~~~
+ 

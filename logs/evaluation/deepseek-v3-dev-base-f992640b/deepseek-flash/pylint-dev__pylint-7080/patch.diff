@@ -1,0 +1,13 @@
+diff --git a/pylint/config/_pylint_config/setup.py b/pylint/config/_pylint_config/setup.py
+--- a/pylint/config/_pylint_config/setup.py
++++ b/pylint/config/_pylint_config/setup.py
+@@ -34,6 +34,9 @@
+         "-h",
+         "--help",
+         action=_HelpAction,
++        help="Show this help message and exit.",
++    )
++        action=_HelpAction,
+         default=argparse.SUPPRESS,
+         help="show this help message and exit",
+         parser=parser,

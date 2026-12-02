@@ -1,0 +1,31 @@
+diff --git a/lib/matplotlib/figure.py b/lib/matplotlib/figure.py
+--- a/lib/matplotlib/figure.py
++++ b/lib/matplotlib/figure.py
+@@ -1,4 +1,26 @@
+-"""
++import functools
++import io
++import itertools
++import logging
++import math
++import numbers
++import os
++import sys
++import time
++import warnings
++import weakref
++
++import numpy as np
++
++import matplotlib as mpl
++from matplotlib import _api, _blocking_input, _docstring, _pylab_helpers, artist, backend_bases, cbook, colors, contour, figure, gridspec, image, layout_engine, legend, patches, projections, pyplot, text, ticker, tight_layout, transforms, _tight_bbox
++from matplotlib.backend_bases import MouseButton
++from matplotlib.cbook import _OrderedSet, _check_1d, index_of
++from matplotlib.figure import Figure
++from matplotlib.gridspec import GridSpec, SubplotSpec
++from matplotlib.legend import Legend
++from matplotlib.text import Text
++from matplotlib.transforms import Bbox, BboxBase, TransformedBbox
+ `matplotlib.figure` implements the following classes:
+ 
+ `Figure`

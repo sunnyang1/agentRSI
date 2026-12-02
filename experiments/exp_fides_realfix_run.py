@@ -211,7 +211,9 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 task["repo"], task["base_commit"], args.repository_cache
             )
             context = GitRepositoryReader(repository).context(
-                task["base_commit"], task["problem_statement"]
+                task["base_commit"],
+                task["problem_statement"],
+                numbered=SCAFFOLD_VERSION.startswith("realfix-scaffold-v3"),
             )
             evaluator = (
                 ExternalSandboxEvaluator(

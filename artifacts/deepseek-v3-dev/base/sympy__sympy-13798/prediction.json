@@ -1,0 +1,5 @@
+{
+  "instance_id": "sympy__sympy-13798",
+  "model_name_or_path": "deepseek-flash",
+  "model_patch": "diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py\n--- a/sympy/printing/latex.py\n+++ b/sympy/printing/latex.py\n@@ -1,4 +1,4 @@\n-\"\"\"\n+# placeholder\n A Printer which converts an expression into its LaTeX equivalent.\n \"\"\"\n \n"
+}
