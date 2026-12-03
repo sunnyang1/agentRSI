@@ -44,6 +44,10 @@ TEMPERATURE = 0.0
 TOP_P = 1.0
 
 
+def _comparable_metadata(metadata: Mapping[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in metadata.items() if key != "selected_instance_ids"}
+
+
 def _read_json(path: str | Path) -> dict[str, Any]:
     value = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(value, dict):
@@ -210,7 +214,10 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     }
     metadata_path = args.work_dir / args.arm / "client.json"
     if metadata_path.exists():
-        if json.loads(metadata_path.read_text(encoding="utf-8")) != client_metadata:
+        existing = json.loads(metadata_path.read_text(encoding="utf-8"))
+        # selected_instance_ids is per invocation; a resumed or per-task run is
+        # still the same configuration and must not be rejected.
+        if _comparable_metadata(existing) != _comparable_metadata(client_metadata):
             raise RealFixError(f"client configuration differs from existing {metadata_path}")
     else:
         _write_json(metadata_path, client_metadata)
