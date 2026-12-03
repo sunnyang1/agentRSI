@@ -66,8 +66,7 @@ def test_custom_namespace_respected():
 
 
 def test_io_network_persistence_escalate_to_constitutional():
-    for kw in ({"touches_io": True}, {"touches_network": True},
-               {"touches_persistence": True}):
+    for kw in ({"touches_io": True}, {"touches_network": True}, {"touches_persistence": True}):
         diff = CodeDiff(modules=frozenset({"app.plugin"}), sandboxed=True, **kw)
         assert diff_escalation(diff) == "constitutional"
 
@@ -100,12 +99,10 @@ def test_calibration_record_required():
 
 
 def test_calibration_must_pass_gate():
-    failing = CalibrationRecord("code_score", "exp_p3_calibration",
-                                rho=0.4, passed=True)
+    failing = CalibrationRecord("code_score", "exp_p3_calibration", rho=0.4, passed=True)
     with pytest.raises(ValueError, match="failed calibration"):
         check_calibration(failing)
-    passing = CalibrationRecord("code_score", "exp_p3_calibration",
-                                rho=0.75, passed=True)
+    passing = CalibrationRecord("code_score", "exp_p3_calibration", rho=0.75, passed=True)
     check_calibration(passing)  # no raise
 
 

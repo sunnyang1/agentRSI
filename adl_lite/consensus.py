@@ -71,9 +71,7 @@ class ConsensusEngine:
         if not self._ontology.require_execution_spec_on_register():
             return
         if doc.execution_spec is None:
-            raise ADLConsensusError(
-                f"Capability '{doc.adl_id}' lacks an adl:execution spec block"
-            )
+            raise ADLConsensusError(f"Capability '{doc.adl_id}' lacks an adl:execution spec block")
 
     def transition(
         self,
@@ -89,9 +87,7 @@ class ConsensusEngine:
             chain = self.chains[adl_id]
             current = chain.status
             if not self._is_valid_transition(current, to_status, self._ontology):
-                raise ADLConsensusError(
-                    f"Invalid transition: {current.value} → {to_status.value}"
-                )
+                raise ADLConsensusError(f"Invalid transition: {current.value} → {to_status.value}")
             if to_status == DiscoveryStatus.VALIDATED:
                 n_min = self._effective_n_min()
                 existing = chain.validators

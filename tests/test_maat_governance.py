@@ -16,7 +16,7 @@ import pytest
 from adl_lite.agents.identity import AgentProfile, AgentRegistry, AgentRole, AgentStatus
 from adl_lite.agents.task import TaskRegistry, TaskStatus
 from adl_lite.consensus import ConsensusEngine
-from adl_lite.exceptions import GateViolation
+from adl_lite.exceptions import GateViolationError
 from adl_lite.maat import AnchorSpec, GovernedTaskRegistry
 from adl_lite.maat.anchor import AnchorChain
 
@@ -25,9 +25,7 @@ ROOT_DID = "did:key:zRoot"
 
 def make_agents(engine, *names: str) -> dict[str, str]:
     """Register agents and activate them via the admin trust-root path (P0-1)."""
-    reg = AgentRegistry(
-        engine, admin_public_keys={ROOT_DID: "key"}, admin_calls_allowed=True
-    )
+    reg = AgentRegistry(engine, admin_public_keys={ROOT_DID: "key"}, admin_calls_allowed=True)
     dids = {}
     for name in names:
         did = f"did:key:z{name}"
@@ -55,22 +53,18 @@ def test_poison2_orphan_parent_blocked():
     """Validation-lab poison 2: forged parent id must not mint a live task."""
     eng = ConsensusEngine(dev_mode=True)
     reg = GovernedTaskRegistry(eng, agents=AgentRegistry(eng))
-    with pytest.raises(GateViolation) as exc:
+    with pytest.raises(GateViolationError) as exc:
         reg.create_task("evil child", parent_task_id="task:nonexistent")
     assert exc.value.gate == "lineage"
     # nothing was created
-    assert all(
-        c.events[0].payload.get("objective") != "evil child" for c in eng.chains.values()
-    )
+    assert all(c.events[0].payload.get("objective") != "evil child" for c in eng.chains.values())
 
 
 def test_circuit_breaker_halts_rework_pingpong():
     """Experiment B on real code: threshold-th reject is refused; escalation close works."""
     eng = ConsensusEngine(dev_mode=True)
     dids = make_agents(eng, "A1", "V1")
-    reg = GovernedTaskRegistry(
-        eng, AnchorSpec(rework_threshold=3), agents=AgentRegistry(eng)
-    )
+    reg = GovernedTaskRegistry(eng, AnchorSpec(rework_threshold=3), agents=AgentRegistry(eng))
     t = reg.create_task("flaky fix", db_ref="prod-db")
     reg.claim(t.task_id, dids["A1"])
     reg.submit(t.task_id, dids["A1"], "r1")
@@ -81,7 +75,7 @@ def test_circuit_breaker_halts_rework_pingpong():
     # third reject would complete loop 3 == threshold -> refused
     reg.claim(t.task_id, dids["A1"])
     reg.submit(t.task_id, dids["A1"], "r3")
-    with pytest.raises(GateViolation) as exc:
+    with pytest.raises(GateViolationError) as exc:
         reg.validate_result(t.task_id, dids["V1"], accepted=False)
     assert exc.value.gate == "circuit_breaker"
     # human escalation path
@@ -97,7 +91,7 @@ def test_submit_by_non_holder_blocked():
     reg = GovernedTaskRegistry(eng, agents=AgentRegistry(eng))
     t = reg.create_task("sensitive change")
     reg.claim(t.task_id, dids["Alice"])
-    with pytest.raises(GateViolation) as exc:
+    with pytest.raises(GateViolationError) as exc:
         reg.submit(t.task_id, dids["Mallory"], "forged-result")
     assert exc.value.gate == "identity"
     # chain untouched by the attempt
@@ -112,7 +106,7 @@ def test_self_validation_blocked():
     t = reg.create_task("self-grading")
     reg.claim(t.task_id, dids["Alice"])
     reg.submit(t.task_id, dids["Alice"], "r")
-    with pytest.raises(GateViolation) as exc:
+    with pytest.raises(GateViolationError) as exc:
         reg.validate_result(t.task_id, dids["Alice"], accepted=True)
     assert exc.value.gate == "identity"
 
@@ -130,7 +124,7 @@ def test_shared_resource_contention():
 
     reg.claim(t1.task_id, dids["A1"])  # acquires prod-db
     reg.claim(t3.task_id, dids["A2"])  # lock-free: proceeds in parallel
-    with pytest.raises(GateViolation) as exc:
+    with pytest.raises(GateViolationError) as exc:
         reg.claim(t2.task_id, dids["A2"])  # prod-db held by A1
     assert exc.value.gate == "resource"
 

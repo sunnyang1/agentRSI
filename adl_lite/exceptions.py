@@ -47,7 +47,7 @@ class ADLUnsupportedDIDMethodError(ADLTrustValidationError):
     """Raised when a DID method is not supported by the current validation layer."""
 
 
-class GateViolation(ADLConsensusError):
+class GateViolationError(ADLConsensusError):
     """Raised when a Maat deterministic gate blocks a handoff.
 
     The gate verdict (gate name + reason) is attached so callers can log or

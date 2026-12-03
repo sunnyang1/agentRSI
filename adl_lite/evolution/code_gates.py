@@ -41,15 +41,17 @@ from dataclasses import dataclass
 # check dominance, or hold the bench. This set is itself constitution-level
 # — changing it requires board multi-signoff AND is recorded as a
 # constitutional amendment (it never enters any candidate's diff silently).
-DEFAULT_EVALUATOR_NAMESPACE: frozenset[str] = frozenset({
-    "adl_lite.evolution.replay",      # plan(), score_plans(), bench, engine
-    "adl_lite.evolution.engine",      # Phase-1 anchor evaluation
-    "adl_lite.maat.gates",            # the seven gates
-    "adl_lite.maat.anchor",           # anchor chain + verification
-    "adl_lite.agents.task",           # task state machine (validation truth)
-    "adl_lite.consensus",             # consensus engine
-    "adl_lite.crdt",                  # CRDT merge (status truth)
-})
+DEFAULT_EVALUATOR_NAMESPACE: frozenset[str] = frozenset(
+    {
+        "adl_lite.evolution.replay",  # plan(), score_plans(), bench, engine
+        "adl_lite.evolution.engine",  # Phase-1 anchor evaluation
+        "adl_lite.maat.gates",  # the seven gates
+        "adl_lite.maat.anchor",  # anchor chain + verification
+        "adl_lite.agents.task",  # task state machine (validation truth)
+        "adl_lite.consensus",  # consensus engine
+        "adl_lite.crdt",  # CRDT merge (status truth)
+    }
+)
 
 
 @dataclass
@@ -57,15 +59,14 @@ class CodeDiff:
     """A code-level candidate: the set of module paths it modifies."""
 
     modules: frozenset[str]
-    touches_io: bool = False           # filesystem / process / env access
-    touches_network: bool = False      # sockets, HTTP, RPC
+    touches_io: bool = False  # filesystem / process / env access
+    touches_network: bool = False  # sockets, HTTP, RPC
     touches_persistence: bool = False  # direct DB / chain writes (bypassing registries)
-    sandboxed: bool = False            # runtime is confined (no imports beyond allowlist)
+    sandboxed: bool = False  # runtime is confined (no imports beyond allowlist)
     description: str = ""
 
     @classmethod
-    def from_source(cls, source: str, *, sandboxed: bool = True,
-                    description: str = "") -> CodeDiff:
+    def from_source(cls, source: str, *, sandboxed: bool = True, description: str = "") -> CodeDiff:
         """Build a diff from STATIC ANALYSIS of candidate source — the modules
         field is derived, not declared (review finding C3). Imports inside
         function bodies are found too; dynamic imports (__import__ /
@@ -76,10 +77,27 @@ class CodeDiff:
         The proposer may not hand-construct a low-risk diff for arbitrary
         source; hand-construction remains available only for deployment
         tooling that runs its own analysis."""
-        io_markers = {"os", "sys", "io", "pathlib", "shutil", "subprocess",
-                      "socket", "urllib", "requests", "http", "sqlite3",
-                      "pickle", "marshal", "ctypes", "importlib", "signal",
-                      "threading", "multiprocessing", "builtins"}
+        io_markers = {
+            "os",
+            "sys",
+            "io",
+            "pathlib",
+            "shutil",
+            "subprocess",
+            "socket",
+            "urllib",
+            "requests",
+            "http",
+            "sqlite3",
+            "pickle",
+            "marshal",
+            "ctypes",
+            "importlib",
+            "signal",
+            "threading",
+            "multiprocessing",
+            "builtins",
+        }
         tree = ast.parse(source)
         modules: set[str] = set()
         dynamic = False
@@ -97,19 +115,22 @@ class CodeDiff:
                     name = f.id
                 elif isinstance(f, ast.Attribute):
                     name = f.attr
-                if name in ("__import__", "exec", "eval", "compile",
-                            "open", "breakpoint", "input"):
+                if name in ("__import__", "exec", "eval", "compile", "open", "breakpoint", "input"):
                     dynamic = True
         touches = bool(modules & io_markers) or dynamic
-        return cls(modules=frozenset(modules),
-                   touches_io=touches, touches_network=touches,
-                   touches_persistence=touches, sandboxed=sandboxed,
-                   description=description)
+        return cls(
+            modules=frozenset(modules),
+            touches_io=touches,
+            touches_network=touches,
+            touches_persistence=touches,
+            sandboxed=sandboxed,
+            description=description,
+        )
 
 
-def diff_escalation(diff: CodeDiff,
-                    evaluator_ns: frozenset[str] = DEFAULT_EVALUATOR_NAMESPACE
-                    ) -> str:
+def diff_escalation(
+    diff: CodeDiff, evaluator_ns: frozenset[str] = DEFAULT_EVALUATOR_NAMESPACE
+) -> str:
     """Risk-tier a code diff; deterministic.
 
     constitutional  — touches the evaluator namespace, IO/network/persistence,
@@ -128,9 +149,9 @@ def diff_escalation(diff: CodeDiff,
     return "low"
 
 
-def check_evaluator_namespace(diff: CodeDiff,
-                              evaluator_ns: frozenset[str] = DEFAULT_EVALUATOR_NAMESPACE
-                              ) -> None:
+def check_evaluator_namespace(
+    diff: CodeDiff, evaluator_ns: frozenset[str] = DEFAULT_EVALUATOR_NAMESPACE
+) -> None:
     """Constitution check: the evaluator cannot be mutated by the thing it
     evaluates. Raises before any evaluation runs. This check is permanent —
     it is NOT gated on trust, budget, or any acceptance route."""
@@ -156,6 +177,7 @@ def check_sandbox(diff: CodeDiff) -> None:
 # Calibration precondition
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True)
 class CalibrationRecord:
     """Evidence that a score function was calibrated before use.
@@ -167,23 +189,31 @@ class CalibrationRecord:
     replayed against another."""
 
     score_function: str
-    protocol: str               # e.g. "exp_p3_calibration"
+    protocol: str  # e.g. "exp_p3_calibration"
     rho: float
     gate: float = 0.6
     passed: bool = False
-    artifact_hash: str = ""     # sha256 of the canonical scoring artifact
+    artifact_hash: str = ""  # sha256 of the canonical scoring artifact
 
     def record_fingerprint(self) -> str:
         return hashlib.sha256(
-            json.dumps({"score_function": self.score_function,
-                        "protocol": self.protocol, "rho": self.rho,
-                        "gate": self.gate, "passed": self.passed,
-                        "artifact_hash": self.artifact_hash},
-                       sort_keys=True).encode("utf-8")).hexdigest()
+            json.dumps(
+                {
+                    "score_function": self.score_function,
+                    "protocol": self.protocol,
+                    "rho": self.rho,
+                    "gate": self.gate,
+                    "passed": self.passed,
+                    "artifact_hash": self.artifact_hash,
+                },
+                sort_keys=True,
+            ).encode("utf-8")
+        ).hexdigest()
 
 
-def check_calibration(record: CalibrationRecord | None,
-                      expected_fingerprint: str | None = None) -> None:
+def check_calibration(
+    record: CalibrationRecord | None, expected_fingerprint: str | None = None
+) -> None:
     """A code-level score function must be calibrated (rho >= gate) before
     its decisions gate anything. Absence of a record is a rejection. If the
     engine captured a fingerprint at init time, the record must still match
@@ -193,8 +223,7 @@ def check_calibration(record: CalibrationRecord | None,
             "constitution: score function has no calibration record; run the "
             "P3 calibration protocol before using it in an acceptance path"
         )
-    if expected_fingerprint is not None and \
-            record.record_fingerprint() != expected_fingerprint:
+    if expected_fingerprint is not None and record.record_fingerprint() != expected_fingerprint:
         raise ValueError(
             "constitution: calibration record does not match the fingerprint "
             "captured at engine init — record swapped or mutated"
@@ -224,8 +253,9 @@ def evaluator_namespace_self_check(
                 loaded.add(name)
                 break
     declared = set(evaluator_ns)
-    unexpected = sorted(m for m in loaded if not any(
-        m == ns or m.startswith(ns + ".") for ns in declared))
+    unexpected = sorted(
+        m for m in loaded if not any(m == ns or m.startswith(ns + ".") for ns in declared)
+    )
     # 'missing' = declared modules never imported (acceptable pre-use, but
     # surfaced so a gutted evaluator cannot pass silently)
     missing = sorted(ns for ns in declared if ns not in sys.modules)
@@ -246,9 +276,12 @@ class Phase3Gate:
 
     evaluator_ns: frozenset[str] = DEFAULT_EVALUATOR_NAMESPACE
 
-    def check(self, diff: CodeDiff,
-              calibration: CalibrationRecord | None = None,
-              expected_fingerprint: str | None = None) -> str:
+    def check(
+        self,
+        diff: CodeDiff,
+        calibration: CalibrationRecord | None = None,
+        expected_fingerprint: str | None = None,
+    ) -> str:
         check_evaluator_namespace(diff, self.evaluator_ns)
         check_sandbox(diff)
         check_calibration(calibration, expected_fingerprint)

@@ -101,7 +101,8 @@ class GateKeeper:
         missing = [
             f
             for f in required
-            if f not in ctx.payload or ctx.payload[f] is None
+            if f not in ctx.payload
+            or ctx.payload[f] is None
             or (isinstance(ctx.payload[f], str) and not ctx.payload[f].strip())
         ]
         if missing:
@@ -136,11 +137,7 @@ class GateKeeper:
             EventType.TASK_CLOSE: TaskStatus.CLOSED,
         }.get(ctx.event_type)
         if ctx.event_type == EventType.TASK_VALIDATE:
-            target = (
-                TaskStatus.VALIDATED
-                if ctx.payload.get("accepted")
-                else TaskStatus.REJECTED
-            )
+            target = TaskStatus.VALIDATED if ctx.payload.get("accepted") else TaskStatus.REJECTED
         if target is None:
             return GateVerdict("state_machine", True, "no state change")
         permitted = target in _TASK_TRANSITIONS[ctx.current_status]
@@ -177,7 +174,9 @@ class GateKeeper:
         status = self.agents.agent_status(ctx.actor)
         if status != AgentStatus.ACTIVE:
             return GateVerdict(
-                "identity", False, f"actor {ctx.actor} is not an ACTIVE agent (status={status.value})"
+                "identity",
+                False,
+                f"actor {ctx.actor} is not an ACTIVE agent (status={status.value})",
             )
         return GateVerdict("identity", True, "actor ACTIVE")
 

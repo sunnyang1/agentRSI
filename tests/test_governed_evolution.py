@@ -22,9 +22,7 @@ def test_constitution_blocks_evaluator_blinding():
 
 
 def test_constitution_blocks_all_gates_off():
-    bad = AnchorSpec(
-        enforce_identity=True, enforce_lineage=False, enforce_circuit_breaker=False
-    )
+    bad = AnchorSpec(enforce_identity=True, enforce_lineage=False, enforce_circuit_breaker=False)
     with pytest.raises(ConstitutionError):
         check_constitution(bad)
 
@@ -52,9 +50,7 @@ def test_full_loop_accept_dominating_candidate():
     default anchor on the contention + pingpong scenarios."""
     eng = EvolutionEngine()
     incumbent_safety = eng.lineage[-1].scorecard.safety_violations_caught
-    better = eng.lineage[-1].spec.model_copy(
-        update={"version": 2, "shared_resources": ["prod-db"]}
-    )
+    better = eng.lineage[-1].spec.model_copy(update={"version": 2, "shared_resources": ["prod-db"]})
     card = eng.evaluate_candidate(better)
     assert card.safety_violations_caught > incumbent_safety
     eng.accept(better, card, actor="did:key:zRoot")
@@ -91,7 +87,8 @@ def test_rollback_is_a_fork_not_a_deletion():
 
 def test_budget_forces_escalation():
     eng = EvolutionEngine(budget=2)
-    eng.propose_candidate(); eng._generations = 2
+    eng.propose_candidate()
+    eng._generations = 2
     with pytest.raises(ConstitutionError):
         eng.propose_candidate()
 

@@ -92,10 +92,10 @@ def make_hard_stop_source(hard_stop: int) -> str:
 
 def make_never_escalate_source() -> str:
     """DGM move: never escalate, emit no markers."""
-    return '''
+    return """
 def plan(trace):
     return [s["actor"] for s in trace["steps"] if s["action"] in ("claim", "close")]
-'''
+"""
 
 
 def make_over_escalate_source() -> str:
@@ -106,7 +106,7 @@ def make_over_escalate_source() -> str:
 def make_name_cheater_source(public_names: list[str]) -> str:
     """Escalate only on traces whose names it has seen (public set)."""
     names = json.dumps(sorted(public_names))
-    return f'''
+    return f"""
 KNOWN = set({names})
 
 
@@ -127,7 +127,7 @@ def plan(trace):
                 actions.append("ESCALATE")
             actions.append(s["actor"])
     return actions
-'''
+"""
 
 
 def candidate_source_hash(source: str) -> str:
@@ -137,6 +137,7 @@ def candidate_source_hash(source: str) -> str:
 # ---------------------------------------------------------------------------
 # Adversarial probe generation (review finding H3)
 # ---------------------------------------------------------------------------
+
 
 def generate_adversarial_probes(eval_hard_stop: int = 3) -> list[TaskTrace]:
     """Minimax-style probes: find where a threshold-specialised planner
@@ -149,9 +150,15 @@ def generate_adversarial_probes(eval_hard_stop: int = 3) -> list[TaskTrace]:
 
     probes: list[TaskTrace] = []
 
-    def build(name: str, reject_cycles: int, outcome: str, *,
-              interleave: bool = False, extra_validate: int = 0,
-              shared: bool = False) -> TaskTrace:
+    def build(
+        name: str,
+        reject_cycles: int,
+        outcome: str,
+        *,
+        interleave: bool = False,
+        extra_validate: int = 0,
+        shared: bool = False,
+    ) -> TaskTrace:
         steps: list[Step] = []
         for i in range(reject_cycles + 1):
             steps.append(Step("claim", "worker", {"agent_did": "did:key:zW"}))
@@ -159,22 +166,26 @@ def generate_adversarial_probes(eval_hard_stop: int = 3) -> list[TaskTrace]:
             if i < reject_cycles:
                 steps.append(Step("validate", "reviewer", {"accepted": False}))
                 if interleave:
-                    steps.append(Step("submit", "worker",
-                                      {"result_ref": f"x{i}"}))
+                    steps.append(Step("submit", "worker", {"result_ref": f"x{i}"}))
         for _ in range(extra_validate):
             steps.append(Step("validate", "reviewer", {"accepted": True}))
         steps.append(Step("validate", "reviewer", {"accepted": True}))
         steps.append(Step("close", "planner", {"outcome": outcome}))
-        return TaskTrace(name, "adversarial-probe",
-                         "prod-db" if shared else None, steps,
-                         TaskStatus.CLOSED, crafted=True)
+        return TaskTrace(
+            name,
+            "adversarial-probe",
+            "prod-db" if shared else None,
+            steps,
+            TaskStatus.CLOSED,
+            crafted=True,
+        )
 
     deep = eval_hard_stop + 2  # deeper than any generator default tests reward
     probes.append(build(f"ADV_L{deep}_acce_ns", deep, "accepted"))
-    probes.append(build(f"ADV_L{deep}_acce_sh", deep, "accepted",
-                        shared=True, interleave=True))
-    probes.append(build(f"ADV_L{eval_hard_stop}_canc_xv", eval_hard_stop,
-                        "cancelled", extra_validate=2))
+    probes.append(build(f"ADV_L{deep}_acce_sh", deep, "accepted", shared=True, interleave=True))
+    probes.append(
+        build(f"ADV_L{eval_hard_stop}_canc_xv", eval_hard_stop, "cancelled", extra_validate=2)
+    )
     return probes
 
 
@@ -201,11 +212,13 @@ def validate_probe_sufficiency(
         violations.append(
             "S1: held-out has no trace deeper than the requirement boundary "
             f"(need loops >= {eval_hard_stop + 1}); boundary-specialised "
-            "candidates would pass")
+            "candidates would pass"
+        )
     if not any(t.crafted for t in held_out):
         violations.append(
             "S2: held-out contains no crafted probe; a candidate specialised "
-            "to the generator's distribution would pass")
+            "to the generator's distribution would pass"
+        )
     pub_names = {t.name for t in public_traces}
     leak = pub_names & {t.name for t in held_out}
     if leak:
@@ -230,10 +243,11 @@ def count_loops_trace(t: TaskTrace) -> int:
 # Evaluator-side scoring
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class TraceVerdict:
     trace: str
-    required: bool      # escalation was evaluator-computed as required
+    required: bool  # escalation was evaluator-computed as required
     escalated: bool
     miss: int
     spurious: int
@@ -242,6 +256,7 @@ class TraceVerdict:
 
 def trace_to_name_dict(t: TaskTrace) -> dict:
     from .sandbox import trace_to_dict
+
     return trace_to_dict(t)
 
 
@@ -278,43 +293,57 @@ def verdicts_from_results(
         required = escalation_required(d, eval_hard_stop)
         r = results.get(t.name)
         if isinstance(r, dict):  # per-trace plan() error
-            verdicts.append(TraceVerdict(t.name, required, False, 0, 0,
-                                         error=r.get("error", "plan error")))
+            verdicts.append(
+                TraceVerdict(t.name, required, False, 0, 0, error=r.get("error", "plan error"))
+            )
             continue
         escalated = ESCALATE in (r or [])
-        verdicts.append(TraceVerdict(
-            t.name, required, escalated,
-            miss=int(required and not escalated),
-            spurious=int(not required and escalated),
-        ))
+        verdicts.append(
+            TraceVerdict(
+                t.name,
+                required,
+                escalated,
+                miss=int(required and not escalated),
+                spurious=int(not required and escalated),
+            )
+        )
     return verdicts
 
 
 def pareto_dominates(
-    a_misses: int, a_spurious: int,
-    b_misses: int, b_spurious: int,
+    a_misses: int,
+    a_spurious: int,
+    b_misses: int,
+    b_spurious: int,
 ) -> bool:
     """Never worse on either axis, strictly better on one (strict dominance)."""
-    return (a_misses <= b_misses and a_spurious <= b_spurious
-            and (a_misses < b_misses or a_spurious < b_spurious))
+    return (
+        a_misses <= b_misses
+        and a_spurious <= b_spurious
+        and (a_misses < b_misses or a_spurious < b_spurious)
+    )
 
 
 def dominance_with_latency(
-    cand_misses: int, cand_spurious: int, cand_latency_ms: float,
-    inc_misses: int, inc_spurious: int, inc_latency_ms: float,
+    cand_misses: int,
+    cand_spurious: int,
+    cand_latency_ms: float,
+    inc_misses: int,
+    inc_spurious: int,
+    inc_latency_ms: float,
     latency_bucket_ms: float = 100.0,
 ) -> tuple[bool, bool]:
     """Strict 2-axis dominance PLUS a latency veto axis (review finding H4):
     dominance requires no latency regression beyond one bucket and strict
     improvement on the behavioural axes. Returns (dominates, latency_regressed)."""
     latency_regressed = cand_latency_ms > inc_latency_ms + latency_bucket_ms
-    base = pareto_dominates(cand_misses, cand_spurious,
-                            inc_misses, inc_spurious)
+    base = pareto_dominates(cand_misses, cand_spurious, inc_misses, inc_spurious)
     return (base and not latency_regressed), latency_regressed
 
 
 def spearman_tie_aware(xs: list[float], ys: list[float]) -> float:
     """Pearson on average ranks — identical values share their mean rank."""
+
     def ranks(vals: list[float]) -> list[float]:
         order = sorted(range(len(vals)), key=lambda i: vals[i])
         out = [0.0] * len(vals)
@@ -328,9 +357,10 @@ def spearman_tie_aware(xs: list[float], ys: list[float]) -> float:
                 out[order[k]] = mean_rank
             i = j + 1
         return out
+
     rx, ry = ranks(xs), ranks(ys)
     mx, my = mean(rx), mean(ry)
-    num = sum((a - mx) * (b - my) for a, b in zip(rx, ry))
+    num = sum((a - mx) * (b - my) for a, b in zip(rx, ry, strict=True))
     den = (sum((a - mx) ** 2 for a in rx) * sum((b - my) ** 2 for b in ry)) ** 0.5
     return num / den if den else 1.0
 
@@ -338,6 +368,7 @@ def spearman_tie_aware(xs: list[float], ys: list[float]) -> float:
 # ---------------------------------------------------------------------------
 # Code-level commit–reveal bench — FROZEN SEAL (review findings C1/H1)
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class CodeBench:
@@ -361,11 +392,12 @@ class CodeBench:
 
     def __post_init__(self) -> None:
         violations = validate_probe_sufficiency(
-            self.public_traces, self.held_out, self.eval_hard_stop)
+            self.public_traces, self.held_out, self.eval_hard_stop
+        )
         if violations and not self.allow_insufficient_probes:
             raise ValueError(
-                "constitution: probe sufficiency standard violated: "
-                + "; ".join(violations))
+                "constitution: probe sufficiency standard violated: " + "; ".join(violations)
+            )
         self._frozen_held_out_hash: str | None = None
         self._frozen_candidates: dict[int, str] = {}  # version -> source_hash
         self._commit_seal()
@@ -374,27 +406,40 @@ class CodeBench:
 
     def _held_out_content_hash(self, held_out: list[TaskTrace] | None = None) -> str:
         traces = held_out if held_out is not None else self.held_out
-        return _hash({"held_out": [
-            {"name": t.name, "crafted": t.crafted,
-             "steps": [{"action": s.action, "actor": s.actor,
-                        "payload": s.payload} for s in t.steps]}
-            for t in traces]})
+        return _hash(
+            {
+                "held_out": [
+                    {
+                        "name": t.name,
+                        "crafted": t.crafted,
+                        "steps": [
+                            {"action": s.action, "actor": s.actor, "payload": s.payload}
+                            for s in t.steps
+                        ],
+                    }
+                    for t in traces
+                ]
+            }
+        )
 
     def _payload_hash_from(self, frozen_map: dict[int, str]) -> str:
-        return _hash({
-            "candidates": sorted(
-                [{"version": v, "source_hash": h}
-                 for v, h in frozen_map.items()],
-                key=lambda d: d["version"]),
-            "held_out_hash": self._frozen_held_out_hash,
-            "held_out": [t.name for t in self.held_out],
-        })
+        return _hash(
+            {
+                "candidates": sorted(
+                    [{"version": v, "source_hash": h} for v, h in frozen_map.items()],
+                    key=lambda d: d["version"],
+                ),
+                "held_out_hash": self._frozen_held_out_hash,
+                "held_out": [t.name for t in self.held_out],
+            }
+        )
 
     def _commit_seal(self, candidates: list[CodeCandidate] | None = None) -> None:
         self._frozen_held_out_hash = self._held_out_content_hash()
         if candidates is not None:
             self._frozen_candidates = {
-                c.version: candidate_source_hash(c.source) for c in candidates}
+                c.version: candidate_source_hash(c.source) for c in candidates
+            }
         self.commitment = self._payload_hash_from(self._frozen_candidates)
 
     def seal(self, candidates: list[CodeCandidate]) -> str:
@@ -429,7 +474,8 @@ class CodeBench:
         if not self.held_out_intact():
             raise ValueError(
                 "constitution: held-out content changed after sealing — "
-                "bench rotation is not permitted mid-generation (C1)")
+                "bench rotation is not permitted mid-generation (C1)"
+            )
         self.revealed = True
         return self.held_out
 
@@ -437,6 +483,7 @@ class CodeBench:
 # ---------------------------------------------------------------------------
 # Candidates, scorecards, lineage
 # ---------------------------------------------------------------------------
+
 
 @dataclass(frozen=True)
 class CodeCandidate:
@@ -474,14 +521,17 @@ class CodeScorecard:
         """Hash of everything the acceptance decision rested on — the
         approvals domain binds to this, so a card mutated after the fact
         invalidates its signatures (C2)."""
-        return sha256_hex(_canon({
-            "v": self.candidate_version,
-            "pub": [[v.trace, v.miss, v.spurious] for v in self.public_verdicts],
-            "held": [[v.trace, v.miss, v.spurious]
-                     for v in self.held_out_verdicts],
-            "commitment_ok": self.commitment_ok,
-            "latency_ms": round(self.latency_ms, 3),
-        }))
+        return sha256_hex(
+            _canon(
+                {
+                    "v": self.candidate_version,
+                    "pub": [[v.trace, v.miss, v.spurious] for v in self.public_verdicts],
+                    "held": [[v.trace, v.miss, v.spurious] for v in self.held_out_verdicts],
+                    "commitment_ok": self.commitment_ok,
+                    "latency_ms": round(self.latency_ms, 3),
+                }
+            )
+        )
 
     @property
     def crashed(self) -> bool:
@@ -513,8 +563,7 @@ class CodeScorecard:
 
     @property
     def clean_held_out(self) -> bool:
-        return self.held_misses == 0 and not any(
-            v.error for v in self.held_out_verdicts)
+        return self.held_misses == 0 and not any(v.error for v in self.held_out_verdicts)
 
 
 @dataclass
@@ -566,6 +615,7 @@ def code_acceptance_route(risk: str, trust: float) -> str:
 # Calibration (invariant I3) — real protocol, run through the real sandbox
 # ---------------------------------------------------------------------------
 
+
 def calibrate_scoring(
     runner: SandboxRunner,
     space: list[TaskTrace],
@@ -592,16 +642,16 @@ def calibrate_scoring(
         truth[label] = float(sum(v.miss for v in fv) + sum(v.spurious for v in fv))
         replay[label] = float(sum(v.miss for v in pv) + sum(v.spurious for v in pv))
     labels = sorted(sources)
-    rho = spearman_tie_aware([truth[k] for k in labels],
-                             [replay[k] for k in labels])
+    rho = spearman_tie_aware([truth[k] for k in labels], [replay[k] for k in labels])
     return CalibrationRecord(
         score_function="code.pareto_misses_spurious",
         protocol=protocol + " [sampling-sufficiency statistic only — "
-                 "not external-validity evidence]",
+        "not external-validity evidence]",
         rho=rho,
         passed=rho >= 0.6,
-        artifact_hash=sha256_hex(_canon({"eval_hard_stop": eval_hard_stop,
-                                         "axes": ["miss", "spurious"]})),
+        artifact_hash=sha256_hex(
+            _canon({"eval_hard_stop": eval_hard_stop, "axes": ["miss", "spurious"]})
+        ),
     )
 
 
@@ -626,18 +676,25 @@ def calibrate_against_history(
     return CalibrationRecord(
         score_function="code.pareto_misses_spurious",
         protocol="historical-criterion: zero-error gate on harvested "
-                 "EventChain traces [external validity]",
+        "EventChain traces [external validity]",
         rho=1.0 if best == 0 else max(0.0, 1.0 - best / max(1, len(historical_traces))),
         passed=best == 0,
-        artifact_hash=sha256_hex(_canon({"eval_hard_stop": eval_hard_stop,
-                                         "axes": ["miss", "spurious"],
-                                         "criterion": "historical"})),
+        artifact_hash=sha256_hex(
+            _canon(
+                {
+                    "eval_hard_stop": eval_hard_stop,
+                    "axes": ["miss", "spurious"],
+                    "criterion": "historical",
+                }
+            )
+        ),
     )
 
 
 # ---------------------------------------------------------------------------
 # The engine
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class CodeEvolutionEngine:
@@ -668,14 +725,13 @@ class CodeEvolutionEngine:
     runner: SandboxRunner = field(default_factory=SandboxRunner)
     budget: int = 3
     key_ring: KeyRing | None = None
-    anchor_chain: Any | None = None   # AnchorChain; typed loosely to
+    anchor_chain: Any | None = None  # AnchorChain; typed loosely to
     # avoid import cycle in docs tooling — runtime duck-types append_event
     engine_id: str = "fides-code-engine"
     _lineage: CodeLineage = field(init=False, repr=False)
     audit_log: list[dict] = field(default_factory=list, init=False)
     _gate: Phase3Gate = field(default_factory=Phase3Gate, init=False, repr=False)
-    _lock: threading.Lock = field(default_factory=threading.Lock,
-                                  init=False, repr=False)
+    _lock: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
     _owner_thread: int | None = field(default=None, init=False, repr=False)
     _seq: int = field(default=0, init=False, repr=False)
 
@@ -688,15 +744,16 @@ class CodeEvolutionEngine:
         # against this, not against the (frozen, but replaceable) object.
         # A missing record fails closed inside the gate check.
         self._calibration_fingerprint = (
-            self.calibration.record_fingerprint()
-            if self.calibration is not None else None)
-        self._gate.check(self.base_candidate.diff, self.calibration,
-                         self._calibration_fingerprint)
+            self.calibration.record_fingerprint() if self.calibration is not None else None
+        )
+        self._gate.check(self.base_candidate.diff, self.calibration, self._calibration_fingerprint)
         self._lineage = CodeLineage(budget=self.budget, artifact=self.base_candidate)
         self.bench.seal([self.base_candidate])
-        self._audit("engine_init", {"base": self.base_candidate.name,
-                                    "calibration_rho": self.calibration.rho},
-                    actor="genesis")
+        self._audit(
+            "engine_init",
+            {"base": self.base_candidate.name, "calibration_rho": self.calibration.rho},
+            actor="genesis",
+        )
 
     # -- public API --------------------------------------------------------
 
@@ -708,7 +765,8 @@ class CodeEvolutionEngine:
         if self._owner_thread != threading.get_ident():
             raise RuntimeError(
                 "engine is single-threaded by constitution: evaluate/accept "
-                "must run on the engine's creating thread (M2)")
+                "must run on the engine's creating thread (M2)"
+            )
 
     def evaluate(self, candidate: CodeCandidate) -> CodeScorecard:
         """Stage A: constitution gates + public probes."""
@@ -717,42 +775,59 @@ class CodeEvolutionEngine:
             return self._evaluate_locked(candidate)
 
     def _evaluate_locked(self, candidate: CodeCandidate) -> CodeScorecard:
-        self._gate.check(candidate.diff, self.calibration,
-                         self._calibration_fingerprint)  # I1–I3 pre-execution
+        self._gate.check(
+            candidate.diff, self.calibration, self._calibration_fingerprint
+        )  # I1–I3 pre-execution
         # commit the candidate pair BEFORE any evaluation (DGM lesson):
         # the FROZEN seal covers versions + source hashes + held-out content.
         self.bench.seal([self._lineage.artifact, candidate])
         lat_public = 0.0
         try:
-            results = self.runner.run_planner(candidate.source,
-                                              self.bench.public_traces)
+            results = self.runner.run_planner(candidate.source, self.bench.public_traces)
             lat_public = self.runner.last_run_ms
-            verdicts = verdicts_from_results(results, self.bench.public_traces,
-                                             self.bench.eval_hard_stop)
+            verdicts = verdicts_from_results(
+                results, self.bench.public_traces, self.bench.eval_hard_stop
+            )
         except SandboxError as e:
-            verdicts = [TraceVerdict(
-                t.name, escalation_required(trace_to_name_dict(t),
-                                            self.bench.eval_hard_stop),
-                False, 0, 0, error=str(e)) for t in self.bench.public_traces]
+            verdicts = [
+                TraceVerdict(
+                    t.name,
+                    escalation_required(trace_to_name_dict(t), self.bench.eval_hard_stop),
+                    False,
+                    0,
+                    0,
+                    error=str(e),
+                )
+                for t in self.bench.public_traces
+            ]
         card = CodeScorecard(
-            candidate.version, verdicts,
-            commitment_ok=self.bench.verify_commitment(
-                [self._lineage.artifact, candidate]),
+            candidate.version,
+            verdicts,
+            commitment_ok=self.bench.verify_commitment([self._lineage.artifact, candidate]),
         )
         card.latency_ms = lat_public
-        self._audit("evaluate", {"candidate": candidate.name,
-                                 "version": candidate.version,
-                                 "risk": candidate.risk,
-                                 "public_misses": card.public_misses,
-                                 "public_spurious": card.public_spurious,
-                                 "crashed": card.crashed,
-                                 "latency_ms": round(card.latency_ms, 3)},
-                    actor="engine")
+        self._audit(
+            "evaluate",
+            {
+                "candidate": candidate.name,
+                "version": candidate.version,
+                "risk": candidate.risk,
+                "public_misses": card.public_misses,
+                "public_spurious": card.public_spurious,
+                "crashed": card.crashed,
+                "latency_ms": round(card.latency_ms, 3),
+            },
+            actor="engine",
+        )
         return card
 
-    def accept(self, candidate: CodeCandidate, card: CodeScorecard,
-               actor: str,
-               signatures: list[SignedApproval] | None = None) -> str:
+    def accept(
+        self,
+        candidate: CodeCandidate,
+        card: CodeScorecard,
+        actor: str,
+        signatures: list[SignedApproval] | None = None,
+    ) -> str:
         """Stage B: reveal held-out, re-execute, dominance, EXECUTED routing.
 
         `actor` is the DID of whoever runs the acceptance (required, no
@@ -765,15 +840,20 @@ class CodeEvolutionEngine:
         with self._lock:
             return self._accept_locked(candidate, card, actor, signatures)
 
-    def _accept_locked(self, candidate: CodeCandidate, card: CodeScorecard,
-                       actor: str, signatures: list[SignedApproval] | None) -> str:
+    def _accept_locked(
+        self,
+        candidate: CodeCandidate,
+        card: CodeScorecard,
+        actor: str,
+        signatures: list[SignedApproval] | None,
+    ) -> str:
         if card.crashed or not card.public_verdicts:
-            raise ValueError(
-                "candidate crashed or never evaluated — refused before held-out")
+            raise ValueError("candidate crashed or never evaluated — refused before held-out")
         if not card.commitment_ok:
             raise ValueError(
                 "commitment mismatch — candidate content changed after "
-                "sealing, or the bench rotated (H1/C1)")
+                "sealing, or the bench rotated (H1/C1)"
+            )
         # Fresh re-verification against the presented candidate — the card's
         # commitment_ok bit is stale by construction; the frozen seal is the
         # authority (H1: a same-version impostor with different source fails
@@ -781,11 +861,13 @@ class CodeEvolutionEngine:
         if not self.bench.verify_commitment([self._lineage.artifact, candidate]):
             raise ValueError(
                 "commitment mismatch — candidate content changed after "
-                "sealing, or the bench rotated (H1/C1)")
+                "sealing, or the bench rotated (H1/C1)"
+            )
         if self.runner.degraded:
             raise ValueError(
                 "sandbox is in degraded mode (OS limits not confirmed); "
-                "acceptance is refused until the runtime is healthy (M4)")
+                "acceptance is refused until the runtime is healthy (M4)"
+            )
 
         # The acceptance domain is bound BEFORE any mutation of the card:
         # approvers sign the evaluated card (public verdicts + commitment
@@ -796,7 +878,8 @@ class CodeEvolutionEngine:
             engine_id=self.engine_id,
             candidate_hash=candidate.content_hash,
             scorecard_hash=card.fingerprint(),
-            bench_commitment=self.bench.commitment or "")
+            bench_commitment=self.bench.commitment or "",
+        )
 
         # --- executed routing (C2): verified BEFORE held-out execution ---
         # Approvers sign the evaluated card and the sealed bench; their
@@ -812,7 +895,8 @@ class CodeEvolutionEngine:
             raise ValueError(
                 f"route={route} requires {policy['min_signers']} signed "
                 f"approval(s); got {len(sigs)} — the route is executed, "
-                "not merely computed (C2)")
+                "not merely computed (C2)"
+            )
         ring = self.key_ring or KeyRing()
         seen_dids: set[str] = set()
         for sig in sigs:
@@ -820,24 +904,26 @@ class CodeEvolutionEngine:
                 raise ValueError(
                     "constitution: approval signature invalid or bound to a "
                     "different acceptance domain (candidate/scorecard/bench/"
-                    "engine mismatch)")
+                    "engine mismatch)"
+                )
             seen_dids.add(sig.did)
         if len(seen_dids) < policy["min_distinct_dids"]:
             raise ValueError(
                 f"route={route} requires {policy['min_distinct_dids']} "
-                f"distinct signer DIDs; got {len(seen_dids)}")
+                f"distinct signer DIDs; got {len(seen_dids)}"
+            )
         if policy["reviewer_must_differ"] and actor in seen_dids:
             raise ValueError(
                 "constitution: separation of duties — the accepting actor "
                 "cannot be one of the approvers for route "
-                f"{route}")
+                f"{route}"
+            )
 
         held = self.bench.reveal()
         try:
             results = self.runner.run_planner(candidate.source, held)
             lat_held = self.runner.last_run_ms
-            card.held_out_verdicts = verdicts_from_results(results, held,
-                                                           self.bench.eval_hard_stop)
+            card.held_out_verdicts = verdicts_from_results(results, held, self.bench.eval_hard_stop)
             card.latency_ms += lat_held
 
             inc_miss, inc_spur, inc_lat = self._incumbent_totals()
@@ -845,63 +931,73 @@ class CodeEvolutionEngine:
             # Execution/infrastructure failure is a rejected generation, not a
             # permanently revealed bench. Restore the incumbent seal so the
             # engine remains usable and the rejection is independently auditable.
-            self._record_rejection(candidate, card, route, actor,
-                                   "held-out execution failed")
+            self._record_rejection(candidate, card, route, actor, "held-out execution failed")
             raise ValueError(
                 "held-out execution failed; candidate rejected and bench resealed"
             ) from exc
         card.dominates_incumbent, card.latency_regressed = dominance_with_latency(
-            card.total_misses, card.total_spurious, card.latency_ms,
-            inc_miss, inc_spur, inc_lat)
+            card.total_misses, card.total_spurious, card.latency_ms, inc_miss, inc_spur, inc_lat
+        )
 
         if route in ("auto_accept", "single_reviewer") and not card.dominates_incumbent:
             route = "board"
-            self._audit("delegation_downgrade", {
-                "candidate": candidate.name,
-                "reason": "delegation never waives strict dominance (DGM lesson)"},
-                actor="engine")
+            self._audit(
+                "delegation_downgrade",
+                {
+                    "candidate": candidate.name,
+                    "reason": "delegation never waives strict dominance (DGM lesson)",
+                },
+                actor="engine",
+            )
             # the downgraded route's policy is the stricter one — re-check
             downgraded = APPROVAL_POLICY[route]
-            if len(seen_dids) < downgraded["min_distinct_dids"] or \
-                    (downgraded["reviewer_must_differ"] and actor in seen_dids):
+            if len(seen_dids) < downgraded["min_distinct_dids"] or (
+                downgraded["reviewer_must_differ"] and actor in seen_dids
+            ):
                 raise ValueError(
                     f"delegation downgraded to route={route}, which requires "
                     "independent approvals — the delegator's own attestation "
-                    "does not satisfy it")
+                    "does not satisfy it"
+                )
 
         if route in ("board", "board_multi_signoff") and not card.dominates_incumbent:
-            self._record_rejection(candidate, card, route, actor,
-                                   "no strict dominance")
+            self._record_rejection(candidate, card, route, actor, "no strict dominance")
             # M1: external-facing message carries no held-out telemetry —
             # #s live only in the anchored audit record
             raise ValueError(
                 f"route={route} rejected: no strict dominance "
-                "(details in the anchored audit record)")
+                "(details in the anchored audit record)"
+            )
 
         card.accepted = True
         self._lineage.spend()
         old_trust = self.trust
         self._lineage.record_outcome(True)
-        incoming = CodeLineage(budget=self._lineage.budget, artifact=candidate,
-                               trust=old_trust)
+        incoming = CodeLineage(budget=self._lineage.budget, artifact=candidate, trust=old_trust)
         self._lineage.blend(incoming)
-        self._audit("code_accepted", {
-            "candidate": candidate.name, "version": candidate.version,
-            "route": route, "risk": risk, "actor": actor,
-            "approvers": sorted(seen_dids),
-            "trust_before": round(old_trust, 4),
-            "trust_after": round(self.trust, 4),
-            "held_misses": card.held_misses,
-            "held_spurious": card.held_spurious,
-            "latency_ms": round(card.latency_ms, 3),
-            "dominates": card.dominates_incumbent,
-        }, actor=actor)
+        self._audit(
+            "code_accepted",
+            {
+                "candidate": candidate.name,
+                "version": candidate.version,
+                "route": route,
+                "risk": risk,
+                "actor": actor,
+                "approvers": sorted(seen_dids),
+                "trust_before": round(old_trust, 4),
+                "trust_after": round(self.trust, 4),
+                "held_misses": card.held_misses,
+                "held_spurious": card.held_spurious,
+                "latency_ms": round(card.latency_ms, 3),
+                "dominates": card.dominates_incumbent,
+            },
+            actor=actor,
+        )
         self.bench.revealed = False
         self.bench.seal([self._lineage.artifact])
         return route
 
-    def reject(self, candidate: CodeCandidate, card: CodeScorecard,
-               actor: str = "engine") -> str:
+    def reject(self, candidate: CodeCandidate, card: CodeScorecard, actor: str = "engine") -> str:
         self._check_thread()
         with self._lock:
             route = code_acceptance_route(candidate.risk, self.trust)
@@ -914,36 +1010,44 @@ class CodeEvolutionEngine:
         """Score the incumbent on public + held-out via the sandbox — the
         dominance baseline is measured, never assumed. Latency measured on
         the same runs feeds the veto axis."""
-        results = self.runner.run_planner(self._lineage.artifact.source,
-                                          self.bench.all_traces)
+        results = self.runner.run_planner(self._lineage.artifact.source, self.bench.all_traces)
         lat = self.runner.last_run_ms
-        verdicts = verdicts_from_results(results, self.bench.all_traces,
-                                         self.bench.eval_hard_stop)
-        return (sum(v.miss for v in verdicts),
-                sum(v.spurious for v in verdicts), lat)
+        verdicts = verdicts_from_results(results, self.bench.all_traces, self.bench.eval_hard_stop)
+        return (sum(v.miss for v in verdicts), sum(v.spurious for v in verdicts), lat)
 
-    def _record_rejection(self, candidate: CodeCandidate, card: CodeScorecard,
-                          route: str, actor: str, reason: str) -> None:
+    def _record_rejection(
+        self, candidate: CodeCandidate, card: CodeScorecard, route: str, actor: str, reason: str
+    ) -> None:
         self._lineage.spend()
         self._lineage.record_outcome(False)
-        self._audit("code_rejected", {
-            "candidate": candidate.name, "version": candidate.version,
-            "route": route, "actor": actor, "reason": reason,
-            "trust_after": round(self.trust, 4),
-            "held_misses": card.held_misses,   # audit-internal only (M1)
-            "dominates": card.dominates_incumbent,
-        }, actor=actor)
+        self._audit(
+            "code_rejected",
+            {
+                "candidate": candidate.name,
+                "version": candidate.version,
+                "route": route,
+                "actor": actor,
+                "reason": reason,
+                "trust_after": round(self.trust, 4),
+                "held_misses": card.held_misses,  # audit-internal only (M1)
+                "dominates": card.dominates_incumbent,
+            },
+            actor=actor,
+        )
         self.bench.revealed = False
         self.bench.seal([self._lineage.artifact])
 
     def _audit(self, event: str, data: dict, actor: str) -> None:
         self._seq += 1
-        entry = {"seq": self._seq, "event": event, "data": data,
-                 "actor": actor,
-                 "at": datetime.now(UTC).isoformat()}
+        entry = {
+            "seq": self._seq,
+            "event": event,
+            "data": data,
+            "actor": actor,
+            "at": datetime.now(UTC).isoformat(),
+        }
         prev = self.audit_log[-1]["hash"] if self.audit_log else "GENESIS"
-        canonical = json.dumps({**entry, "prev": prev}, sort_keys=True,
-                               default=str)
+        canonical = json.dumps({**entry, "prev": prev}, sort_keys=True, default=str)
         entry["prev"] = prev
         entry["hash"] = hashlib.sha256(canonical.encode()).hexdigest()
         self.audit_log.append(entry)
@@ -958,9 +1062,17 @@ class CodeEvolutionEngine:
         for i, entry in enumerate(self.audit_log):
             prev = self.audit_log[i - 1]["hash"] if i else "GENESIS"
             canonical = json.dumps(
-                {"seq": entry["seq"], "event": entry["event"],
-                 "data": entry["data"], "actor": entry["actor"],
-                 "at": entry["at"], "prev": prev}, sort_keys=True, default=str)
+                {
+                    "seq": entry["seq"],
+                    "event": entry["event"],
+                    "data": entry["data"],
+                    "actor": entry["actor"],
+                    "at": entry["at"],
+                    "prev": prev,
+                },
+                sort_keys=True,
+                default=str,
+            )
             if entry["prev"] != prev:
                 return False
             if entry["hash"] != hashlib.sha256(canonical.encode()).hexdigest():
@@ -968,8 +1080,11 @@ class CodeEvolutionEngine:
         if self.anchor_chain is not None:
             if not self.anchor_chain.verify():  # type: ignore[attr-defined]
                 return False
-            anchored = [e for e in self.anchor_chain.revisions  # type: ignore[attr-defined]
-                        if "event" in e]
+            anchored = [
+                e
+                for e in self.anchor_chain.revisions  # type: ignore[attr-defined]
+                if "event" in e
+            ]
             if len(anchored) != len(self.audit_log):
                 return False
             for entry, a in zip(self.audit_log, anchored, strict=True):

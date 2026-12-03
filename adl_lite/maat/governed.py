@@ -1,7 +1,7 @@
 """GovernedTaskRegistry — TaskRegistry behind the deterministic gate layer.
 
 Every lifecycle method consults the GateKeeper *before* any event is appended;
-a blocked handoff raises GateViolation and leaves the chain untouched (the
+a blocked handoff raises GateViolationError and leaves the chain untouched (the
 chain records facts, not attempted facts). On success, optional gate-audit
 messages are appended so the governance trail is replayable from the chain.
 """
@@ -13,7 +13,7 @@ from typing import Literal
 from ..agents.identity import AgentRegistry, chain_kind
 from ..agents.task import Task, TaskRegistry, TaskStatus, derive_task_status
 from ..consensus import ConsensusEngine
-from ..exceptions import GateViolation
+from ..exceptions import GateViolationError
 from ..models import Event, EventType
 from .anchor import AnchorChain, AnchorSpec
 from .gates import GateKeeper, HandoffContext
@@ -60,7 +60,7 @@ class GovernedTaskRegistry(TaskRegistry):
     def _check(self, ctx: HandoffContext) -> None:
         verdict = self.gates.validate(ctx)
         if not verdict.allowed:
-            raise GateViolation(verdict.gate, verdict.reason)
+            raise GateViolationError(verdict.gate, verdict.reason)
 
     def _audit(self, task_id: str, verdict_gate: str, detail: str, actor: str) -> None:
         if not self.audit_gates:
@@ -146,9 +146,7 @@ class GovernedTaskRegistry(TaskRegistry):
         chain = self.engine.chains[task_id]
         holder = self._current_holder(chain.events)
         if holder is not None and agent_did != holder:
-            raise GateViolation(
-                "identity", f"submit by non-holder: bound to {holder}"
-            )
+            raise GateViolationError("identity", f"submit by non-holder: bound to {holder}")
         ctx = self._ctx(
             task_id,
             EventType.TASK_SUBMIT,
@@ -172,7 +170,7 @@ class GovernedTaskRegistry(TaskRegistry):
         if self.anchor.validator_not_submitter:
             holder = self._current_holder(chain.events)
             if holder is not None and validator_actor == holder:
-                raise GateViolation(
+                raise GateViolationError(
                     "identity", "validator must not be the submitting agent (B3 analog)"
                 )
         ctx = self._ctx(
@@ -182,9 +180,7 @@ class GovernedTaskRegistry(TaskRegistry):
             {"accepted": accepted},
         )
         self._check(ctx)
-        event = super().validate_result(
-            task_id, validator_actor, accepted, confidence, critique
-        )
+        event = super().validate_result(task_id, validator_actor, accepted, confidence, critique)
         if not accepted:
             # rejection releases the execution binding AND the resource lock:
             # rework must re-claim and re-compete for the shared object.

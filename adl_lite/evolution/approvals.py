@@ -47,8 +47,8 @@ class SignedApproval:
     """A verifiable approval decision bound to its acceptance domain."""
 
     did: str
-    signature: str            # hex Ed25519 signature over the domain payload
-    payload_hash: str         # sha256 of the canonical domain payload
+    signature: str  # hex Ed25519 signature over the domain payload
+    payload_hash: str  # sha256 of the canonical domain payload
     at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
 
     def verify(self, public_key: Ed25519PublicKey, domain: dict) -> bool:
@@ -129,12 +129,8 @@ def acceptance_domain(
 # independent signatures, and board routes need multiple distinct DIDs
 # (review finding C2: the route is EXECUTED, not merely computed).
 APPROVAL_POLICY: dict[str, dict[str, int]] = {
-    "auto_accept": {"min_signers": 1, "min_distinct_dids": 1,
-                    "reviewer_must_differ": False},
-    "single_reviewer": {"min_signers": 1, "min_distinct_dids": 1,
-                        "reviewer_must_differ": True},
-    "board": {"min_signers": 1, "min_distinct_dids": 1,
-              "reviewer_must_differ": True},
-    "board_multi_signoff": {"min_signers": 2, "min_distinct_dids": 2,
-                            "reviewer_must_differ": True},
+    "auto_accept": {"min_signers": 1, "min_distinct_dids": 1, "reviewer_must_differ": False},
+    "single_reviewer": {"min_signers": 1, "min_distinct_dids": 1, "reviewer_must_differ": True},
+    "board": {"min_signers": 1, "min_distinct_dids": 1, "reviewer_must_differ": True},
+    "board_multi_signoff": {"min_signers": 2, "min_distinct_dids": 2, "reviewer_must_differ": True},
 }

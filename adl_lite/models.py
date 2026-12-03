@@ -128,9 +128,7 @@ class Event(BaseModel):
     event_type: EventType = Field(...)
     actor: str = Field(default="system")
     reasoning: str = Field(default="")
-    timestamp: str = Field(
-        default_factory=lambda: datetime.now(UTC).isoformat()
-    )
+    timestamp: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
     payload: dict[str, Any] = Field(default_factory=dict)
     previous_event_id: str | None = Field(default=None)
     hash: str = Field(default="")
@@ -365,8 +363,9 @@ class EventChain:
                 verdict = event.payload.get("verdict")
                 if verdict not in ("confirm", "refute", "inconclusive"):
                     return False
-            if (event.event_type is EventType.CHALLENGE
-                    and not _challenge_payload_well_formed(event.payload)):
+            if event.event_type is EventType.CHALLENGE and not _challenge_payload_well_formed(
+                event.payload
+            ):
                 return False
         return True
 

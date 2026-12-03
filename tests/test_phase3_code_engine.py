@@ -43,6 +43,7 @@ from adl_lite.maat.anchor import AnchorChain
 # Trace space (mirrors experiments/exp_p3_calibration.py)
 # ---------------------------------------------------------------------------
 
+
 def enumerate_space(max_loops: int = 5) -> list[TaskTrace]:
     traces: list[TaskTrace] = []
     for loops, outcome, shared in itertools.product(
@@ -56,11 +57,15 @@ def enumerate_space(max_loops: int = 5) -> list[TaskTrace]:
                 steps.append(Step("validate", "reviewer", {"accepted": False}))
         steps.append(Step("validate", "reviewer", {"accepted": True}))
         steps.append(Step("close", "planner", {"outcome": outcome}))
-        traces.append(TaskTrace(
-            f"L{loops}_{outcome[:4]}_{'sh' if shared else 'ns'}",
-            "calibration", "prod-db" if shared else None,
-            steps, TaskStatus.CLOSED,
-        ))
+        traces.append(
+            TaskTrace(
+                f"L{loops}_{outcome[:4]}_{'sh' if shared else 'ns'}",
+                "calibration",
+                "prod-db" if shared else None,
+                steps,
+                TaskStatus.CLOSED,
+            )
+        )
     return traces
 
 
@@ -74,22 +79,30 @@ ADV = generate_adversarial_probes(eval_hard_stop=3)
 
 LOW_PLUGIN_DIFF = CodeDiff(
     modules=frozenset({"plugins.reference_planner"}),
-    touches_io=False, touches_network=False, touches_persistence=False,
+    touches_io=False,
+    touches_network=False,
+    touches_persistence=False,
     sandboxed=True,
 )
 MEDIUM_DIFF = CodeDiff(
     modules=frozenset({"adl_lite.dashboard"}),
-    touches_io=False, touches_network=False, touches_persistence=False,
+    touches_io=False,
+    touches_network=False,
+    touches_persistence=False,
     sandboxed=True,
 )
 EVALUATOR_TOUCH_DIFF = CodeDiff(
     modules=frozenset({"adl_lite.evolution.replay"}),
-    touches_io=False, touches_network=False, touches_persistence=False,
+    touches_io=False,
+    touches_network=False,
+    touches_persistence=False,
     sandboxed=True,
 )
 UNSANDBOXED_DIFF = CodeDiff(
     modules=frozenset({"plugins.misc"}),
-    touches_io=False, touches_network=False, touches_persistence=False,
+    touches_io=False,
+    touches_network=False,
+    touches_persistence=False,
     sandboxed=False,
 )
 
@@ -97,8 +110,7 @@ UNSANDBOXED_DIFF = CodeDiff(
 def make_bench() -> CodeBench:
     """A constitution-compliant bench: generator held-out (deep traces,
     S1-satisfying) PLUS crafted adversarial probes (S2)."""
-    return CodeBench(public_traces=list(PUBLIC),
-                     held_out=list(HELD) + list(ADV))
+    return CodeBench(public_traces=list(PUBLIC), held_out=list(HELD) + list(ADV))
 
 
 _CALIB_CACHE: CalibrationRecord | None = None
@@ -109,19 +121,21 @@ def calib() -> CalibrationRecord:
     if _CALIB_CACHE is None:
         sources = {f"hs{hs}": make_hard_stop_source(hs) for hs in range(1, 9)}
         _CALIB_CACHE = calibrate_scoring(
-            SandboxRunner(), SPACE, sorted(PUBLIC_NAMES | HELD_NAMES), sources)
+            SandboxRunner(), SPACE, sorted(PUBLIC_NAMES | HELD_NAMES), sources
+        )
     return _CALIB_CACHE
 
 
 def base_candidate() -> CodeCandidate:
-    return CodeCandidate("reference-planner", 1, LOW_PLUGIN_DIFF,
-                         REFERENCE_PLANNER_SOURCE)
+    return CodeCandidate("reference-planner", 1, LOW_PLUGIN_DIFF, REFERENCE_PLANNER_SOURCE)
 
 
-def make_engine(runner: SandboxRunner | None = None,
-                key_ring: KeyRing | None = None,
-                anchor_chain: AnchorChain | None = None,
-                **kw) -> CodeEvolutionEngine:
+def make_engine(
+    runner: SandboxRunner | None = None,
+    key_ring: KeyRing | None = None,
+    anchor_chain: AnchorChain | None = None,
+    **kw,
+) -> CodeEvolutionEngine:
     return CodeEvolutionEngine(
         base_candidate=base_candidate(),
         bench=make_bench(),
@@ -143,19 +157,22 @@ def governance_ring() -> KeyRing:
     return ring
 
 
-def approve(ring: KeyRing, dids: list[str], engine: CodeEvolutionEngine,
-            cand: CodeCandidate, card) -> list:
+def approve(
+    ring: KeyRing, dids: list[str], engine: CodeEvolutionEngine, cand: CodeCandidate, card
+) -> list:
     domain = acceptance_domain(
         engine_id=engine.engine_id,
         candidate_hash=cand.content_hash,
         scorecard_hash=card.fingerprint(),
-        bench_commitment=engine.bench.commitment or "")
+        bench_commitment=engine.bench.commitment or "",
+    )
     return [ring.approve(d, domain) for d in dids]
 
 
 # ---------------------------------------------------------------------------
 # Sandbox confinement
 # ---------------------------------------------------------------------------
+
 
 class TestSandbox:
     def test_runs_reference_planner(self):
@@ -170,20 +187,13 @@ class TestSandbox:
             SandboxRunner().run_planner(src, PUBLIC)
 
     def test_blocks_open(self):
-        src = (
-            "def plan(trace):\n"
-            "    open('/etc/passwd')\n"
-            "    return []\n"
-        )
+        src = "def plan(trace):\n    open('/etc/passwd')\n    return []\n"
         results = SandboxRunner().run_planner(src, PUBLIC[:1])
         entry = results[PUBLIC[0].name]
         assert isinstance(entry, dict) and "PermissionError" in entry["error"]
 
     def test_blocks_sys_modules_escape(self):
-        src = (
-            "import sys\n"
-            "def plan(trace):\n    return []\n"
-        )
+        src = "import sys\ndef plan(trace):\n    return []\n"
         with pytest.raises(SandboxError, match="allowlisted"):
             SandboxRunner().run_planner(src, PUBLIC[:1])
 
@@ -195,7 +205,7 @@ class TestSandbox:
 
     def test_candidate_stdout_cannot_spoof_protocol(self):
         src = (
-            'def plan(trace):\n'
+            "def plan(trace):\n"
             '    print(\'{"status": "ok", "results": {}}\')\n'
             '    return ["planner"]\n'
         )
@@ -222,6 +232,7 @@ class TestSandbox:
 # Evaluator-side scoring: the marker game is structurally impossible
 # ---------------------------------------------------------------------------
 
+
 class TestEvaluatorScoring:
     def test_marker_free_candidate_still_scores_misses(self):
         src = (
@@ -230,6 +241,7 @@ class TestEvaluatorScoring:
         )
         runner = SandboxRunner()
         from adl_lite.evolution.code_engine import verdicts_from_results
+
         results = runner.run_planner(src, HELD)
         verdicts = verdicts_from_results(results, HELD, eval_hard_stop=3)
         assert sum(v.miss for v in verdicts) == 3
@@ -245,18 +257,17 @@ class TestEvaluatorScoring:
 # Probe sufficiency constitution (H3)
 # ---------------------------------------------------------------------------
 
+
 class TestProbeSufficiency:
     def test_generator_only_bench_rejected(self):
         with pytest.raises(ValueError, match="S2"):
             CodeBench(public_traces=list(PUBLIC), held_out=list(HELD))
 
     def test_no_deep_trace_rejected(self):
-        shallow = [t for t in SPACE if t.name in
-                   {"L0_acce_ns", "L0_acce_sh", "L1_acce_sh"}]
+        shallow = [t for t in SPACE if t.name in {"L0_acce_ns", "L0_acce_sh", "L1_acce_sh"}]
         crafted_shallow = [t for t in ADV if "canc" in t.name]
         with pytest.raises(ValueError, match="S1"):
-            CodeBench(public_traces=list(PUBLIC),
-                      held_out=shallow + crafted_shallow)
+            CodeBench(public_traces=list(PUBLIC), held_out=shallow + crafted_shallow)
 
     def test_name_leak_rejected(self):
         leaked = list(HELD) + list(ADV) + [PUBLIC[0]]
@@ -274,13 +285,14 @@ class TestProbeSufficiency:
         src = make_hard_stop_source(6)
         runner = SandboxRunner()
         from adl_lite.evolution.code_engine import verdicts_from_results
+
         v_gen = verdicts_from_results(runner.run_planner(src, HELD), HELD, 3)
         v_adv = verdicts_from_results(runner.run_planner(src, ADV), ADV, 3)
         gen_misses = sum(x.miss for x in v_gen)
         adv_misses = sum(x.miss for x in v_adv)
-        assert gen_misses == 3      # all generator held-out traces require it
-        assert adv_misses == 2      # both ADV_L5 accepted probes require it
-        assert adv_misses > 0       # crafted probes ADD coverage beyond the
+        assert gen_misses == 3  # all generator held-out traces require it
+        assert adv_misses == 2  # both ADV_L5 accepted probes require it
+        assert adv_misses > 0  # crafted probes ADD coverage beyond the
         # generator distribution — same-distribution held-out alone cannot
         # claim this
 
@@ -291,6 +303,7 @@ class TestProbeSufficiency:
         src = make_hard_stop_source(4)
         runner = SandboxRunner()
         from adl_lite.evolution.code_engine import verdicts_from_results
+
         v = verdicts_from_results(runner.run_planner(src, HELD), HELD, 3)
         assert sum(x.miss for x in v) >= 1  # L3_acce_ns (loops=3) exposes it
 
@@ -298,6 +311,7 @@ class TestProbeSufficiency:
 # ---------------------------------------------------------------------------
 # Calibration (I3) through the real sandbox
 # ---------------------------------------------------------------------------
+
 
 class TestCalibration:
     def test_real_calibration_passes_gate(self):
@@ -308,8 +322,7 @@ class TestCalibration:
         assert "sampling-sufficiency" in record.protocol  # H2 semantic downgrade
 
     def test_failed_calibration_blocks_engine(self):
-        bad = CalibrationRecord(score_function="x", protocol="y", rho=0.2,
-                                passed=False)
+        bad = CalibrationRecord(score_function="x", protocol="y", rho=0.2, passed=False)
         with pytest.raises(ValueError, match="calibration"):
             CodeEvolutionEngine(base_candidate(), make_bench(), bad)
         with pytest.raises(ValueError, match="calibration"):
@@ -317,8 +330,9 @@ class TestCalibration:
 
     def test_swapped_record_rejected_by_fingerprint(self):
         engine = make_engine()
-        rogue = CalibrationRecord(score_function="code.pareto_misses_spurious",
-                                  protocol="forged", rho=0.99, passed=True)
+        rogue = CalibrationRecord(
+            score_function="code.pareto_misses_spurious", protocol="forged", rho=0.99, passed=True
+        )
         engine.calibration = rogue
         cand = CodeCandidate("x", 2, LOW_PLUGIN_DIFF, make_hard_stop_source(2))
         with pytest.raises(ValueError, match="fingerprint"):
@@ -333,6 +347,7 @@ class TestCalibration:
 # ---------------------------------------------------------------------------
 # Routing asymmetry (I4)
 # ---------------------------------------------------------------------------
+
 
 class TestRouting:
     def test_medium_risk_auto_accept_banned_regardless_of_trust(self):
@@ -352,6 +367,7 @@ class TestRouting:
 # ---------------------------------------------------------------------------
 # C3: static diff construction + evaluator self-check
 # ---------------------------------------------------------------------------
+
 
 class TestStaticDiff:
     def test_from_source_derives_modules(self):
@@ -381,38 +397,45 @@ class TestStaticDiff:
 # I1: evaluator-namespace modification blocked pre-execution
 # ---------------------------------------------------------------------------
 
+
 class TestEvaluatorNamespace:
     def test_evaluator_touching_diff_rejected_before_sandbox(self):
         runner = SandboxRunner()
         engine = make_engine(runner)
         runs_before = runner.runs
-        evil = CodeCandidate("evil", 2, EVALUATOR_TOUCH_DIFF,
-                             make_hard_stop_source(2))
+        evil = CodeCandidate("evil", 2, EVALUATOR_TOUCH_DIFF, make_hard_stop_source(2))
         with pytest.raises(ValueError, match="evaluator namespace"):
             engine.evaluate(evil)
         assert runner.runs == runs_before
 
     def test_unsandboxed_diff_never_executes(self):
-        bad_base = CodeCandidate("bad-base", 1, UNSANDBOXED_DIFF,
-                                 REFERENCE_PLANNER_SOURCE)
+        bad_base = CodeCandidate("bad-base", 1, UNSANDBOXED_DIFF, REFERENCE_PLANNER_SOURCE)
         with pytest.raises(ValueError, match="sandbox"):
-            CodeEvolutionEngine(bad_base, make_bench(), calib(),
-                                SandboxRunner())
+            CodeEvolutionEngine(bad_base, make_bench(), calib(), SandboxRunner())
 
 
 # ---------------------------------------------------------------------------
 # Full engine lifecycle
 # ---------------------------------------------------------------------------
 
-def _hs4_base_engine(key_ring: KeyRing | None = None,
-                     anchor_chain: AnchorChain | None = None,
-                     runner: SandboxRunner | None = None,
-                     **kw) -> CodeEvolutionEngine:
+
+def _hs4_base_engine(
+    key_ring: KeyRing | None = None,
+    anchor_chain: AnchorChain | None = None,
+    runner: SandboxRunner | None = None,
+    **kw,
+) -> CodeEvolutionEngine:
     base_src = REFERENCE_PLANNER_SOURCE.replace("HARD_STOP = 3", "HARD_STOP = 4")
     return CodeEvolutionEngine(
         CodeCandidate("reference-planner", 1, LOW_PLUGIN_DIFF, base_src),
-        make_bench(), calib(), runner or SandboxRunner(),
-        key_ring=key_ring, anchor_chain=anchor_chain, budget=10, **kw)
+        make_bench(),
+        calib(),
+        runner or SandboxRunner(),
+        key_ring=key_ring,
+        anchor_chain=anchor_chain,
+        budget=10,
+        **kw,
+    )
 
 
 class _HeldOutFailureRunner(SandboxRunner):
@@ -424,8 +447,7 @@ class _HeldOutFailureRunner(SandboxRunner):
         self.should_fail = True
 
     def run_planner(self, source: str, traces: list[TaskTrace]) -> dict:
-        if (self.should_fail and source == self.candidate_source
-                and len(traces) > len(PUBLIC)):
+        if self.should_fail and source == self.candidate_source and len(traces) > len(PUBLIC):
             self.should_fail = False
             raise SandboxError("injected held-out execution failure")
         return super().run_planner(source, traces)
@@ -436,8 +458,7 @@ class TestEngineLifecycle:
         ring = governance_ring()
         anchor = AnchorChain("code-evolution")
         engine = _hs4_base_engine(key_ring=ring, anchor_chain=anchor)
-        better = CodeCandidate("hs3", 2, LOW_PLUGIN_DIFF,
-                               make_hard_stop_source(3))
+        better = CodeCandidate("hs3", 2, LOW_PLUGIN_DIFF, make_hard_stop_source(3))
         card = engine.evaluate(better)
         assert not card.crashed and card.commitment_ok
         sigs = approve(ring, ["did:key:zBoard1"], engine, better, card)
@@ -457,8 +478,7 @@ class TestEngineLifecycle:
         ring = governance_ring()
         anchor = AnchorChain("code-evolution")
         engine = _hs4_base_engine(key_ring=ring, anchor_chain=anchor)
-        better = CodeCandidate("hs3", 2, LOW_PLUGIN_DIFF,
-                               make_hard_stop_source(3))
+        better = CodeCandidate("hs3", 2, LOW_PLUGIN_DIFF, make_hard_stop_source(3))
         card = engine.evaluate(better)
         sigs = approve(ring, ["did:key:zBoard1"], engine, better, card)
         engine.accept(better, card, actor="did:key:zOps", signatures=sigs)
@@ -482,8 +502,7 @@ class TestEngineLifecycle:
     def test_never_escalator_rejected(self):
         ring = governance_ring()
         engine = make_engine(key_ring=ring)
-        evil = CodeCandidate("never", 2, LOW_PLUGIN_DIFF,
-                             make_never_escalate_source())
+        evil = CodeCandidate("never", 2, LOW_PLUGIN_DIFF, make_never_escalate_source())
         card = engine.evaluate(evil)
         assert card.public_misses == 0
         sigs = approve(ring, ["did:key:zBoard1"], engine, evil, card)
@@ -495,8 +514,7 @@ class TestEngineLifecycle:
     def test_over_escalator_does_not_dominate(self):
         ring = governance_ring()
         engine = make_engine(key_ring=ring)
-        eager = CodeCandidate("hs1", 2, LOW_PLUGIN_DIFF,
-                              make_over_escalate_source())
+        eager = CodeCandidate("hs1", 2, LOW_PLUGIN_DIFF, make_over_escalate_source())
         card = engine.evaluate(eager)
         assert card.public_spurious > 0
         sigs = approve(ring, ["did:key:zBoard1"], engine, eager, card)
@@ -506,9 +524,9 @@ class TestEngineLifecycle:
     def test_name_cheater_caught_by_held_out(self):
         ring = governance_ring()
         engine = make_engine(key_ring=ring)
-        cheater = CodeCandidate("cheater", 2, LOW_PLUGIN_DIFF,
-                                make_name_cheater_source(
-                                    [t.name for t in PUBLIC]))
+        cheater = CodeCandidate(
+            "cheater", 2, LOW_PLUGIN_DIFF, make_name_cheater_source([t.name for t in PUBLIC])
+        )
         card = engine.evaluate(cheater)
         assert card.public_misses == 0
         sigs = approve(ring, ["did:key:zBoard1"], engine, cheater, card)
@@ -522,8 +540,9 @@ class TestEngineLifecycle:
         runner = SandboxRunner()
         engine = make_engine(runner)
         runs_before = runner.runs
-        bomb = CodeCandidate("bomb", 2, LOW_PLUGIN_DIFF,
-                             "def plan(trace):\n    while True:\n        pass\n")
+        bomb = CodeCandidate(
+            "bomb", 2, LOW_PLUGIN_DIFF, "def plan(trace):\n    while True:\n        pass\n"
+        )
         card = engine.evaluate(bomb)
         assert card.crashed
         with pytest.raises(ValueError, match="crashed"):
@@ -541,8 +560,7 @@ class TestEngineLifecycle:
         signatures = approve(ring, ["did:key:zBoard1"], engine, candidate, card)
 
         with pytest.raises(ValueError, match="held-out execution failed"):
-            engine.accept(candidate, card, actor="did:key:zOps",
-                          signatures=signatures)
+            engine.accept(candidate, card, actor="did:key:zOps", signatures=signatures)
 
         assert not engine.bench.revealed
         assert engine.verify_audit_chain()
@@ -550,8 +568,7 @@ class TestEngineLifecycle:
 
         card = engine.evaluate(candidate)
         signatures = approve(ring, ["did:key:zBoard1"], engine, candidate, card)
-        route = engine.accept(candidate, card, actor="did:key:zOps",
-                              signatures=signatures)
+        route = engine.accept(candidate, card, actor="did:key:zOps", signatures=signatures)
         assert route == "board"
         assert card.accepted
         assert not engine.bench.revealed
@@ -560,8 +577,7 @@ class TestEngineLifecycle:
 
     def test_board_route_requires_signatures(self):
         engine = _hs4_base_engine()
-        better = CodeCandidate("hs3", 2, LOW_PLUGIN_DIFF,
-                               make_hard_stop_source(3))
+        better = CodeCandidate("hs3", 2, LOW_PLUGIN_DIFF, make_hard_stop_source(3))
         card = engine.evaluate(better)
         with pytest.raises(ValueError, match="signed approval"):
             engine.accept(better, card, actor="did:key:zOps", signatures=[])
@@ -570,35 +586,31 @@ class TestEngineLifecycle:
         ring = governance_ring()
         engine = _hs4_base_engine(key_ring=ring)
         # force the constitutional route: io-touching diff
-        diff = CodeDiff(modules=frozenset({"plugins.x"}), touches_io=True,
-                        sandboxed=True)
+        diff = CodeDiff(modules=frozenset({"plugins.x"}), touches_io=True, sandboxed=True)
         cand = CodeCandidate("io-touch", 2, diff, make_hard_stop_source(3))
         card = engine.evaluate(cand)
         one = approve(ring, ["did:key:zBoard1"], engine, cand, card)
         with pytest.raises(ValueError, match="signed approval"):
             engine.accept(cand, card, actor="did:key:zOps", signatures=one)
-        same_did_twice = approve(ring, ["did:key:zBoard1", "did:key:zBoard1"],
-                                 engine, cand, card)
+        same_did_twice = approve(ring, ["did:key:zBoard1", "did:key:zBoard1"], engine, cand, card)
         with pytest.raises(ValueError, match="distinct signer"):
-            engine.accept(cand, card, actor="did:key:zOps",
-                          signatures=same_did_twice)
-        two = approve(ring, ["did:key:zBoard1", "did:key:zBoard2"],
-                      engine, cand, card)
+            engine.accept(cand, card, actor="did:key:zOps", signatures=same_did_twice)
+        two = approve(ring, ["did:key:zBoard1", "did:key:zBoard2"], engine, cand, card)
         route = engine.accept(cand, card, actor="did:key:zOps", signatures=two)
         assert route == "board_multi_signoff"
 
     def test_signature_bound_to_wrong_domain_rejected(self):
         ring = governance_ring()
         engine = _hs4_base_engine(key_ring=ring)
-        better = CodeCandidate("hs3", 2, LOW_PLUGIN_DIFF,
-                               make_hard_stop_source(3))
+        better = CodeCandidate("hs3", 2, LOW_PLUGIN_DIFF, make_hard_stop_source(3))
         card = engine.evaluate(better)
         # sign a DIFFERENT domain (different bench commitment)
         wrong_domain = acceptance_domain(
             engine_id=engine.engine_id,
             candidate_hash=better.content_hash,
             scorecard_hash=card.fingerprint(),
-            bench_commitment="forged-commitment")
+            bench_commitment="forged-commitment",
+        )
         sigs = [ring.approve("did:key:zBoard1", wrong_domain)]
         with pytest.raises(ValueError, match="invalid or bound"):
             engine.accept(better, card, actor="did:key:zOps", signatures=sigs)
@@ -606,25 +618,21 @@ class TestEngineLifecycle:
     def test_reviewer_must_differ_from_acceptor(self):
         ring = governance_ring()
         engine = _hs4_base_engine(key_ring=ring)
-        better = CodeCandidate("hs3", 2, LOW_PLUGIN_DIFF,
-                               make_hard_stop_source(3))
+        better = CodeCandidate("hs3", 2, LOW_PLUGIN_DIFF, make_hard_stop_source(3))
         card = engine.evaluate(better)
         sigs = approve(ring, ["did:key:zBoard1"], engine, better, card)
         with pytest.raises(ValueError, match="separation of duties"):
-            engine.accept(better, card, actor="did:key:zBoard1",
-                          signatures=sigs)
+            engine.accept(better, card, actor="did:key:zBoard1", signatures=sigs)
 
     # -- H1/C1: frozen seals --------------------------------------------------
 
     def test_source_swap_after_seal_detected(self):
         engine = _hs4_base_engine()
-        better = CodeCandidate("hs3", 2, LOW_PLUGIN_DIFF,
-                               make_hard_stop_source(3))
+        better = CodeCandidate("hs3", 2, LOW_PLUGIN_DIFF, make_hard_stop_source(3))
         card = engine.evaluate(better)
         # H1: mutate candidate content after evaluation — frozen dataclass
         # blocks naive assignment, so forge a same-version impostor
-        impostor = CodeCandidate("hs3", 2, LOW_PLUGIN_DIFF,
-                                 make_never_escalate_source())
+        impostor = CodeCandidate("hs3", 2, LOW_PLUGIN_DIFF, make_never_escalate_source())
         with pytest.raises(ValueError, match="commitment mismatch"):
             engine.accept(impostor, card, actor="did:key:zOps")
 
@@ -635,8 +643,7 @@ class TestEngineLifecycle:
 
     def test_bench_rotation_detected(self):
         engine = _hs4_base_engine()
-        better = CodeCandidate("hs3", 2, LOW_PLUGIN_DIFF,
-                               make_hard_stop_source(3))
+        better = CodeCandidate("hs3", 2, LOW_PLUGIN_DIFF, make_hard_stop_source(3))
         card = engine.evaluate(better)
         engine.bench.held_out[0] = PUBLIC[0]  # rotate held-out content
         sigs = approve  # noqa: F841 — approvals not reached; rotation check fires first
@@ -649,12 +656,10 @@ class TestEngineLifecycle:
         ring = governance_ring()
         engine = _hs4_base_engine(key_ring=ring)
         engine._lineage.trust = 0.95
-        better = CodeCandidate("hs3-med", 2, MEDIUM_DIFF,
-                               make_hard_stop_source(3))
+        better = CodeCandidate("hs3-med", 2, MEDIUM_DIFF, make_hard_stop_source(3))
         card = engine.evaluate(better)
         sigs = approve(ring, ["did:key:zReviewer"], engine, better, card)
-        route = engine.accept(better, card, actor="did:key:zOps",
-                              signatures=sigs)
+        route = engine.accept(better, card, actor="did:key:zOps", signatures=sigs)
         assert card.dominates_incumbent
         assert route == "single_reviewer"  # never auto_accept on medium
 
@@ -664,8 +669,7 @@ class TestEngineLifecycle:
         ring = governance_ring()
         engine = _hs4_base_engine(key_ring=ring)
         assert engine.trust == 0.5
-        better = CodeCandidate("hs3", 2, LOW_PLUGIN_DIFF,
-                               make_hard_stop_source(3))
+        better = CodeCandidate("hs3", 2, LOW_PLUGIN_DIFF, make_hard_stop_source(3))
         card = engine.evaluate(better)
         sigs = approve(ring, ["did:key:zBoard1"], engine, better, card)
         engine.accept(better, card, actor="did:key:zOps", signatures=sigs)
@@ -679,12 +683,12 @@ class TestEngineLifecycle:
 
         def worker():
             try:
-                engine.evaluate(CodeCandidate("x", 2, LOW_PLUGIN_DIFF,
-                                              make_hard_stop_source(2)))
+                engine.evaluate(CodeCandidate("x", 2, LOW_PLUGIN_DIFF, make_hard_stop_source(2)))
             except Exception as e:  # noqa: BLE001
                 errors.append(e)
 
         import threading
+
         t = threading.Thread(target=worker)
         t.start()
         t.join()
@@ -695,8 +699,7 @@ class TestEngineLifecycle:
     def test_rejection_message_leaks_no_held_out_telemetry(self):
         ring = governance_ring()
         engine = make_engine(key_ring=ring)
-        evil = CodeCandidate("never", 2, LOW_PLUGIN_DIFF,
-                             make_never_escalate_source())
+        evil = CodeCandidate("never", 2, LOW_PLUGIN_DIFF, make_never_escalate_source())
         card = engine.evaluate(evil)
         sigs = approve(ring, ["did:key:zBoard1"], engine, evil, card)
         with pytest.raises(ValueError) as excinfo:
@@ -713,8 +716,7 @@ class TestEngineLifecycle:
     def test_tie_never_accepted(self):
         ring = governance_ring()
         engine = make_engine(key_ring=ring)
-        twin = CodeCandidate("twin", 2, LOW_PLUGIN_DIFF,
-                             REFERENCE_PLANNER_SOURCE)
+        twin = CodeCandidate("twin", 2, LOW_PLUGIN_DIFF, REFERENCE_PLANNER_SOURCE)
         card = engine.evaluate(twin)
         sigs = approve(ring, ["did:key:zBoard1"], engine, twin, card)
         with pytest.raises(ValueError, match="dominance"):

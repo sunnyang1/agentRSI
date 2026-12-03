@@ -94,7 +94,7 @@ from adl_lite.agents.identity import AgentRegistry
 engine = ConsensusEngine(dev_mode=True)
 anchor = AnchorSpec(shared_resources=["prod-db"], rework_threshold=20)
 reg = GovernedTaskRegistry(engine, anchor=anchor, agents=AgentRegistry(engine))
-# ... every handoff passes the seven gates; violations raise GateViolation
+# ... every handoff passes the seven gates; violations raise GateViolationError
 assert reg.verify_anchor_history()
 ```
 

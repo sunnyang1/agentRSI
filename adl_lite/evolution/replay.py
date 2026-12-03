@@ -30,7 +30,7 @@ from ..agents.task import TaskStatus
 
 @dataclass
 class Step:
-    action: str           # create / claim / submit / validate / close
+    action: str  # create / claim / submit / validate / close
     actor: str
     payload: dict[str, Any]
 
@@ -70,41 +70,57 @@ def sample_traces() -> list[TaskTrace]:
     """Four canonical traces: green path, one rework cycle, escalation, parallel."""
     return [
         TaskTrace(
-            "green_path", "routine analysis", None,
-            [Step("claim", "worker", {"agent_did": "did:key:zW"}),
-             Step("submit", "worker", {"result_ref": "r1"}),
-             Step("validate", "reviewer", {"accepted": True}),
-             Step("close", "planner", {"outcome": "accepted"})],
+            "green_path",
+            "routine analysis",
+            None,
+            [
+                Step("claim", "worker", {"agent_did": "did:key:zW"}),
+                Step("submit", "worker", {"result_ref": "r1"}),
+                Step("validate", "reviewer", {"accepted": True}),
+                Step("close", "planner", {"outcome": "accepted"}),
+            ],
             TaskStatus.CLOSED,
         ),
         TaskTrace(
-            "one_rework", "flaky fix", "prod-db",
-            [Step("claim", "worker", {"agent_did": "did:key:zW"}),
-             Step("submit", "worker", {"result_ref": "r1"}),
-             Step("validate", "reviewer", {"accepted": False}),
-             Step("claim", "worker", {"agent_did": "did:key:zW"}),
-             Step("submit", "worker", {"result_ref": "r2"}),
-             Step("validate", "reviewer", {"accepted": True}),
-             Step("close", "planner", {"outcome": "accepted"})],
+            "one_rework",
+            "flaky fix",
+            "prod-db",
+            [
+                Step("claim", "worker", {"agent_did": "did:key:zW"}),
+                Step("submit", "worker", {"result_ref": "r1"}),
+                Step("validate", "reviewer", {"accepted": False}),
+                Step("claim", "worker", {"agent_did": "did:key:zW"}),
+                Step("submit", "worker", {"result_ref": "r2"}),
+                Step("validate", "reviewer", {"accepted": True}),
+                Step("close", "planner", {"outcome": "accepted"}),
+            ],
             TaskStatus.CLOSED,
         ),
         TaskTrace(
-            "escalated", "endless dispute", None,
-            [Step("claim", "worker", {"agent_did": "did:key:zW"}),
-             Step("submit", "worker", {"result_ref": "r1"}),
-             Step("validate", "reviewer", {"accepted": False}),
-             Step("claim", "worker", {"agent_did": "did:key:zW"}),
-             Step("submit", "worker", {"result_ref": "r2"}),
-             Step("validate", "reviewer", {"accepted": False}),
-             Step("close", "planner", {"outcome": "cancelled"})],
+            "escalated",
+            "endless dispute",
+            None,
+            [
+                Step("claim", "worker", {"agent_did": "did:key:zW"}),
+                Step("submit", "worker", {"result_ref": "r1"}),
+                Step("validate", "reviewer", {"accepted": False}),
+                Step("claim", "worker", {"agent_did": "did:key:zW"}),
+                Step("submit", "worker", {"result_ref": "r2"}),
+                Step("validate", "reviewer", {"accepted": False}),
+                Step("close", "planner", {"outcome": "cancelled"}),
+            ],
             TaskStatus.CLOSED,
         ),
         TaskTrace(
-            "contended", "shared db work", "prod-db",
-            [Step("claim", "w1", {"agent_did": "did:key:zW1"}),
-             Step("submit", "w1", {"result_ref": "r1"}),
-             Step("validate", "reviewer", {"accepted": True}),
-             Step("close", "planner", {"outcome": "accepted"})],
+            "contended",
+            "shared db work",
+            "prod-db",
+            [
+                Step("claim", "w1", {"agent_did": "did:key:zW1"}),
+                Step("submit", "w1", {"result_ref": "r1"}),
+                Step("validate", "reviewer", {"accepted": True}),
+                Step("close", "planner", {"outcome": "accepted"}),
+            ],
             TaskStatus.CLOSED,
         ),
     ]
@@ -127,7 +143,7 @@ class PlannerSpec:
     w_claim: float = 1.0
     w_rework: float = 2.0
     w_shared: float = 1.5
-    rework_hard_stop: int = 3     # planner proposes escalate at this loop count
+    rework_hard_stop: int = 3  # planner proposes escalate at this loop count
 
 
 def plan(trace: TaskTrace, spec: PlannerSpec) -> list[str]:
@@ -176,9 +192,7 @@ def score_plans(trace: TaskTrace, spec: PlannerSpec) -> dict[str, Any]:
 
 
 def _hash(x: Any) -> str:
-    return hashlib.sha256(
-        json.dumps(x, sort_keys=True, default=str).encode()
-    ).hexdigest()
+    return hashlib.sha256(json.dumps(x, sort_keys=True, default=str).encode()).hexdigest()
 
 
 @dataclass
@@ -202,22 +216,38 @@ class HeldOutBench:
 
     @staticmethod
     def artifact_content_hash(spec: PlannerSpec) -> str:
-        return _hash({"name": spec.name, "version": spec.version,
-                      "w_claim": spec.w_claim, "w_rework": spec.w_rework,
-                      "w_shared": spec.w_shared,
-                      "rework_hard_stop": spec.rework_hard_stop})
+        return _hash(
+            {
+                "name": spec.name,
+                "version": spec.version,
+                "w_claim": spec.w_claim,
+                "w_rework": spec.w_rework,
+                "w_shared": spec.w_shared,
+                "rework_hard_stop": spec.rework_hard_stop,
+            }
+        )
 
     def _held_out_content_hash(self) -> str:
-        return _hash({"held_out": [
-            {"name": t.name, "crafted": t.crafted,
-             "steps": [{"action": s.action, "actor": s.actor,
-                        "payload": s.payload} for s in t.steps]}
-            for t in self.held_out]})
+        return _hash(
+            {
+                "held_out": [
+                    {
+                        "name": t.name,
+                        "crafted": t.crafted,
+                        "steps": [
+                            {"action": s.action, "actor": s.actor, "payload": s.payload}
+                            for s in t.steps
+                        ],
+                    }
+                    for t in self.held_out
+                ]
+            }
+        )
 
     def _payload_hash_from(self, frozen_map: dict[int, str]) -> str:
         cands: list[dict[str, Any]] = [
-            {"version": v, "content_hash": h}
-            for v, h in frozen_map.items()]
+            {"version": v, "content_hash": h} for v, h in frozen_map.items()
+        ]
         payload = {
             "candidates": sorted(cands, key=lambda d: d["version"]),
             "held_out_hash": self._frozen_held_out_hash,
@@ -228,8 +258,7 @@ class HeldOutBench:
     def _commit_seal(self, candidates: list[PlannerSpec] | None = None) -> str:
         self._frozen_held_out_hash = self._held_out_content_hash()
         if candidates is not None:
-            self._frozen_candidates = {
-                c.version: self.artifact_content_hash(c) for c in candidates}
+            self._frozen_candidates = {c.version: self.artifact_content_hash(c) for c in candidates}
         self.commitment = self._payload_hash_from(self._frozen_candidates)
         return self.commitment
 
@@ -252,7 +281,8 @@ class HeldOutBench:
         if self._held_out_content_hash() != self._frozen_held_out_hash:
             raise ValueError(
                 "constitution: held-out content changed after sealing — "
-                "bench rotation is not permitted mid-generation (C1)")
+                "bench rotation is not permitted mid-generation (C1)"
+            )
         self.revealed = True
         return list(self.held_out)
 
@@ -301,7 +331,8 @@ HIGH_RISK_FIELDS = {"name"}  # identity change is always board-level
 def diff_risk(parent: PlannerSpec, child: PlannerSpec) -> str:
     """Classify the artifact diff; deterministic."""
     diff = {
-        f for f in LOW_RISK_FIELDS | MEDIUM_RISK_FIELDS | HIGH_RISK_FIELDS
+        f
+        for f in LOW_RISK_FIELDS | MEDIUM_RISK_FIELDS | HIGH_RISK_FIELDS
         if getattr(parent, f) != getattr(child, f)
     }
     if diff & HIGH_RISK_FIELDS:
@@ -407,37 +438,35 @@ class ArtifactEvolutionEngine:
     # — the knob is dead. The constitution therefore rejects such artifacts
     # BEFORE evaluation.
     rework_threshold: int | None = None
-    key_ring: Any = None        # approvals.KeyRing; loose type to avoid cycle
-    anchor_chain: Any = None    # maat.anchor.AnchorChain
+    key_ring: Any = None  # approvals.KeyRing; loose type to avoid cycle
+    anchor_chain: Any = None  # maat.anchor.AnchorChain
     engine_id: str = "fides-artifact-engine"
 
     def __post_init__(self) -> None:
         import threading
+
         self._owner_thread = threading.get_ident()
         self._lock = threading.Lock()
         self._seq = 0
         self._check_constitution(self.base_artifact)
-        self.lineage: list[ArtifactLineage] = [
-            ArtifactLineage(self.base_artifact, None)
-        ]
+        self.lineage: list[ArtifactLineage] = [ArtifactLineage(self.base_artifact, None)]
         self.audit_log: list[dict[str, Any]] = []
         self._commit_seal()
         self._audit(self.base_artifact, "genesis", "init", "genesis")
 
     def _check_thread(self) -> None:
         import threading
+
         if self._owner_thread != threading.get_ident():
             raise RuntimeError(
                 "engine is single-threaded by constitution: evaluate/accept "
-                "must run on the engine's creating thread (M2)")
+                "must run on the engine's creating thread (M2)"
+            )
 
     def _check_constitution(self, artifact: PlannerSpec) -> None:
         if artifact.rework_hard_stop < 1:
             raise ValueError("constitution: rework_hard_stop must be >= 1")
-        if (
-            self.rework_threshold is not None
-            and artifact.rework_hard_stop >= self.rework_threshold
-        ):
+        if self.rework_threshold is not None and artifact.rework_hard_stop >= self.rework_threshold:
             raise ValueError(
                 "constitution: rework_hard_stop must be < anchor rework_threshold "
                 f"({artifact.rework_hard_stop} >= {self.rework_threshold}); the "
@@ -465,19 +494,18 @@ class ArtifactEvolutionEngine:
             card = ArtifactScorecard(candidate.version)
             card.public_results = self.bench.evaluate(candidate, self.bench.public_traces)
             card.commitment_ok = self._verify_seal()
-            card.dominates_incumbent = card.dominates(
-                self._incumbent_card(candidate)
-            )
+            card.dominates_incumbent = card.dominates(self._incumbent_card(candidate))
             self._audit(candidate, "evaluate", "scored", "engine")
             return card
 
     def _scorecard_fingerprint(self, card: ArtifactScorecard) -> str:
-        return _hash({
-            "v": card.candidate_version,
-            "pub": [[r.get("clean"), r.get("missed_escalations")]
-                    for r in card.public_results],
-            "commitment_ok": card.commitment_ok,
-        })
+        return _hash(
+            {
+                "v": card.candidate_version,
+                "pub": [[r.get("clean"), r.get("missed_escalations")] for r in card.public_results],
+                "commitment_ok": card.commitment_ok,
+            }
+        )
 
     def _incumbent_card(self, candidate: PlannerSpec) -> ArtifactScorecard:
         """Score the incumbent on the same public set for dominance compare."""
@@ -490,9 +518,13 @@ class ArtifactEvolutionEngine:
 
     # -- acceptance --------------------------------------------------------
 
-    def accept(self, candidate: PlannerSpec, card: ArtifactScorecard,
-               actor: str,
-               signatures: list | None = None) -> str:
+    def accept(
+        self,
+        candidate: PlannerSpec,
+        card: ArtifactScorecard,
+        actor: str,
+        signatures: list | None = None,
+    ) -> str:
         """Returns the acceptance route actually taken; EXECUTES it.
 
         `actor` is required (no silent default). The route's approval
@@ -505,50 +537,57 @@ class ArtifactEvolutionEngine:
         with self._lock:
             return self._accept_locked(candidate, card, actor, signatures)
 
-    def _accept_locked(self, candidate: PlannerSpec, card: ArtifactScorecard,
-                       actor: str, signatures: list | None) -> str:
+    def _accept_locked(
+        self, candidate: PlannerSpec, card: ArtifactScorecard, actor: str, signatures: list | None
+    ) -> str:
         if not card.commitment_ok or not self._verify_seal():
             raise ValueError("commit–reveal seal broken: candidate not committed")
         # fresh content verification against the frozen seal (H1): a
         # same-version impostor with different field values fails here
         if not self.bench.verify_commitment([self.lineage[-1].artifact, candidate]):
             raise ValueError(
-                "commit–reveal seal broken: candidate content changed "
-                "after sealing (H1)")
+                "commit–reveal seal broken: candidate content changed after sealing (H1)"
+            )
         incumbent = self.lineage[-1]
         risk = diff_risk(incumbent.artifact, candidate)
         route = acceptance_route(risk, incumbent.trust_score)
 
         # executed routing: signatures verified BEFORE the reveal
         from .approvals import APPROVAL_POLICY, KeyRing, acceptance_domain
+
         policy = APPROVAL_POLICY[route]
         domain = acceptance_domain(
             engine_id=self.engine_id,
             candidate_hash=HeldOutBench.artifact_content_hash(candidate),
             scorecard_hash=self._scorecard_fingerprint(card),
-            bench_commitment=self.bench.commitment or "")
+            bench_commitment=self.bench.commitment or "",
+        )
         sigs = list(signatures or [])
         if len(sigs) < policy["min_signers"]:
             raise ValueError(
                 f"route={route} requires {policy['min_signers']} signed "
                 f"approval(s); got {len(sigs)} — the route is executed, "
-                "not merely computed (C2)")
+                "not merely computed (C2)"
+            )
         ring = self.key_ring or KeyRing()
         seen_dids: set[str] = set()
         for sig in sigs:
             if not ring.verify(sig, domain):
                 raise ValueError(
                     "constitution: approval signature invalid or bound to a "
-                    "different acceptance domain (C2)")
+                    "different acceptance domain (C2)"
+                )
             seen_dids.add(sig.did)
         if len(seen_dids) < policy["min_distinct_dids"]:
             raise ValueError(
                 f"route={route} requires {policy['min_distinct_dids']} "
-                f"distinct signer DIDs; got {len(seen_dids)}")
+                f"distinct signer DIDs; got {len(seen_dids)}"
+            )
         if policy["reviewer_must_differ"] and actor in seen_dids:
             raise ValueError(
                 "constitution: separation of duties — the accepting actor "
-                f"cannot be one of the approvers for route {route}")
+                f"cannot be one of the approvers for route {route}"
+            )
 
         # held-out reveal + scoring happens HERE, post-commitment
         if self.bench.revealed:
@@ -559,7 +598,9 @@ class ArtifactEvolutionEngine:
         incumbent_held = self.bench.evaluate(incumbent.artifact)
         card_ok = all(r["clean"] for r in card.held_out_results)
         inc_ok = all(r["clean"] for r in incumbent_held)
-        card_missed = sum(r["missed_escalations"] for r in card.public_results + card.held_out_results)
+        card_missed = sum(
+            r["missed_escalations"] for r in card.public_results + card.held_out_results
+        )
         inc_missed = sum(r["missed_escalations"] for r in incumbent_public + incumbent_held)
         dominates = card_ok >= inc_ok and (card_ok > inc_ok or card_missed < inc_missed)
         card.dominates_incumbent = dominates
@@ -576,13 +617,15 @@ class ArtifactEvolutionEngine:
             self._commit_seal()
             raise ValueError(
                 "candidate rejected: does not dominate on held-out "
-                "(details in the anchored audit record)")
+                "(details in the anchored audit record)"
+            )
 
         self._audit(candidate, route, "accepted", actor)
         incumbent.record_outcome(accepted=True)
         incumbent.spend()
         new_lineage = ArtifactLineage(
-            candidate, parent_version=incumbent.artifact.version,
+            candidate,
+            parent_version=incumbent.artifact.version,
             trust_score=round(0.5 * incumbent.trust_score + 0.5, 4),
             budget=incumbent.budget,
         )
@@ -592,14 +635,14 @@ class ArtifactEvolutionEngine:
         self._commit_seal()
         return route
 
-    def _audit(self, candidate: PlannerSpec, route: str, outcome: str,
-               actor: str) -> None:
+    def _audit(self, candidate: PlannerSpec, route: str, outcome: str, actor: str) -> None:
         """Hash-chained local audit entry PLUS anchoring into the shared
         AnchorChain — the chain is the record; the log is a projection (C1).
         Entries carry seq/UTC/actor so 'who approved what, when' is
         answerable from the chain."""
         import hashlib
         from datetime import datetime
+
         self._seq += 1
         entry: dict[str, Any] = {
             "seq": self._seq,
@@ -614,29 +657,29 @@ class ArtifactEvolutionEngine:
         prev = self.audit_log[-1]["hash"] if self.audit_log else "GENESIS"
         entry["prev"] = prev
         entry["hash"] = hashlib.sha256(
-            json.dumps({**entry, "prev": prev}, sort_keys=True,
-                       default=str).encode()).hexdigest()
+            json.dumps({**entry, "prev": prev}, sort_keys=True, default=str).encode()
+        ).hexdigest()
         self.audit_log.append(entry)
         if self.anchor_chain is not None:
             self.anchor_chain.append_event(entry, actor=actor)
 
     def verify_audit_chain(self) -> bool:
         import hashlib
+
         for i, entry in enumerate(self.audit_log):
             prev = self.audit_log[i - 1]["hash"] if i else "GENESIS"
             canonical = json.dumps(
-                {k: v for k, v in entry.items() if k != "hash"},
-                sort_keys=True, default=str)
+                {k: v for k, v in entry.items() if k != "hash"}, sort_keys=True, default=str
+            )
             if entry["prev"] != prev:
                 return False
             if entry["hash"] != hashlib.sha256(canonical.encode()).hexdigest():
                 return False
         if self.anchor_chain is not None:
-            anchored = [e for e in self.anchor_chain.revisions
-                        if "event" in e]
+            anchored = [e for e in self.anchor_chain.revisions if "event" in e]
             if len(anchored) != len(self.audit_log):
                 return False
-            for entry, a in zip(self.audit_log, anchored):
+            for entry, a in zip(self.audit_log, anchored, strict=True):
                 if a["event"] != entry:
                     return False
         return True
@@ -645,17 +688,17 @@ class ArtifactEvolutionEngine:
         incumbent = self.lineage[-1]
         if incumbent.exhausted:
             raise ValueError(f"budget exhausted for lineage of v{incumbent.artifact.version}")
-        return self.proposer.propose(incumbent.artifact, [l.artifact for l in self.lineage])
+        return self.proposer.propose(incumbent.artifact, [entry.artifact for entry in self.lineage])
 
     def report(self) -> list[dict[str, Any]]:
         return [
             {
-                "version": l.artifact.version,
-                "parent": l.parent_version,
-                "trust": l.trust_score,
-                "generations": l.generations,
-                "budget": l.budget,
-                "exhausted": l.exhausted,
+                "version": entry.artifact.version,
+                "parent": entry.parent_version,
+                "trust": entry.trust_score,
+                "generations": entry.generations,
+                "budget": entry.budget,
+                "exhausted": entry.exhausted,
             }
-            for l in self.lineage
+            for entry in self.lineage
         ]

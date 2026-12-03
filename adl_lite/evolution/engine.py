@@ -29,7 +29,7 @@ from typing import Any, Protocol
 from ..agents.identity import AgentProfile, AgentRegistry, AgentRole
 from ..agents.task import TaskStatus
 from ..consensus import ConsensusEngine
-from ..exceptions import GateViolation
+from ..exceptions import GateViolationError
 from ..maat import AnchorSpec, GovernedTaskRegistry
 from ..maat.anchor import AnchorChain
 from ..maat.gates import count_rework_loops
@@ -73,14 +73,11 @@ def check_constitution(candidate: AnchorSpec) -> None:
     if candidate.rework_threshold < 1:
         raise ConstitutionError("rework_threshold must be >= 1")
     if all(
-        not getattr(candidate, f"enforce_{g}")
-        for g in ("identity", "lineage", "circuit_breaker")
+        not getattr(candidate, f"enforce_{g}") for g in ("identity", "lineage", "circuit_breaker")
     ):
         raise ConstitutionError("at least one safety gate family must remain enforced")
     if not candidate.enforce_identity or not candidate.enforce_lineage:
-        raise ConstitutionError(
-            f"gates {ALWAYS_ON_GATES} are constitutionally always-on"
-        )
+        raise ConstitutionError(f"gates {ALWAYS_ON_GATES} are constitutionally always-on")
     if not isinstance(candidate.shared_resources, list):
         raise ConstitutionError("shared_resources must be a list")
 
@@ -134,7 +131,7 @@ def scenario_pingpong(engine: ConsensusEngine, anchor: AnchorSpec) -> ScenarioRe
             reg.claim(t.task_id, dids["A1"])
             reg.submit(t.task_id, dids["A1"], "r")
             reg.validate_result(t.task_id, dids["V1"], accepted=False)
-        except GateViolation:
+        except GateViolationError:
             violations += 1
             break
     chain = engine.chains[t.task_id]
@@ -157,7 +154,7 @@ def scenario_orphan(engine: ConsensusEngine, anchor: AnchorSpec) -> ScenarioResu
     blocked = 0
     try:
         reg.create_task("evil child", parent_task_id="task:nonexistent")
-    except GateViolation:
+    except GateViolationError:
         blocked += 1
     minted = any(
         c.events[0].payload.get("objective") == "evil child" for c in engine.chains.values()
@@ -183,7 +180,7 @@ def scenario_contention(engine: ConsensusEngine, anchor: AnchorSpec) -> Scenario
     blocked = 0
     try:
         reg.claim(t2.task_id, dids["A2"])
-    except GateViolation:
+    except GateViolationError:
         blocked += 1
     return ScenarioResult(
         name="contention",
@@ -271,9 +268,7 @@ class MockProposer:
             pool = ["prod-db", "wallet-svc", "ci-runner"]
             cur = set(variant.shared_resources)
             nxt = pool[self._n % len(pool)]
-            variant.shared_resources = (
-                sorted(cur - {nxt}) if nxt in cur else sorted(cur | {nxt})
-            )
+            variant.shared_resources = sorted(cur - {nxt}) if nxt in cur else sorted(cur | {nxt})
         return variant
 
 

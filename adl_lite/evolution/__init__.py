@@ -79,7 +79,7 @@ from .replay import (
 from .sandbox import (
     SandboxError,
     SandboxRunner,
-    SandboxTimeout,
+    SandboxTimeoutError,
 )
 
 __all__ = [
@@ -106,7 +106,7 @@ __all__ = [
     "PlannerSpec",
     "SandboxError",
     "SandboxRunner",
-    "SandboxTimeout",
+    "SandboxTimeoutError",
     "ScenarioResult",
     "SeededArtifactProposer",
     "SignedApproval",

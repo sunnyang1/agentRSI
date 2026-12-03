@@ -64,9 +64,7 @@ class ResourceLockManager:
             del self._holders[resource]
 
     def release_for_task(self, task_id: str) -> list[str]:
-        freed = [
-            res for res, (_h, t) in self._holders.items() if t == task_id
-        ]
+        freed = [res for res, (_h, t) in self._holders.items() if t == task_id]
         for res in freed:
             del self._holders[res]
         return freed

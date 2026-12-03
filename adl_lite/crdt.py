@@ -102,9 +102,7 @@ def _merge_two_chains(chain_a, chain_b) -> EventChain:
     sorted_events = sorted(
         event_map.values(),
         key=lambda e: (
-            datetime.fromisoformat(e.timestamp)
-            if e.timestamp
-            else datetime.min.replace(tzinfo=UTC)
+            datetime.fromisoformat(e.timestamp) if e.timestamp else datetime.min.replace(tzinfo=UTC)
         ),
     )
     merged = EventChain(concept_id=chain_a.concept_id)

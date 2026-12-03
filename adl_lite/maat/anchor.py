@@ -22,9 +22,7 @@ from pydantic import BaseModel, Field
 
 def canonical_hash(data: dict[str, Any]) -> str:
     """Deterministic SHA-256 over canonically serialized anchor content."""
-    return hashlib.sha256(
-        json.dumps(data, sort_keys=True, default=str).encode("utf-8")
-    ).hexdigest()
+    return hashlib.sha256(json.dumps(data, sort_keys=True, default=str).encode("utf-8")).hexdigest()
 
 
 class AnchorSpec(BaseModel):
@@ -32,9 +30,7 @@ class AnchorSpec(BaseModel):
 
     anchor_id: str = "adl-task-governance"
     version: int = 1
-    created_at: str = Field(
-        default_factory=lambda: datetime.now(UTC).isoformat()
-    )
+    created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
     # Gate switches — deterministic, no LLM in the validation path.
     enforce_identity: bool = True
@@ -107,9 +103,7 @@ class AnchorChain:
     def verify(self) -> bool:
         prev = ""
         for entry in self.revisions:
-            expect = self._hash(
-                {k: v for k, v in entry.items() if k != "chain_hash"}, prev
-            )
+            expect = self._hash({k: v for k, v in entry.items() if k != "chain_hash"}, prev)
             if entry["chain_hash"] != expect:
                 return False
             prev = entry["chain_hash"]

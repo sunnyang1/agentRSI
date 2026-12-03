@@ -162,14 +162,12 @@ def _default_tools(
     return {
         "adl_parse": lambda path: _mem_parse(path),
         "adl_validate": lambda path: _mem_validate(path),
-        "adl_consensus_register": lambda path=None, adl_id=None, state=None:  # noqa: ARG005
-        _mem_register(engine, path=path, adl_id=adl_id),
-        "adl_consensus_transition": lambda adl_id,
-        to_status,
-        actor,
-        reason="",
-        state=None:  # noqa: ARG005
-        _mem_transition(engine, adl_id, to_status, actor, reason),
+        "adl_consensus_register": lambda path=None, adl_id=None, state=None: (  # noqa: ARG005
+            _mem_register(engine, path=path, adl_id=adl_id)
+        ),
+        "adl_consensus_transition": lambda adl_id, to_status, actor, reason="", state=None: (  # noqa: ARG005
+            _mem_transition(engine, adl_id, to_status, actor, reason)
+        ),
         "adl_ontology_query": om.query_schema,
         "adl_consensus_verify": _verify,
         "adl_store": lambda path, db: _mem_store(path, db),

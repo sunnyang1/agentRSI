@@ -40,14 +40,14 @@ class SandboxError(RuntimeError):
     """The sandbox itself failed (harness error, non-zero exit, bad protocol)."""
 
 
-class SandboxTimeout(SandboxError):
+class SandboxTimeoutError(SandboxError):
     """The candidate exceeded the wall-clock timeout."""
 
 
 MAX_SOURCE_BYTES = 1 << 20  # 1 MiB cap on candidate source (review finding M4)
 
 
-HARNESS = r'''
+HARNESS = r"""
 import sys, json, io, os, resource
 import importlib.abc
 
@@ -150,7 +150,7 @@ def _emit(obj):
 
 
 main()
-'''
+"""
 
 
 def trace_to_dict(t: TaskTrace) -> dict[str, Any]:
@@ -158,10 +158,7 @@ def trace_to_dict(t: TaskTrace) -> dict[str, Any]:
         "name": t.name,
         "objective": t.objective,
         "db_ref": t.db_ref,
-        "steps": [
-            {"action": s.action, "actor": s.actor, "payload": s.payload}
-            for s in t.steps
-        ],
+        "steps": [{"action": s.action, "actor": s.actor, "payload": s.payload} for s in t.steps],
     }
 
 
@@ -172,8 +169,8 @@ class SandboxRunner:
     timeout: float = 20.0
     mem_bytes: int = 512 << 20
     cpu_seconds: int = 8
-    runs: int = 0            # instrumentation: sandbox executions
-    degraded: bool = False   # True if any OS-level limit failed to apply
+    runs: int = 0  # instrumentation: sandbox executions
+    degraded: bool = False  # True if any OS-level limit failed to apply
     last_run_ms: float = 0.0  # wall time of the most recent run (scoring axis)
 
     def run_planner(
@@ -188,15 +185,17 @@ class SandboxRunner:
         """
         self.runs += 1
         if len(source.encode("utf-8")) > MAX_SOURCE_BYTES:
-            raise SandboxError(
-                f"sandbox: candidate source exceeds {MAX_SOURCE_BYTES} bytes")
-        job = json.dumps({
-            "source": source,
-            "traces": [trace_to_dict(t) for t in traces],
-            "mem_bytes": self.mem_bytes,
-            "cpu_seconds": self.cpu_seconds,
-        })
+            raise SandboxError(f"sandbox: candidate source exceeds {MAX_SOURCE_BYTES} bytes")
+        job = json.dumps(
+            {
+                "source": source,
+                "traces": [trace_to_dict(t) for t in traces],
+                "mem_bytes": self.mem_bytes,
+                "cpu_seconds": self.cpu_seconds,
+            }
+        )
         import time as _time
+
         t0 = _time.perf_counter()
         try:
             # start_new_session isolates the child into its own process
@@ -215,23 +214,20 @@ class SandboxRunner:
                 check=False,  # returncode inspected explicitly below
             )
         except subprocess.TimeoutExpired as e:
-            raise SandboxTimeout(
+            raise SandboxTimeoutError(
                 f"sandbox: candidate exceeded {self.timeout}s wall clock"
             ) from e
         finally:
             self.last_run_ms = (_time.perf_counter() - t0) * 1000.0
         if proc.returncode != 0:
             raise SandboxError(
-                f"sandbox: harness exited {proc.returncode}: "
-                f"{proc.stderr.strip()[:400]}"
+                f"sandbox: harness exited {proc.returncode}: {proc.stderr.strip()[:400]}"
             )
         last_line = proc.stdout.strip().splitlines()[-1] if proc.stdout.strip() else ""
         try:
             msg = json.loads(last_line)
         except json.JSONDecodeError as e:
-            raise SandboxError(
-                f"sandbox: malformed result protocol: {proc.stdout[:400]!r}"
-            ) from e
+            raise SandboxError(f"sandbox: malformed result protocol: {proc.stdout[:400]!r}") from e
         if msg.get("status") != "ok":
             raise SandboxError(f"sandbox: {msg.get('error', 'unknown failure')}")
         if msg.get("limits_applied") is False:

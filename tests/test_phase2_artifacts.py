@@ -166,6 +166,7 @@ _DIDS = ["did:key:zBoard1", "did:key:zBoard2", "did:key:zOps", "did:key:zReviewe
 
 def _ring():
     from adl_lite.evolution.approvals import KeyRing
+
     ring = KeyRing()
     for did in _DIDS:
         ring.generate(did)
@@ -175,16 +176,17 @@ def _ring():
 def _approve(eng, card, candidate, dids):
     from adl_lite.evolution.approvals import acceptance_domain
     from adl_lite.evolution.replay import HeldOutBench
+
     domain = acceptance_domain(
         engine_id=eng.engine_id,
         candidate_hash=HeldOutBench.artifact_content_hash(candidate),
         scorecard_hash=eng._scorecard_fingerprint(card),
-        bench_commitment=eng.bench.commitment or "")
+        bench_commitment=eng.bench.commitment or "",
+    )
     return [eng.key_ring.approve(d, domain) for d in dids]
 
 
-def _accept(eng, candidate, card, dids=("did:key:zBoard1",),
-            actor="did:key:zOps"):
+def _accept(eng, candidate, card, dids=("did:key:zBoard1",), actor="did:key:zOps"):
     sigs = _approve(eng, card, candidate, list(dids))
     return eng.accept(candidate, card, actor=actor, signatures=sigs)
 
@@ -304,8 +306,7 @@ def test_constitutional_change_requires_multi_signoff():
     eng.lineage[-1].trust_score = 0.99
     candidate = PlannerSpec(version=2, name="renamed", rework_hard_stop=10)
     card = eng.evaluate(candidate)
-    route = _accept(eng, candidate, card,
-                    dids=("did:key:zBoard1", "did:key:zBoard2"))
+    route = _accept(eng, candidate, card, dids=("did:key:zBoard1", "did:key:zBoard2"))
     assert route == "board_multi_signoff"
 
 
@@ -403,8 +404,7 @@ def test_multi_signoff_requires_two_distinct_dids():
     one = _approve(eng, card, candidate, ["did:key:zBoard1"])
     with pytest.raises(ValueError, match="signed approval"):
         eng.accept(candidate, card, actor="did:key:zOps", signatures=one)
-    same_did = _approve(eng, card, candidate,
-                        ["did:key:zBoard1", "did:key:zBoard1"])
+    same_did = _approve(eng, card, candidate, ["did:key:zBoard1", "did:key:zBoard1"])
     with pytest.raises(ValueError, match="distinct signer"):
         eng.accept(candidate, card, actor="did:key:zOps", signatures=same_did)
 
@@ -424,11 +424,13 @@ def test_signature_bound_to_wrong_domain_rejected():
     card = eng.evaluate(candidate)
     from adl_lite.evolution.approvals import acceptance_domain
     from adl_lite.evolution.replay import HeldOutBench
+
     wrong = acceptance_domain(
         engine_id=eng.engine_id,
         candidate_hash=HeldOutBench.artifact_content_hash(candidate),
         scorecard_hash=eng._scorecard_fingerprint(card),
-        bench_commitment="forged")
+        bench_commitment="forged",
+    )
     sigs = [eng.key_ring.approve("did:key:zBoard1", wrong)]
     with pytest.raises(ValueError, match="invalid or bound"):
         eng.accept(candidate, card, actor="did:key:zOps", signatures=sigs)
@@ -437,10 +439,13 @@ def test_signature_bound_to_wrong_domain_rejected():
 def test_audit_anchored_into_anchor_chain():
     """C1: local log tampering is detected; the anchor chain retains truth."""
     from adl_lite.maat.anchor import AnchorChain
+
     anchor = AnchorChain("artifact-evolution")
     eng = ArtifactEvolutionEngine(
         bench=HeldOutBench(held_out=[_escalation_miss_trace()]),
-        key_ring=_ring(), anchor_chain=anchor)
+        key_ring=_ring(),
+        anchor_chain=anchor,
+    )
     candidate = PlannerSpec(version=2, rework_hard_stop=10)
     card = eng.evaluate(candidate)
     _accept(eng, candidate, card)
