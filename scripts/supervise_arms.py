@@ -24,7 +24,7 @@ PRED_ROOT = ROOT / "artifacts/predictions/deepseek-v3-arms"
 SANDBOX = ROOT / "artifacts/sandbox-dev"
 PY = ROOT / ".venv-linux/bin/python"
 
-ARMS = ["iterative", "greedy", "fides_single_line", "fides_full_archive"]
+ARMS = ["base", "iterative", "greedy", "fides_single_line", "fides_full_archive"]
 TASK_ATTEMPTS = 3
 API_WAIT_SECONDS = 30 * 60
 
@@ -103,29 +103,31 @@ def run_task(arm: str, instance: str) -> bool:
         "--api-key-env",
         "DEEPSEEK_API_KEY",
         "--max-output-tokens",
-        "32768",
-        "--reasoning-effort",
-        "low",
+        "8192",
+        "--disable-thinking",
         "--model-timeout",
-        "900",
+        "600",
         "--repository-cache",
         "artifacts/repositories",
         "--predictions",
         str(part),
         "--work-dir",
         str(WORK),
-        "--sandbox-command",
-        str(PY),
-        "experiments/realfix_swebench_sandbox.py",
-        "--dataset",
-        "data/SWE-bench_Verified.jsonl",
-        "--model-name",
-        "deepseek-flash",
-        "--work-root",
-        str(SANDBOX / arm),
-        "--timeout",
-        "1800",
     ]
+    if arm != "base":
+        command += [
+            "--sandbox-command",
+            str(PY),
+            "experiments/realfix_swebench_sandbox.py",
+            "--dataset",
+            "data/SWE-bench_Verified.jsonl",
+            "--model-name",
+            "deepseek-flash",
+            "--work-root",
+            str(SANDBOX / arm),
+            "--timeout",
+            "1800",
+        ]
     for attempt in range(1, TASK_ATTEMPTS + 1):
         wait_for_api()
         log(f"{arm}/{instance}: attempt {attempt}")
