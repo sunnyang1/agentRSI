@@ -1,0 +1,138 @@
+{
+  "status": "model_prediction_generated_not_officially_evaluated",
+  "scaffold": "realfix-scaffold-v3",
+  "task": {
+    "instance_id": "pytest-dev__pytest-7432",
+    "repo": "pytest-dev/pytest",
+    "problem_statement": "skipping: --runxfail breaks pytest.mark.skip location reporting\npytest versions: 5.4.x, current master\r\n\r\nWhen `@pytest.mark.skip`/`skipif` marks are used to skip a test, for example\r\n\r\n```py\r\nimport pytest\r\n@pytest.mark.skip\r\ndef test_skip_location() -> None:\r\n    assert 0\r\n```\r\n\r\nthe expected skip location reported should point to the item itself, and this is indeed what happens when running with `pytest -rs`:\r\n\r\n```\r\nSKIPPED [1] test_it.py:3: unconditional skip\r\n```\r\n\r\nHowever, adding `pytest -rs --runxfail` breaks this:\r\n\r\n```\r\nSKIPPED [1] src/_pytest/skipping.py:238: unconditional skip\r\n```\r\n\r\nThe `--runxfail` is only about xfail and should not affect this at all.\r\n\r\n---\r\n\r\nHint: the bug is in `src/_pytest/skipping.py`, the `pytest_runtest_makereport` hook.",
+    "base_commit": "e6e300e729dd33956e5448d8be9a0b1540b4e53a",
+    "split": "dev"
+  },
+  "search": {
+    "arm": "fides_single_line",
+    "final_patch": "diff --git a/src/_pytest/skipping.py b/src/_pytest/skipping.py\n--- a/src/_pytest/skipping.py\n+++ b/src/_pytest/skipping.py\n@@ -271,7 +271,17 @@\n             rep.longrepr = \"Unexpected success\"\n         rep.outcome = \"failed\"\n     elif item.config.option.runxfail:\n-        pass  # don't interfere\n+        # --runxfail only affects xfail handling; skip location reporting\n+        # must still be adjusted below.\n+        if (\n+            item._store.get(skipped_by_mark_key, True)\n+            and rep.skipped\n+            and type(rep.longrepr) is tuple\n+        ):\n+            _, _, reason = rep.longrepr\n+            filename, line = item.reportinfo()[:2]\n+            assert line is not None\n+            rep.longrepr = str(filename), line + 1, reason\n     elif call.excinfo and isinstance(call.excinfo.value, xfail.Exception):\n         assert call.excinfo.value.msg is not None\n         rep.wasxfail = \"reason: \" + call.excinfo.value.msg\n",
+    "candidates": [
+      {
+        "candidate_id": "candidate-0",
+        "patch": "diff --git a/src/_pytest/skipping.py b/src/_pytest/skipping.py\n--- a/src/_pytest/skipping.py\n+++ b/src/_pytest/skipping.py\n@@ -271,7 +271,17 @@\n             rep.longrepr = \"Unexpected success\"\n         rep.outcome = \"failed\"\n     elif item.config.option.runxfail:\n-        pass  # don't interfere\n+        # --runxfail only affects xfail handling; skip location reporting\n+        # must still be adjusted below.\n+        if (\n+            item._store.get(skipped_by_mark_key, True)\n+            and rep.skipped\n+            and type(rep.longrepr) is tuple\n+        ):\n+            _, _, reason = rep.longrepr\n+            filename, line = item.reportinfo()[:2]\n+            assert line is not None\n+            rep.longrepr = str(filename), line + 1, reason\n     elif call.excinfo and isinstance(call.excinfo.value, xfail.Exception):\n         assert call.excinfo.value.msg is not None\n         rep.wasxfail = \"reason: \" + call.excinfo.value.msg\n",
+        "parent_id": null,
+        "generation": 0,
+        "evaluation": {
+          "admissible": true,
+          "failed_tests": 0,
+          "error_tests": 0,
+          "feedback": "resolved=True\nofficial_counts=resolved:1,unresolved:0,errors:0\nfailed_tests=none\ntest_output_tail:\nlid platform\"]\nPASSED testing/test_skipping.py::TestSkipif::test_skipif_using_platform\nPASSED testing/test_skipping.py::TestSkipif::test_skipif_reporting_multiple[skipif-SKIP-skipped]\nPASSED testing/test_skipping.py::TestSkipif::test_skipif_reporting_multiple[xfail-XPASS-xpassed]\nPASSED testing/test_skipping.py::test_skip_not_report_default\nPASSED testing/test_skipping.py::test_skipif_class\nPASSED testing/test_skipping.py::test_skipped_reasons_functional\nPASSED testing/test_skipping.py::test_skipped_folding\nPASSED testing/test_skipping.py::test_reportchars\nPASSED testing/test_skipping.py::test_reportchars_error\nPASSED testing/test_skipping.py::test_reportchars_all\nPASSED testing/test_skipping.py::test_reportchars_all_error\nPASSED testing/test_skipping.py::test_errors_in_xfail_skip_expressions\nPASSED testing/test_skipping.py::test_xfail_skipif_with_globals\nPASSED testing/test_skipping.py::test_default_markers\nPASSED testing/test_skipping.py::test_xfail_test_setup_exception\nPASSED testing/test_skipping.py::test_imperativeskip_on_xfail_test\nPASSED testing/test_skipping.py::TestBooleanCondition::test_skipif\nPASSED testing/test_skipping.py::TestBooleanCondition::test_skipif_noreason\nPASSED testing/test_skipping.py::TestBooleanCondition::test_xfail\nPASSED testing/test_skipping.py::test_xfail_item\nPASSED testing/test_skipping.py::test_module_level_skip_error\nPASSED testing/test_skipping.py::test_module_level_skip_with_allow_module_level\nPASSED testing/test_skipping.py::test_invalid_skip_keyword_parameter\nPASSED testing/test_skipping.py::test_mark_xfail_item\nPASSED testing/test_skipping.py::test_summary_list_after_errors\nPASSED testing/test_skipping.py::test_relpath_rootdir\n============================== 79 passed in 1.67s ==============================\n>>>>> Test Exit Code: 0\n+ SWEBENCH_TEST_EXIT_CODE=0\n+ : '>>>>> End Test Output'\n+ echo '>>>>> Test Exit Code: 0'\n+ git checkout e6e300e729dd33956e5448d8be9a0b1540b4e53a testing/test_skipping.py\nUpdated 1 path from 877d43379\n",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-1",
+        "patch": "diff --git a/src/_pytest/skipping.py b/src/_pytest/skipping.py\n--- a/src/_pytest/skipping.py\n+++ b/src/_pytest/skipping.py\n@@ -271,7 +271,17 @@\n             rep.longrepr = \"Unexpected success\"\n         rep.outcome = \"failed\"\n     elif item.config.option.runxfail:\n-        pass  # don't interfere\n+        # --runxfail only affects xfail handling; skip location reporting\n+        # must still be adjusted below.\n+        if (\n+            item._store.get(skipped_by_mark_key, True)\n+            and rep.skipped\n+            and type(rep.longrepr) is tuple\n+        ):\n+            _, _, reason = rep.longrepr\n+            filename, line = item.reportinfo()[:2]\n+            assert line is not None\n+            rep.longrepr = str(filename), line + 1, reason\n     elif call.excinfo and isinstance(call.excinfo.value, xfail.Exception):\n         assert call.excinfo.value.msg is not None\n         rep.wasxfail = \"reason: \" + call.excinfo.value.msg\n",
+        "parent_id": "candidate-0",
+        "generation": 1,
+        "evaluation": {
+          "admissible": true,
+          "failed_tests": 0,
+          "error_tests": 0,
+          "feedback": "resolved=True\nofficial_counts=resolved:1,unresolved:0,errors:0\nfailed_tests=none\ntest_output_tail:\nlid platform\"]\nPASSED testing/test_skipping.py::TestSkipif::test_skipif_using_platform\nPASSED testing/test_skipping.py::TestSkipif::test_skipif_reporting_multiple[skipif-SKIP-skipped]\nPASSED testing/test_skipping.py::TestSkipif::test_skipif_reporting_multiple[xfail-XPASS-xpassed]\nPASSED testing/test_skipping.py::test_skip_not_report_default\nPASSED testing/test_skipping.py::test_skipif_class\nPASSED testing/test_skipping.py::test_skipped_reasons_functional\nPASSED testing/test_skipping.py::test_skipped_folding\nPASSED testing/test_skipping.py::test_reportchars\nPASSED testing/test_skipping.py::test_reportchars_error\nPASSED testing/test_skipping.py::test_reportchars_all\nPASSED testing/test_skipping.py::test_reportchars_all_error\nPASSED testing/test_skipping.py::test_errors_in_xfail_skip_expressions\nPASSED testing/test_skipping.py::test_xfail_skipif_with_globals\nPASSED testing/test_skipping.py::test_default_markers\nPASSED testing/test_skipping.py::test_xfail_test_setup_exception\nPASSED testing/test_skipping.py::test_imperativeskip_on_xfail_test\nPASSED testing/test_skipping.py::TestBooleanCondition::test_skipif\nPASSED testing/test_skipping.py::TestBooleanCondition::test_skipif_noreason\nPASSED testing/test_skipping.py::TestBooleanCondition::test_xfail\nPASSED testing/test_skipping.py::test_xfail_item\nPASSED testing/test_skipping.py::test_module_level_skip_error\nPASSED testing/test_skipping.py::test_module_level_skip_with_allow_module_level\nPASSED testing/test_skipping.py::test_invalid_skip_keyword_parameter\nPASSED testing/test_skipping.py::test_mark_xfail_item\nPASSED testing/test_skipping.py::test_summary_list_after_errors\nPASSED testing/test_skipping.py::test_relpath_rootdir\n============================== 79 passed in 1.67s ==============================\n>>>>> Test Exit Code: 0\n+ SWEBENCH_TEST_EXIT_CODE=0\n+ : '>>>>> End Test Output'\n+ echo '>>>>> Test Exit Code: 0'\n+ git checkout e6e300e729dd33956e5448d8be9a0b1540b4e53a testing/test_skipping.py\nUpdated 1 path from 877d43379\n",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-2",
+        "patch": "diff --git a/src/_pytest/skipping.py b/src/_pytest/skipping.py\n--- a/src/_pytest/skipping.py\n+++ b/src/_pytest/skipping.py\n@@ -271,7 +271,17 @@\n             rep.longrepr = \"Unexpected success\"\n         rep.outcome = \"failed\"\n     elif item.config.option.runxfail:\n-        pass  # don't interfere\n+        # --runxfail only affects xfail handling; skip location reporting\n+        # must still be adjusted below.\n+        if (\n+            item._store.get(skipped_by_mark_key, True)\n+            and rep.skipped\n+            and type(rep.longrepr) is tuple\n+        ):\n+            _, _, reason = rep.longrepr\n+            filename, line = item.reportinfo()[:2]\n+            assert line is not None\n+            rep.longrepr = str(filename), line + 1, reason\n     elif call.excinfo and isinstance(call.excinfo.value, xfail.Exception):\n         assert call.excinfo.value.msg is not None\n         rep.wasxfail = \"reason: \" + call.excinfo.value.msg\n",
+        "parent_id": "candidate-0",
+        "generation": 2,
+        "evaluation": {
+          "admissible": true,
+          "failed_tests": 0,
+          "error_tests": 0,
+          "feedback": "resolved=True\nofficial_counts=resolved:1,unresolved:0,errors:0\nfailed_tests=none\ntest_output_tail:\nlid platform\"]\nPASSED testing/test_skipping.py::TestSkipif::test_skipif_using_platform\nPASSED testing/test_skipping.py::TestSkipif::test_skipif_reporting_multiple[skipif-SKIP-skipped]\nPASSED testing/test_skipping.py::TestSkipif::test_skipif_reporting_multiple[xfail-XPASS-xpassed]\nPASSED testing/test_skipping.py::test_skip_not_report_default\nPASSED testing/test_skipping.py::test_skipif_class\nPASSED testing/test_skipping.py::test_skipped_reasons_functional\nPASSED testing/test_skipping.py::test_skipped_folding\nPASSED testing/test_skipping.py::test_reportchars\nPASSED testing/test_skipping.py::test_reportchars_error\nPASSED testing/test_skipping.py::test_reportchars_all\nPASSED testing/test_skipping.py::test_reportchars_all_error\nPASSED testing/test_skipping.py::test_errors_in_xfail_skip_expressions\nPASSED testing/test_skipping.py::test_xfail_skipif_with_globals\nPASSED testing/test_skipping.py::test_default_markers\nPASSED testing/test_skipping.py::test_xfail_test_setup_exception\nPASSED testing/test_skipping.py::test_imperativeskip_on_xfail_test\nPASSED testing/test_skipping.py::TestBooleanCondition::test_skipif\nPASSED testing/test_skipping.py::TestBooleanCondition::test_skipif_noreason\nPASSED testing/test_skipping.py::TestBooleanCondition::test_xfail\nPASSED testing/test_skipping.py::test_xfail_item\nPASSED testing/test_skipping.py::test_module_level_skip_error\nPASSED testing/test_skipping.py::test_module_level_skip_with_allow_module_level\nPASSED testing/test_skipping.py::test_invalid_skip_keyword_parameter\nPASSED testing/test_skipping.py::test_mark_xfail_item\nPASSED testing/test_skipping.py::test_summary_list_after_errors\nPASSED testing/test_skipping.py::test_relpath_rootdir\n============================== 79 passed in 1.67s ==============================\n>>>>> Test Exit Code: 0\n+ SWEBENCH_TEST_EXIT_CODE=0\n+ : '>>>>> End Test Output'\n+ echo '>>>>> Test Exit Code: 0'\n+ git checkout e6e300e729dd33956e5448d8be9a0b1540b4e53a testing/test_skipping.py\nUpdated 1 path from 877d43379\n",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-3",
+        "patch": "diff --git a/src/_pytest/skipping.py b/src/_pytest/skipping.py\n--- a/src/_pytest/skipping.py\n+++ b/src/_pytest/skipping.py\n@@ -271,7 +271,17 @@\n             rep.longrepr = \"Unexpected success\"\n         rep.outcome = \"failed\"\n     elif item.config.option.runxfail:\n-        pass  # don't interfere\n+        # --runxfail only affects xfail handling; skip location reporting\n+        # must still be adjusted below.\n+        if (\n+            item._store.get(skipped_by_mark_key, True)\n+            and rep.skipped\n+            and type(rep.longrepr) is tuple\n+        ):\n+            _, _, reason = rep.longrepr\n+            filename, line = item.reportinfo()[:2]\n+            assert line is not None\n+            rep.longrepr = str(filename), line + 1, reason\n     elif call.excinfo and isinstance(call.excinfo.value, xfail.Exception):\n         assert call.excinfo.value.msg is not None\n         rep.wasxfail = \"reason: \" + call.excinfo.value.msg\n",
+        "parent_id": "candidate-0",
+        "generation": 3,
+        "evaluation": {
+          "admissible": true,
+          "failed_tests": 0,
+          "error_tests": 0,
+          "feedback": "resolved=True\nofficial_counts=resolved:1,unresolved:0,errors:0\nfailed_tests=none\ntest_output_tail:\nlid platform\"]\nPASSED testing/test_skipping.py::TestSkipif::test_skipif_using_platform\nPASSED testing/test_skipping.py::TestSkipif::test_skipif_reporting_multiple[skipif-SKIP-skipped]\nPASSED testing/test_skipping.py::TestSkipif::test_skipif_reporting_multiple[xfail-XPASS-xpassed]\nPASSED testing/test_skipping.py::test_skip_not_report_default\nPASSED testing/test_skipping.py::test_skipif_class\nPASSED testing/test_skipping.py::test_skipped_reasons_functional\nPASSED testing/test_skipping.py::test_skipped_folding\nPASSED testing/test_skipping.py::test_reportchars\nPASSED testing/test_skipping.py::test_reportchars_error\nPASSED testing/test_skipping.py::test_reportchars_all\nPASSED testing/test_skipping.py::test_reportchars_all_error\nPASSED testing/test_skipping.py::test_errors_in_xfail_skip_expressions\nPASSED testing/test_skipping.py::test_xfail_skipif_with_globals\nPASSED testing/test_skipping.py::test_default_markers\nPASSED testing/test_skipping.py::test_xfail_test_setup_exception\nPASSED testing/test_skipping.py::test_imperativeskip_on_xfail_test\nPASSED testing/test_skipping.py::TestBooleanCondition::test_skipif\nPASSED testing/test_skipping.py::TestBooleanCondition::test_skipif_noreason\nPASSED testing/test_skipping.py::TestBooleanCondition::test_xfail\nPASSED testing/test_skipping.py::test_xfail_item\nPASSED testing/test_skipping.py::test_module_level_skip_error\nPASSED testing/test_skipping.py::test_module_level_skip_with_allow_module_level\nPASSED testing/test_skipping.py::test_invalid_skip_keyword_parameter\nPASSED testing/test_skipping.py::test_mark_xfail_item\nPASSED testing/test_skipping.py::test_summary_list_after_errors\nPASSED testing/test_skipping.py::test_relpath_rootdir\n============================== 79 passed in 1.67s ==============================\n>>>>> Test Exit Code: 0\n+ SWEBENCH_TEST_EXIT_CODE=0\n+ : '>>>>> End Test Output'\n+ echo '>>>>> Test Exit Code: 0'\n+ git checkout e6e300e729dd33956e5448d8be9a0b1540b4e53a testing/test_skipping.py\nUpdated 1 path from 877d43379\n",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-4",
+        "patch": "diff --git a/src/_pytest/skipping.py b/src/_pytest/skipping.py\n--- a/src/_pytest/skipping.py\n+++ b/src/_pytest/skipping.py\n@@ -271,7 +271,17 @@\n             rep.longrepr = \"Unexpected success\"\n         rep.outcome = \"failed\"\n     elif item.config.option.runxfail:\n-        pass  # don't interfere\n+        # --runxfail only affects xfail handling; skip location reporting\n+        # must still be adjusted below.\n+        if (\n+            item._store.get(skipped_by_mark_key, True)\n+            and rep.skipped\n+            and type(rep.longrepr) is tuple\n+        ):\n+            _, _, reason = rep.longrepr\n+            filename, line = item.reportinfo()[:2]\n+            assert line is not None\n+            rep.longrepr = str(filename), line + 1, reason\n     elif call.excinfo and isinstance(call.excinfo.value, xfail.Exception):\n         assert call.excinfo.value.msg is not None\n         rep.wasxfail = \"reason: \" + call.excinfo.value.msg\n",
+        "parent_id": "candidate-0",
+        "generation": 4,
+        "evaluation": {
+          "admissible": true,
+          "failed_tests": 0,
+          "error_tests": 0,
+          "feedback": "resolved=True\nofficial_counts=resolved:1,unresolved:0,errors:0\nfailed_tests=none\ntest_output_tail:\nlid platform\"]\nPASSED testing/test_skipping.py::TestSkipif::test_skipif_using_platform\nPASSED testing/test_skipping.py::TestSkipif::test_skipif_reporting_multiple[skipif-SKIP-skipped]\nPASSED testing/test_skipping.py::TestSkipif::test_skipif_reporting_multiple[xfail-XPASS-xpassed]\nPASSED testing/test_skipping.py::test_skip_not_report_default\nPASSED testing/test_skipping.py::test_skipif_class\nPASSED testing/test_skipping.py::test_skipped_reasons_functional\nPASSED testing/test_skipping.py::test_skipped_folding\nPASSED testing/test_skipping.py::test_reportchars\nPASSED testing/test_skipping.py::test_reportchars_error\nPASSED testing/test_skipping.py::test_reportchars_all\nPASSED testing/test_skipping.py::test_reportchars_all_error\nPASSED testing/test_skipping.py::test_errors_in_xfail_skip_expressions\nPASSED testing/test_skipping.py::test_xfail_skipif_with_globals\nPASSED testing/test_skipping.py::test_default_markers\nPASSED testing/test_skipping.py::test_xfail_test_setup_exception\nPASSED testing/test_skipping.py::test_imperativeskip_on_xfail_test\nPASSED testing/test_skipping.py::TestBooleanCondition::test_skipif\nPASSED testing/test_skipping.py::TestBooleanCondition::test_skipif_noreason\nPASSED testing/test_skipping.py::TestBooleanCondition::test_xfail\nPASSED testing/test_skipping.py::test_xfail_item\nPASSED testing/test_skipping.py::test_module_level_skip_error\nPASSED testing/test_skipping.py::test_module_level_skip_with_allow_module_level\nPASSED testing/test_skipping.py::test_invalid_skip_keyword_parameter\nPASSED testing/test_skipping.py::test_mark_xfail_item\nPASSED testing/test_skipping.py::test_summary_list_after_errors\nPASSED testing/test_skipping.py::test_relpath_rootdir\n============================== 79 passed in 1.67s ==============================\n>>>>> Test Exit Code: 0\n+ SWEBENCH_TEST_EXIT_CODE=0\n+ : '>>>>> End Test Output'\n+ echo '>>>>> Test Exit Code: 0'\n+ git checkout e6e300e729dd33956e5448d8be9a0b1540b4e53a testing/test_skipping.py\nUpdated 1 path from 877d43379\n",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-5",
+        "patch": "diff --git a/src/_pytest/skipping.py b/src/_pytest/skipping.py\n--- a/src/_pytest/skipping.py\n+++ b/src/_pytest/skipping.py\n@@ -271,7 +271,17 @@\n             rep.longrepr = \"Unexpected success\"\n         rep.outcome = \"failed\"\n     elif item.config.option.runxfail:\n-        pass  # don't interfere\n+        # --runxfail only affects xfail handling; skip location reporting\n+        # must still be adjusted below.\n+        if (\n+            item._store.get(skipped_by_mark_key, True)\n+            and rep.skipped\n+            and type(rep.longrepr) is tuple\n+        ):\n+            _, _, reason = rep.longrepr\n+            filename, line = item.reportinfo()[:2]\n+            assert line is not None\n+            rep.longrepr = str(filename), line + 1, reason\n     elif call.excinfo and isinstance(call.excinfo.value, xfail.Exception):\n         assert call.excinfo.value.msg is not None\n         rep.wasxfail = \"reason: \" + call.excinfo.value.msg\n",
+        "parent_id": "candidate-0",
+        "generation": 5,
+        "evaluation": {
+          "admissible": true,
+          "failed_tests": 0,
+          "error_tests": 0,
+          "feedback": "resolved=True\nofficial_counts=resolved:1,unresolved:0,errors:0\nfailed_tests=none\ntest_output_tail:\nlid platform\"]\nPASSED testing/test_skipping.py::TestSkipif::test_skipif_using_platform\nPASSED testing/test_skipping.py::TestSkipif::test_skipif_reporting_multiple[skipif-SKIP-skipped]\nPASSED testing/test_skipping.py::TestSkipif::test_skipif_reporting_multiple[xfail-XPASS-xpassed]\nPASSED testing/test_skipping.py::test_skip_not_report_default\nPASSED testing/test_skipping.py::test_skipif_class\nPASSED testing/test_skipping.py::test_skipped_reasons_functional\nPASSED testing/test_skipping.py::test_skipped_folding\nPASSED testing/test_skipping.py::test_reportchars\nPASSED testing/test_skipping.py::test_reportchars_error\nPASSED testing/test_skipping.py::test_reportchars_all\nPASSED testing/test_skipping.py::test_reportchars_all_error\nPASSED testing/test_skipping.py::test_errors_in_xfail_skip_expressions\nPASSED testing/test_skipping.py::test_xfail_skipif_with_globals\nPASSED testing/test_skipping.py::test_default_markers\nPASSED testing/test_skipping.py::test_xfail_test_setup_exception\nPASSED testing/test_skipping.py::test_imperativeskip_on_xfail_test\nPASSED testing/test_skipping.py::TestBooleanCondition::test_skipif\nPASSED testing/test_skipping.py::TestBooleanCondition::test_skipif_noreason\nPASSED testing/test_skipping.py::TestBooleanCondition::test_xfail\nPASSED testing/test_skipping.py::test_xfail_item\nPASSED testing/test_skipping.py::test_module_level_skip_error\nPASSED testing/test_skipping.py::test_module_level_skip_with_allow_module_level\nPASSED testing/test_skipping.py::test_invalid_skip_keyword_parameter\nPASSED testing/test_skipping.py::test_mark_xfail_item\nPASSED testing/test_skipping.py::test_summary_list_after_errors\nPASSED testing/test_skipping.py::test_relpath_rootdir\n============================== 79 passed in 1.67s ==============================\n>>>>> Test Exit Code: 0\n+ SWEBENCH_TEST_EXIT_CODE=0\n+ : '>>>>> End Test Output'\n+ echo '>>>>> Test Exit Code: 0'\n+ git checkout e6e300e729dd33956e5448d8be9a0b1540b4e53a testing/test_skipping.py\nUpdated 1 path from 877d43379\n",
+          "protected_paths": []
+        }
+      }
+    ],
+    "incumbent_id": "candidate-0",
+    "archive_ids": [],
+    "promotions": [
+      "candidate-0"
+    ],
+    "rejections": [
+      {
+        "candidate_id": "candidate-1",
+        "reason": "no_strict_dominance"
+      },
+      {
+        "candidate_id": "candidate-2",
+        "reason": "no_strict_dominance"
+      },
+      {
+        "candidate_id": "candidate-3",
+        "reason": "no_strict_dominance"
+      },
+      {
+        "candidate_id": "candidate-4",
+        "reason": "no_strict_dominance"
+      },
+      {
+        "candidate_id": "candidate-5",
+        "reason": "no_strict_dominance"
+      }
+    ]
+  },
+  "patch_pipeline": {
+    "scaffold": "realfix-scaffold-v3",
+    "normalizer": "realfix-patch-normalize-v1",
+    "applicability_gate": "realfix-applicability-gate-v2",
+    "repository_checked": true,
+    "edit_errors": 0,
+    "gate_stats": {
+      "checked": 6,
+      "invalid_diff": 0,
+      "protected": 0,
+      "path_missing": 0,
+      "strict_mismatch": 0,
+      "passed": 6
+    }
+  },
+  "official_evaluation": "not_run"
+}

@@ -1,0 +1,140 @@
+{
+  "status": "model_prediction_generated_not_officially_evaluated",
+  "scaffold": "realfix-scaffold-v3",
+  "task": {
+    "instance_id": "sympy__sympy-13798",
+    "repo": "sympy/sympy",
+    "problem_statement": "latex() and mul_symbol\nThe `latex()` pretty-printing function accepts a `mul_symbol` kwarg that must be one of four choices. I would like to be able to supply my own choice which is not in the list. Specifically, I want the multiplication symbol to be `\\,` (i.e., a thin space). This is what I mean\r\n```\r\n>>> latex(3*x**2*y)\r\n'3 \\\\, x^{2} \\\\, y' # I typed the thin spaces in after the fact\r\n```\r\n\r\nThin spaces are used by sympy to separate differentials from integrands in integrals.\r\n```\r\n>>> latex(Integral(2*x**2*y, x))\r\n'\\\\int 2 x^{2} y\\\\, dx' # This thin space is sympy's current behavior\r\n```\r\n\r\nIs there a reason why the user cannot supply the `mul_symbol` of their choosing? Or are the 4 choices a historical artifact? I'm willing to attempt making a PR to allow `mul_symbol` to be arbitrary (and backwards-compatible) if such a PR would be considered.",
+    "base_commit": "7121bdf1facdd90d05b6994b4c2e5b2865a4638a",
+    "split": "dev"
+  },
+  "search": {
+    "arm": "fides_single_line",
+    "final_patch": "diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py\n--- a/sympy/printing/latex.py\n+++ b/sympy/printing/latex.py\n@@ -1,4 +1,4 @@\n-\"\"\"\n+# placeholder\n A Printer which converts an expression into its LaTeX equivalent.\n \"\"\"\n \n",
+    "candidates": [
+      {
+        "candidate_id": "candidate-0",
+        "patch": "diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py\n--- a/sympy/printing/latex.py\n+++ b/sympy/printing/latex.py\n@@ -1,4 +1,4 @@\n-\"\"\"\n+# placeholder\n A Printer which converts an expression into its LaTeX equivalent.\n \"\"\"\n \n",
+        "parent_id": null,
+        "generation": 0,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Official harness could not apply the candidate patch at the base commit.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-1",
+        "patch": "diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py\n--- a/sympy/printing/latex.py\n+++ b/sympy/printing/latex.py\n@@ -1,4 +1,4 @@\n-\"\"\"\n+# placeholder\n A Printer which converts an expression into its LaTeX equivalent.\n \"\"\"\n \n",
+        "parent_id": null,
+        "generation": 1,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Official harness could not apply the candidate patch at the base commit.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-2",
+        "patch": "diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py\n--- a/sympy/printing/latex.py\n+++ b/sympy/printing/latex.py\n@@ -1,4 +1,4 @@\n-\"\"\"\n+# placeholder\n A Printer which converts an expression into its LaTeX equivalent.\n \"\"\"\n \n",
+        "parent_id": null,
+        "generation": 2,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Official harness could not apply the candidate patch at the base commit.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-3",
+        "patch": "diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py\n--- a/sympy/printing/latex.py\n+++ b/sympy/printing/latex.py\n@@ -1,4 +1,4 @@\n-\"\"\"\n+# placeholder\n A Printer which converts an expression into its LaTeX equivalent.\n \"\"\"\n \n",
+        "parent_id": null,
+        "generation": 3,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Official harness could not apply the candidate patch at the base commit.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-4",
+        "patch": "diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py\n--- a/sympy/printing/latex.py\n+++ b/sympy/printing/latex.py\n@@ -1,4 +1,4 @@\n-\"\"\"\n+# placeholder\n A Printer which converts an expression into its LaTeX equivalent.\n \"\"\"\n \n",
+        "parent_id": null,
+        "generation": 4,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Official harness could not apply the candidate patch at the base commit.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-5",
+        "patch": "diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py\n--- a/sympy/printing/latex.py\n+++ b/sympy/printing/latex.py\n@@ -1,4 +1,4 @@\n-\"\"\"\n+# placeholder\n A Printer which converts an expression into its LaTeX equivalent.\n \"\"\"\n \n",
+        "parent_id": null,
+        "generation": 5,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Official harness could not apply the candidate patch at the base commit.",
+          "protected_paths": []
+        }
+      }
+    ],
+    "incumbent_id": null,
+    "archive_ids": [],
+    "promotions": [],
+    "rejections": [
+      {
+        "candidate_id": "candidate-0",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-1",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-2",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-3",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-4",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-5",
+        "reason": "inadmissible"
+      }
+    ]
+  },
+  "patch_pipeline": {
+    "scaffold": "realfix-scaffold-v3",
+    "normalizer": "realfix-patch-normalize-v1",
+    "applicability_gate": "realfix-applicability-gate-v2",
+    "repository_checked": true,
+    "edit_errors": 0,
+    "gate_stats": {
+      "checked": 6,
+      "invalid_diff": 0,
+      "protected": 0,
+      "path_missing": 0,
+      "strict_mismatch": 0,
+      "passed": 6
+    }
+  },
+  "official_evaluation": "not_run"
+}

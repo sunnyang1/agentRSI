@@ -1,0 +1,140 @@
+{
+  "status": "model_prediction_generated_not_officially_evaluated",
+  "scaffold": "realfix-scaffold-v3",
+  "task": {
+    "instance_id": "sphinx-doc__sphinx-9230",
+    "repo": "sphinx-doc/sphinx",
+    "problem_statement": "Doc rendering is incorrect when :param has datatype dict(str,str)\n**Describe the bug**\r\nI have a parameter defined under docstring of a method as:-\r\n:param dict(str, str) opc_meta: (optional)\r\n\r\nWhich is being incorrectly rendered in the generated docs as:-\r\nstr) opc_meta (dict(str,) –(optional) \r\n\r\n**To Reproduce**\r\nCreate any method with the docstring containg the above param\r\n\r\n**Expected behavior**\r\nThe param should be rendered in the generated docs as:-\r\nopc_meta (dict(str,str)) – (optional) \r\n\r\n**Your project**\r\n[sphinxTest.zip](https://github.com/sphinx-doc/sphinx/files/6468074/sphinxTest.zip)\r\n\r\n\r\n**Screenshots**\r\n<img width=\"612\" alt=\"Screen Shot 2021-05-12 at 12 30 50 PM\" src=\"https://user-images.githubusercontent.com/8617566/118020143-5f59a280-b31f-11eb-8dc2-5280d5c4896b.png\">\r\n<img width=\"681\" alt=\"Screen Shot 2021-05-12 at 12 32 25 PM\" src=\"https://user-images.githubusercontent.com/8617566/118020154-62549300-b31f-11eb-953d-9287f9cc27ff.png\">\r\n\r\n\r\n**Environment info**\r\n- OS: Mac\r\n- Python version: 3.9.0\r\n- Sphinx version: 4.0.1\r\n- Sphinx extensions:  [\"sphinx.ext.autodoc\", \"sphinx.ext.autosummary\", \"sphinx.ext.intersphinx\", \"autodocsumm\"]\r\n- Extra tools: Browser Firefox.\r\n\r\n**Additional context**\r\nN/A",
+    "base_commit": "567ff22716ac258b9edd2c1711d766b440ac0b11",
+    "split": "dev"
+  },
+  "search": {
+    "arm": "fides_full_archive",
+    "final_patch": "diff --git a/sphinx/util/docfields.py b/sphinx/util/docfields.py\n--- a/sphinx/util/docfields.py\n+++ b/sphinx/util/docfields.py\n@@ -1,4 +1,4 @@\n-\"\"\"\n+import re\n     sphinx.util.docfields\n     ~~~~~~~~~~~~~~~~~~~~~\n \n",
+    "candidates": [
+      {
+        "candidate_id": "candidate-0",
+        "patch": "diff --git a/sphinx/util/docfields.py b/sphinx/util/docfields.py\n--- a/sphinx/util/docfields.py\n+++ b/sphinx/util/docfields.py\n@@ -1,4 +1,132 @@\n-\"\"\"\n+import re\n+from typing import Any, Dict, List, Tuple\n+\n+from docutils import nodes\n+from docutils.nodes import Element, Node\n+from docutils.parsers.rst import directives\n+from docutils.parsers.rst.states import Inliner\n+\n+from sphinx import addnodes\n+from sphinx.addnodes import desc_signature, pending_xref\n+from sphinx.directives import ObjectDescription\n+from sphinx.domains import Domain, ObjType\n+from sphinx.locale import _\n+from sphinx.roles import XRefRole\n+from sphinx.util import logging\n+from sphinx.util.nodes import make_refnode\n+\n+logger = logging.getLogger(__name__)\n+\n+\n+class Field:\n+    \"\"\"A doc field.\"\"\"\n+\n+    def __init__(self, name: str, names: Tuple[str, ...], label: str,\n+                 has_arg: bool, bodyrolename: str = None) -> None:\n+        self.name = name\n+        self.names = names\n+        self.label = label\n+        self.has_arg = has_arg\n+        self.bodyrolename = bodyrolename\n+\n+    def make_xref(self, rolename: str, domain: str, target: str,\n+                  innernodeclass: Any = addnodes.literal_emphasis,\n+                  warn_dangling: bool = False) -> Node:\n+        if not rolename:\n+            return nodes.Text(target)\n+\n+        node = pending_xref(target, refdomain=domain, reftype=rolename,\n+                            refexplicit=False, reftarget=target)\n+        node += innernodeclass(target, target)\n+        return node\n+\n+    def make_xrefs(self, rolename: str, domain: str, target: str,\n+                   innernodeclass: Any = addnodes.literal_emphasis,\n+                   warn_dangling: bool = False) -> List[Node]:\n+        return [self.make_xref(rolename, domain, target, innernodeclass, warn_dangling)]\n+\n+    def make_field(self, types: Dict[str, List[Node]], domain: str,\n+                   item: Tuple, env: Any = None, inliner: Inliner = None,\n+                   location: Any = None) -> nodes.field:\n+        fieldarg = nodes.Text(item[0])\n+        fieldname = nodes.field_name('', self.label, fieldarg)\n+\n+        if len(item) > 1 and item[1]:\n+            fieldtype = self.make_xrefs(self.bodyrolename, domain, item[1],\n+                                        addnodes.literal_emphasis, env, inliner, location)\n+            fieldname += nodes.Text(' (')\n+            fieldname.extend(fieldtype)\n+            fieldname += nodes.Text(')')\n+\n+        fieldbody = nodes.field_body('', nodes.paragraph('', '', *types.get(item[0], [])))\n+        return nodes.field('', fieldname, fieldbody)\n+\n+\n+class TypedField(Field):\n+    def __init__(self, name: str, names: Tuple[str, ...], label: str,\n+                 rolename: str, typerolename: str,\n+                 typenames: Tuple[str, ...] = ('paramtype', 'type')) -> None:\n+        super().__init__(name, names, label, True)\n+        self.rolename = rolename\n+        self.typerolename = typerolename\n+        self.typenames = typenames\n+\n+    def get_type_name(self, types: Dict[str, List[Node]], env: Any = None) -> str:\n+        typenames = []\n+        for tn in self.typenames:\n+            if tn in types:\n+                typenames.extend(types[tn])\n+        if not typenames:\n+            typenames = ['object']\n+        return ' : '.join(typenames)\n+\n+    def make_field(self, types: Dict[str, List[Node]], domain: str,\n+                   item: Tuple, env: Any = None, inliner: Inliner = None,\n+                   location: Any = None) -> nodes.field:\n+        fieldarg = nodes.Text(item[0])\n+        fieldname = nodes.field_name('', self.label, fieldarg)\n+\n+        if len(item) > 1 and item[1]:\n+            fieldtype = self.make_xrefs(self.typerolename, domain, item[1],\n+                                        addnodes.literal_emphasis, env, inliner, location)\n+            fieldname += nodes.Text(' (')\n+            fieldname.extend(fieldtype)\n+            fieldname += nodes.Text(')')\n+\n+        fieldbody = nodes.field_body('', nodes.paragraph('', '', *types.get(item[0], [])))\n+        return nodes.field('', fieldname, fieldbody)\n+\n+\n+class DocFieldTransformer:\n+    \"\"\"Transforms field lists in \"doc fields\" into more suitable forms.\"\"\"\n+\n+    def __init__(self, directive: ObjectDescription) -> None:\n+        self.directive = directive\n+\n+    def transform(self, node: Element) -> None:\n+        \"\"\"Transform a field list.\"\"\"\n+        fields = self.extract_fields_from_field_list(node)\n+        if not fields:\n+            return\n+\n+        field_list = node\n+        field_list.clear()\n+\n+        for field in fields:\n+            field_list += field\n+\n+    def extract_fields_from_field_list(self, field_list: nodes.field_list) -> List[nodes.field]:\n+        \"\"\"Extract a list of fields from a field list.\"\"\"\n+        fields = []\n+        for field in field_list:\n+            fieldname = field[0].astext()\n+            fieldbody = field[1]\n+            fields.append(self.make_field(fieldname, fieldbody))\n+        return fields\n+\n+    def make_field(self, fieldname: str, fieldbody: nodes.field_body) -> nodes.field:\n+        \"\"\"Make a field node from a field name and body.\"\"\"\n+        return nodes.field('', nodes.field_name('', fieldname), fieldbody)\n     sphinx.util.docfields\n     ~~~~~~~~~~~~~~~~~~~~~\n \n",
+        "parent_id": null,
+        "generation": 0,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Official harness could not apply the candidate patch at the base commit.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-1",
+        "patch": "diff --git a/sphinx/util/docfields.py b/sphinx/util/docfields.py\n--- a/sphinx/util/docfields.py\n+++ b/sphinx/util/docfields.py\n@@ -1,4 +1,4 @@\n-\"\"\"\n+PLACEHOLDER\n     sphinx.util.docfields\n     ~~~~~~~~~~~~~~~~~~~~~\n \n",
+        "parent_id": null,
+        "generation": 1,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Official harness could not apply the candidate patch at the base commit.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-2",
+        "patch": "diff --git a/sphinx/util/docfields.py b/sphinx/util/docfields.py\n--- a/sphinx/util/docfields.py\n+++ b/sphinx/util/docfields.py\n@@ -1,4 +1,4 @@\n-\"\"\"\n+import re\n     sphinx.util.docfields\n     ~~~~~~~~~~~~~~~~~~~~~\n \n",
+        "parent_id": null,
+        "generation": 2,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Official harness could not apply the candidate patch at the base commit.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-3",
+        "patch": "",
+        "parent_id": null,
+        "generation": 3,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "REJECTED BEFORE SANDBOX: response contained neither structured edits nor a unified diff; return {\"edits\":[{\"path\":...,\"old\":...,\"new\":...}]}",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-4",
+        "patch": "diff --git a/sphinx/util/docfields.py b/sphinx/util/docfields.py\n--- a/sphinx/util/docfields.py\n+++ b/sphinx/util/docfields.py\n@@ -1,4 +1,4 @@\n-\"\"\"\n+# placeholder\n     sphinx.util.docfields\n     ~~~~~~~~~~~~~~~~~~~~~\n \n",
+        "parent_id": null,
+        "generation": 4,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Official harness could not apply the candidate patch at the base commit.",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-5",
+        "patch": "diff --git a/sphinx/util/docfields.py b/sphinx/util/docfields.py\n--- a/sphinx/util/docfields.py\n+++ b/sphinx/util/docfields.py\n@@ -1,4 +1,4 @@\n-\"\"\"\n+import re\n     sphinx.util.docfields\n     ~~~~~~~~~~~~~~~~~~~~~\n \n",
+        "parent_id": null,
+        "generation": 5,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "Official harness could not apply the candidate patch at the base commit.",
+          "protected_paths": []
+        }
+      }
+    ],
+    "incumbent_id": null,
+    "archive_ids": [],
+    "promotions": [],
+    "rejections": [
+      {
+        "candidate_id": "candidate-0",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-1",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-2",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-3",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-4",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-5",
+        "reason": "inadmissible"
+      }
+    ]
+  },
+  "patch_pipeline": {
+    "scaffold": "realfix-scaffold-v3",
+    "normalizer": "realfix-patch-normalize-v1",
+    "applicability_gate": "realfix-applicability-gate-v2",
+    "repository_checked": true,
+    "edit_errors": 1,
+    "gate_stats": {
+      "checked": 5,
+      "invalid_diff": 0,
+      "protected": 0,
+      "path_missing": 0,
+      "strict_mismatch": 0,
+      "passed": 5
+    }
+  },
+  "official_evaluation": "not_run"
+}

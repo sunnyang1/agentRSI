@@ -1,0 +1,11 @@
+diff --git a/lib/matplotlib/figure.py b/lib/matplotlib/figure.py
+--- a/lib/matplotlib/figure.py
++++ b/lib/matplotlib/figure.py
+@@ -1,4 +1,7 @@
+ """
++`matplotlib.figure` implements the following classes:
++
++`Figure`
+ `matplotlib.figure` implements the following classes:
+ 
+ `Figure`

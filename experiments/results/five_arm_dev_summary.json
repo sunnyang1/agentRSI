@@ -1,0 +1,60 @@
+{
+  "base": {
+    "resolved": 0,
+    "unresolved": 6,
+    "empty": 0,
+    "ambiguous": 2,
+    "errors": 0,
+    "infra": 0,
+    "resolved_ids": [],
+    "run": "arms-base-1d277f4f"
+  },
+  "fides_full_archive": {
+    "resolved": 1,
+    "unresolved": 4,
+    "empty": 1,
+    "ambiguous": 0,
+    "errors": 0,
+    "infra": 0,
+    "resolved_ids": [
+      "pytest-dev__pytest-7432"
+    ],
+    "run": "arms-fides_full_archive-bf1bdce8"
+  },
+  "fides_single_line": {
+    "resolved": 1,
+    "unresolved": 5,
+    "empty": 0,
+    "ambiguous": 0,
+    "errors": 0,
+    "infra": 0,
+    "resolved_ids": [
+      "pytest-dev__pytest-7432"
+    ],
+    "run": "arms-fides_single_line-443f9e6b"
+  },
+  "greedy": {
+    "resolved": 1,
+    "unresolved": 4,
+    "empty": 1,
+    "ambiguous": 0,
+    "errors": 0,
+    "infra": 0,
+    "resolved_ids": [
+      "pytest-dev__pytest-7432"
+    ],
+    "run": "arms-greedy-946c4510"
+  },
+  "iterative": {
+    "resolved": 1,
+    "unresolved": 3,
+    "empty": 2,
+    "ambiguous": 0,
+    "errors": 0,
+    "infra": 0,
+    "resolved_ids": [
+      "pytest-dev__pytest-7432"
+    ],
+    "run": "arms-iterative-8c50df33"
+  }
+}

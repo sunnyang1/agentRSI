@@ -1,0 +1,9 @@
+diff --git a/lib/matplotlib/figure.py b/lib/matplotlib/figure.py
+--- a/lib/matplotlib/figure.py
++++ b/lib/matplotlib/figure.py
+@@ -1,4 +1,4 @@
+-"""
++import weakref
+ `matplotlib.figure` implements the following classes:
+ 
+ `Figure`

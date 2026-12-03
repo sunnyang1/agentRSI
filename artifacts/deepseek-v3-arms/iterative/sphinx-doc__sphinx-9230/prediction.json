@@ -1,0 +1,5 @@
+{
+  "instance_id": "sphinx-doc__sphinx-9230",
+  "model_name_or_path": "deepseek-flash",
+  "model_patch": "diff --git a/sphinx/util/docfields.py b/sphinx/util/docfields.py\n--- a/sphinx/util/docfields.py\n+++ b/sphinx/util/docfields.py\n@@ -2,8 +2,8 @@\n     sphinx.util.docfields\n     ~~~~~~~~~~~~~~~~~~~~~\n \n-    \"Doc fields\" are reST field lists in object descriptions that will\n-    be domain-specifically transformed to a more appealing presentation.\n+    \"Doc fields\" are the directives which connect a Python function\n+    with its parameter list (for example ``:param:``).\n \n     :copyright: Copyright 2007-2021 by the Sphinx team, see AUTHORS.\n     :license: BSD, see LICENSE for details.\n"
+}

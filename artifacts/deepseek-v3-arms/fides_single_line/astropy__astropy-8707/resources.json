@@ -1,0 +1,53 @@
+{
+  "model_calls": 6,
+  "prompt_tokens": 55859,
+  "completion_tokens": 288,
+  "total_tokens": 56147,
+  "model_wall_time_ms": 9481.419,
+  "wall_time_ms": 66938.751,
+  "cost_usd": null,
+  "budget_exceeded": false,
+  "budget_caps": {
+    "token_budget": 300000,
+    "model_call_budget": 6
+  },
+  "call_records": [
+    {
+      "prompt_tokens": 8654,
+      "completion_tokens": 48,
+      "total_tokens": 8702,
+      "model_wall_time_ms": 6827.211
+    },
+    {
+      "prompt_tokens": 9441,
+      "completion_tokens": 48,
+      "total_tokens": 9489,
+      "model_wall_time_ms": 644.978
+    },
+    {
+      "prompt_tokens": 9441,
+      "completion_tokens": 48,
+      "total_tokens": 9489,
+      "model_wall_time_ms": 547.4
+    },
+    {
+      "prompt_tokens": 9441,
+      "completion_tokens": 48,
+      "total_tokens": 9489,
+      "model_wall_time_ms": 502.691
+    },
+    {
+      "prompt_tokens": 9441,
+      "completion_tokens": 48,
+      "total_tokens": 9489,
+      "model_wall_time_ms": 485.679
+    },
+    {
+      "prompt_tokens": 9441,
+      "completion_tokens": 48,
+      "total_tokens": 9489,
+      "model_wall_time_ms": 473.461
+    }
+  ],
+  "budget_semantics": "Equal caps do not imply equal consumption. Base makes at most one model call; compare the actual calls, tokens, wall time, and cost recorded for every arm."
+}

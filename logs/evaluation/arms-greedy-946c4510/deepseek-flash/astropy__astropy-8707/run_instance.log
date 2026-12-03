@@ -1,0 +1,40 @@
+2026-12-03 14:00:38,955 - INFO - Creating container for astropy__astropy-8707...
+2026-12-03 14:00:39,068 - INFO - Container for astropy__astropy-8707 created: de7db054ccc32e61e294527a9cb1eaad623c406516363c796d452ab3428ea296
+2026-12-03 14:00:39,265 - INFO - Container for astropy__astropy-8707 started: de7db054ccc32e61e294527a9cb1eaad623c406516363c796d452ab3428ea296
+2026-12-03 14:00:39,269 - INFO - Intermediate patch for astropy__astropy-8707 written to logs/evaluation/arms-greedy-946c4510/deepseek-flash/astropy__astropy-8707/patch.diff, now applying to container...
+2026-12-03 14:00:39,433 - INFO - >>>>> Applied Patch:
+Checking patch astropy/io/fits/header.py...
+Applied patch astropy/io/fits/header.py cleanly.
+
+2026-12-03 14:00:40,012 - INFO - Git diff before:
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+index ad07e6d52..9acb80bed 100644
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -1,4 +1,4 @@
+-# Licensed under a 3-clause BSD style license - see PYFITS.rst
++# placeholder
+ 
+ import collections
+ import copy
+2026-12-03 14:00:40,016 - INFO - Eval script for astropy__astropy-8707 written to logs/evaluation/arms-greedy-946c4510/deepseek-flash/astropy__astropy-8707/eval.sh; copying to container...
+2026-12-03 14:01:03,359 - INFO - Test runtime: 23.25 seconds
+2026-12-03 14:01:03,366 - INFO - Test output for astropy__astropy-8707 written to logs/evaluation/arms-greedy-946c4510/deepseek-flash/astropy__astropy-8707/test_output.txt
+2026-12-03 14:01:03,434 - INFO - Git diff after:
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+index ad07e6d52..9acb80bed 100644
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -1,4 +1,4 @@
+-# Licensed under a 3-clause BSD style license - see PYFITS.rst
++# placeholder
+ 
+ import collections
+ import copy
+2026-12-03 14:01:03,435 - INFO - Grading answer for astropy__astropy-8707...
+2026-12-03 14:01:03,443 - INFO - report: {'astropy__astropy-8707': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_card_from_bytes']}, 'PASS_TO_PASS': {'success': ['astropy/io/fits/tests/test_header.py::test_shallow_copy', 'astropy/io/fits/tests/test_header.py::test_init_with_header', 'astropy/io/fits/tests/test_header.py::test_init_with_dict', 'astropy/io/fits/tests/test_header.py::test_init_with_ordereddict', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_rename_keyword', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_card_constructor_default_args', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_string_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_boolean_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_long_integer_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_floating_point_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_complex_value_card'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for astropy__astropy-8707: resolved: False
+2026-12-03 14:01:03,448 - INFO - Attempting to stop container sweb.eval.astropy__astropy-8707.arms-greedy-946c4510...
+2026-12-03 14:01:18,898 - INFO - Container sweb.eval.astropy__astropy-8707.arms-greedy-946c4510 stopped successfully.
+2026-12-03 14:01:18,899 - INFO - Attempting to remove container sweb.eval.astropy__astropy-8707.arms-greedy-946c4510...
+2026-12-03 14:01:19,022 - INFO - Container sweb.eval.astropy__astropy-8707.arms-greedy-946c4510 removed successfully.

@@ -1,0 +1,12 @@
+diff --git a/pylint/config/_pylint_config/setup.py b/pylint/config/_pylint_config/setup.py
+--- a/pylint/config/_pylint_config/setup.py
++++ b/pylint/config/_pylint_config/setup.py
+@@ -38,6 +38,8 @@
+         help="show this help message and exit",
+         parser=parser,
+     )
++        parser=parser,
++    )
+ 
+     # We use subparsers to create various subcommands under 'pylint-config'
+     subparsers = parser.add_subparsers(dest="config_subcommand", title="Subcommands")

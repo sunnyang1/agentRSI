@@ -62,12 +62,14 @@ test-output.log
 # predictions, per-run traces, and the pilot are the record behind every claim.
 artifacts/*
 !artifacts/predictions/
+!artifacts/predictions/deepseek-v3-arms/
 !artifacts/dev/
 !artifacts/deepseek-dev/
 !artifacts/deepseek-pro-dev/
 !artifacts/deepseek-v3-dev/
 !artifacts/deepseek-v3-think-dev/
 !artifacts/deepseek-v3-pro-dev/
+!artifacts/deepseek-v3-arms/
 !artifacts/heldout/
 !artifacts/pilot/
 artifacts/repositories/
