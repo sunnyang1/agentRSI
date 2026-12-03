@@ -234,8 +234,12 @@ def append_attestation(
     if private_key is not None:
         from .ld_proof import create_event_proof
 
-        event.proof = create_event_proof(
-            event, private_key, verification_method=verification_method
+        # The event is already in the chain: attach the proof through
+        # object.__setattr__ (events are frozen).
+        object.__setattr__(
+            event,
+            "proof",
+            create_event_proof(event, private_key, verification_method=verification_method),
         )
     else:
         logger.warning("ATTEST event appended unsigned; axiom 14 will fail verification")

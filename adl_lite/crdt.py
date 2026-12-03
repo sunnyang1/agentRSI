@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from enum import IntEnum
 from functools import reduce
 from typing import TYPE_CHECKING, Any
@@ -22,6 +22,29 @@ class StatusOrder(IntEnum):
     ARCHIVED = 5
 
 
+# Valid status transitions (CRDT lattice): keys are every status in the
+# lattice; values are the statuses reachable from it. Mirrors the
+# ``status_transitions`` table in adl_core_ontology.yaml.
+_VALID_TRANSITIONS: dict[StatusOrder, frozenset[StatusOrder]] = {
+    StatusOrder.PROVISIONAL: frozenset(
+        {
+            StatusOrder.VALIDATED,
+            StatusOrder.DEPRECATED,
+            StatusOrder.FORKED,
+            StatusOrder.ARCHIVED,
+        }
+    ),
+    StatusOrder.FORKED: frozenset(
+        {StatusOrder.VALIDATED, StatusOrder.DEPRECATED, StatusOrder.ARCHIVED}
+    ),
+    StatusOrder.VALIDATED: frozenset(
+        {StatusOrder.DEPRECATED, StatusOrder.FORKED, StatusOrder.ARCHIVED}
+    ),
+    StatusOrder.DEPRECATED: frozenset({StatusOrder.ARCHIVED}),
+    StatusOrder.ARCHIVED: frozenset(),
+}
+
+
 @dataclass(frozen=True)
 class CRDTState:
     """CRDT-correct derived state for an ADL capability."""
@@ -37,6 +60,29 @@ class CRDTState:
             confidence=max(self.confidence, other.confidence),
             validator_count=max(self.validator_count, other.validator_count),
             evidence_count=max(self.evidence_count, other.evidence_count),
+        )
+
+    @classmethod
+    def from_chain(cls, chain: EventChain) -> CRDTState:
+        """Derive the CRDT state of an :class:`EventChain`.
+
+        Status and confidence come from the chain's own derivations
+        (status LUB, confidence G-Counter max over VALIDATE/SNAPSHOT
+        events), ``validator_count`` is the number of *distinct*
+        validators, and ``evidence_count`` the number of EVIDENCE events
+        — so honest confidence survives poison/spam events in a merge.
+        """
+        from .models import EventType
+
+        status = StatusOrder[chain.status.name.upper()]
+        confidence = chain.confidence
+        validator_count = len(chain.validators)
+        evidence_count = sum(1 for e in chain.events if e.event_type == EventType.EVIDENCE)
+        return cls(
+            status=status,
+            confidence=confidence,
+            validator_count=validator_count,
+            evidence_count=evidence_count,
         )
 
     def apply_event(self, event_type: str, payload: dict[str, Any]) -> CRDTState:
@@ -89,11 +135,11 @@ def _merge_two_chains(chain_a, chain_b) -> EventChain:
             try:
                 existing_ts = datetime.fromisoformat(existing.timestamp)
             except (ValueError, TypeError):
-                existing_ts = datetime.min.replace(tzinfo=UTC)
+                existing_ts = datetime.min.replace(tzinfo=timezone.utc)
             try:
                 new_ts = datetime.fromisoformat(event.timestamp)
             except (ValueError, TypeError):
-                new_ts = datetime.min.replace(tzinfo=UTC)
+                new_ts = datetime.min.replace(tzinfo=timezone.utc)
             if new_ts >= existing_ts:
                 event_map[event.event_id] = event
         else:
@@ -102,7 +148,9 @@ def _merge_two_chains(chain_a, chain_b) -> EventChain:
     sorted_events = sorted(
         event_map.values(),
         key=lambda e: (
-            datetime.fromisoformat(e.timestamp) if e.timestamp else datetime.min.replace(tzinfo=UTC)
+            datetime.fromisoformat(e.timestamp)
+            if e.timestamp
+            else datetime.min.replace(tzinfo=timezone.utc)
         ),
     )
     merged = EventChain(concept_id=chain_a.concept_id)
@@ -132,3 +180,65 @@ def merge_event_chains(*chains: EventChain) -> EventChain:
     if len(chains) == 2:
         return _merge_two_chains(chains[0], chains[1])
     return reduce(_merge_two_chains, chains)
+
+
+def prove_event_chain_multi_way_merge(*chains: EventChain) -> bool:
+    """Check the Theorem 9 multi-way merge properties for the given
+    chains (commutativity, associativity, idempotence, integrity).
+
+    With no chains, three small demo chains are built and the same
+    properties are checked on them. Returns True when every property
+    holds; raises AssertionError otherwise.
+    """
+    from .models import Event, EventChain, EventType
+
+    demo_chains: list[EventChain] = list(chains)
+    if not demo_chains:
+        for i, event_type in enumerate(
+            (EventType.REGISTER, EventType.VALIDATE, EventType.EVIDENCE)
+        ):
+            chain = EventChain(concept_id="prove-multi-way")
+            chain.append(
+                Event(
+                    concept_id="prove-multi-way",
+                    event_type=event_type,
+                    actor=f"agent_{i}",
+                    timestamp=f"2025-01-01T{10 + i:02d}:00:00+00:00",
+                    payload={"seq": i},
+                )
+            )
+            demo_chains.append(chain)
+
+    concept_ids = {c.concept_id for c in demo_chains}
+    assert len(concept_ids) == 1, "all chains must share one concept_id"
+
+    def _ids(chain: EventChain) -> set[str]:
+        return {e.event_id for e in chain.events}
+
+    reference = merge_event_chains(*demo_chains)
+    assert reference.verify_integrity(), "merged chain must verify"
+
+    # Commutativity: any order merges to the same event set.
+    for perm in (
+        list(reversed(demo_chains)),
+        demo_chains[1:] + demo_chains[:1] if len(demo_chains) > 1 else demo_chains,
+    ):
+        merged = merge_event_chains(*perm)
+        assert _ids(merged) == _ids(reference), "merge must be commutative"
+        assert merged.verify_integrity(), "permuted merge must verify"
+
+    # Associativity: fold order must not change the event set.
+    if len(demo_chains) >= 3:
+        left = merge_event_chains(
+            merge_event_chains(demo_chains[0], demo_chains[1]), *demo_chains[2:]
+        )
+        right = merge_event_chains(demo_chains[0], merge_event_chains(*demo_chains[1:]))
+        assert _ids(left) == _ids(right) == _ids(reference), "merge must be associative"
+
+    # Idempotence: merging a chain with itself changes nothing.
+    for chain in demo_chains:
+        merged = merge_event_chains(chain, chain)
+        assert _ids(merged) == _ids(chain), "merge must be idempotent"
+        assert merged.length == chain.length, "merge must be idempotent"
+
+    return True

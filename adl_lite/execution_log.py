@@ -111,8 +111,12 @@ class ExecutionLog:
         if private_key is not None:
             from .ld_proof import create_event_proof
 
-            event.proof = create_event_proof(
-                event, private_key, verification_method=verification_method
+            # The event is already in the chain: attach the proof through
+            # object.__setattr__ (events are frozen).
+            object.__setattr__(
+                event,
+                "proof",
+                create_event_proof(event, private_key, verification_method=verification_method),
             )
         else:
             logger.warning(
@@ -237,10 +241,10 @@ class ExecutionLog:
             payload=data["payload"],
             previous_event_id=data["previous_event_id"],
             hash=data["hash"],
+            signature=data.get("signature", "") or "",
+            proof=data.get("proof"),
         )
         e._prev_hash = data.get("_prev_hash", "")
-        e.signature = data.get("signature", "") or ""
-        e.proof = data.get("proof")
         return e
 
     def to_jsonl(self, path: str | Path) -> Path:

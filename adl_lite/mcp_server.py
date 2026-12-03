@@ -22,7 +22,10 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from mcp.server.fastmcp import FastMCP
+try:
+    from mcp.server.fastmcp import FastMCP  # type: ignore[attr-defined]  # mcp < 2
+except ImportError:  # mcp >= 2.0 renamed FastMCP to MCPServer
+    from mcp.server.mcpserver import MCPServer as FastMCP
 
 # P0-2: chain-type marker so discovery listing excludes agent/task chains.
 from .agents.identity import chain_kind as _chain_kind
@@ -99,17 +102,19 @@ def _get_engine() -> ConsensusEngine:
                                 payload=raw.get("payload", {}),
                             )
                             if "event_id" in raw:
-                                event.event_id = raw["event_id"]
+                                object.__setattr__(event, "event_id", raw["event_id"])
                             if "hash" in raw:
-                                event.hash = raw["hash"]
+                                object.__setattr__(event, "hash", raw["hash"])
                             if "_prev_hash" in raw:
                                 event._prev_hash = raw["_prev_hash"]
                             if "previous_event_id" in raw:
-                                event.previous_event_id = raw["previous_event_id"]
+                                object.__setattr__(
+                                    event, "previous_event_id", raw["previous_event_id"]
+                                )
                             if "signature" in raw:
-                                event.signature = raw["signature"]
+                                object.__setattr__(event, "signature", raw["signature"])
                             if "proof" in raw:
-                                event.proof = raw["proof"]
+                                object.__setattr__(event, "proof", raw["proof"])
                             chain.append(event)
                         _engine.chains[cid] = chain
     return _engine
@@ -484,7 +489,8 @@ def create_mcp_server(
         chain = engine.chains.get(did)
         if chain is None or _chain_kind(chain) != "agent":
             return {"ok": False, "did": did, "error": "not registered"}
-        chain.events[0].signature = signature
+        # Genesis event is frozen: bind through object.__setattr__.
+        object.__setattr__(chain.events[0], "signature", signature)
         _save_engine(engine)
         registry = AgentRegistry(engine=engine)
         return {"ok": True, "did": did, "status": registry.agent_status(did).value}

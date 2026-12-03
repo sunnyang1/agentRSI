@@ -53,11 +53,12 @@ def _load_engine(state_path: Path) -> ConsensusEngine:
             # without these keys fall back to defaults (backward compatible).
             # EAL axiom 14 requires proofs on EXECUTE/ATTEST events to survive
             # the state round-trip — covered by the generic loop below.
+            # Events are frozen: write through object.__setattr__.
             for key in ("event_id", "hash", "_prev_hash", "previous_event_id", "signature"):
                 if key in raw:
-                    setattr(event, key, raw[key])
+                    object.__setattr__(event, key, raw[key])
             if "proof" in raw:
-                event.proof = raw["proof"]
+                object.__setattr__(event, "proof", raw["proof"])
             chain.append(event)
         engine.chains[cid] = chain
     return engine

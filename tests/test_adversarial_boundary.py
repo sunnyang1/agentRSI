@@ -199,11 +199,12 @@ class TestBoundaryB4TimestampBackdating:
         assert chain.verify_integrity()
 
         # Attacker backdates e1 to an earlier time and recomputes hash
-        chain._events[0].timestamp = "2023-01-01T00:00:00+00:00"
-        chain._events[0].hash = chain._events[0]._compute_hash()
+        # (raw write access; normal field assignment now raises).
+        object.__setattr__(chain._events[0], "timestamp", "2023-01-01T00:00:00+00:00")
+        object.__setattr__(chain._events[0], "hash", chain._events[0]._compute_hash())
         # Recompute e2's prev_hash to link to the new e1 hash
         object.__setattr__(chain._events[1], "_prev_hash", chain._events[0].hash)
-        chain._events[1].hash = chain._events[1]._compute_hash()
+        object.__setattr__(chain._events[1], "hash", chain._events[1]._compute_hash())
 
         # verify_integrity() passes because the attacker recomputed all hashes
         assert chain.verify_integrity(), (
@@ -230,9 +231,9 @@ class TestBoundaryB4TimestampBackdating:
         chain.append(e2)
         assert chain.verify_integrity()
 
-        # Attacker backdates e2 to appear before e1
-        chain._events[1].timestamp = "2024-06-15T09:00:00+00:00"
-        chain._events[1].hash = chain._events[1]._compute_hash()
+        # Attacker backdates e2 to appear before e1 (raw write access).
+        object.__setattr__(chain._events[1], "timestamp", "2024-06-15T09:00:00+00:00")
+        object.__setattr__(chain._events[1], "hash", chain._events[1]._compute_hash())
         object.__setattr__(chain._events[1], "_prev_hash", chain._events[0].hash)
         # e1 hash unchanged
 

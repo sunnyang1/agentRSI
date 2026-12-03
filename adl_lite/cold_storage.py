@@ -143,9 +143,9 @@ class ColdStorage:
             with chain._events_lock:
                 if chain._events:
                     last = chain._events[-1]
-                    archive_event.previous_event_id = last.event_id
+                    object.__setattr__(archive_event, "previous_event_id", last.event_id)
                     archive_event._prev_hash = last.hash
-                    archive_event.hash = ""
+                    object.__setattr__(archive_event, "hash", "")
                     archive_event.model_post_init(None)
                 chain._events.append(archive_event)
                 chain._invalidate_caches()
@@ -158,10 +158,19 @@ class ColdStorage:
             archived_events = events[1:-keep_last_n]
             keep_events = [events[0]] + events[-keep_last_n:]
 
+        # Accumulate into any existing archive for this concept instead of
+        # overwriting it: the archive file must always hold the complete
+        # archived prefix (genesis excluded) in order, so that a later
+        # verify_integrity(full=True) can reconstruct the full chain after
+        # several archives. Events already in the file are kept once.
+        combined_events = self._combined_with_existing_archive(
+            archive_path, archived_events, chain.concept_id, compressed
+        )
+
         if compressed:
-            self._write_compressed(archive_path, archived_events)
+            self._write_compressed(archive_path, combined_events)
         else:
-            self._write_jsonl(archive_path, archived_events)
+            self._write_jsonl(archive_path, combined_events)
 
         file_hash = self._hash_file(archive_path)
         archive_pointer = f"sha256:{file_hash}"
@@ -176,20 +185,61 @@ class ColdStorage:
                 payload={
                     "archive_pointer": archive_pointer,
                     "archive_file": str(archive_path),
-                    "archived_count": len(archived_events),
+                    "archived_count": len(combined_events),
                     "compressed": compressed,
                 },
             )
-            if chain._events:
-                last = chain._events[-1]
-                archive_event.previous_event_id = last.event_id
-                archive_event._prev_hash = last.hash
-                archive_event.hash = ""
-                archive_event.model_post_init(None)
+            # The ARCHIVE event links to the last event of the pre-archive
+            # chain — its predecessor in the reconstructed full chain.
+            # That is the last kept event when keep_last_n > 0, and the
+            # last archived event when keep_last_n == 0.
+            last_event = events[-1]
+            object.__setattr__(archive_event, "previous_event_id", last_event.event_id)
+            archive_event._prev_hash = last_event.hash
+            object.__setattr__(archive_event, "hash", "")
+            archive_event.model_post_init(None)
             chain._events.append(archive_event)
             chain._invalidate_caches()
 
         return archive_event
+
+    def _combined_with_existing_archive(
+        self,
+        archive_path: Path,
+        archived_events: list[Event],
+        concept_id: str,
+        compressed: bool,
+    ) -> list[Event]:
+        """Prepend the events already archived for *concept_id* to
+        *archived_events* (deduplicated by event_id).
+
+        Reads the archive in the target format when it exists, otherwise
+        the other format's file (a re-archive with a different
+        ``compressed`` flag migrates the old file); the stale other-format
+        file is removed so ``unarchive`` never reads superseded events.
+        """
+        prior: list[Event] = []
+        if archive_path.exists():
+            try:
+                prior = self._read_events(archive_path)
+            except Exception:
+                prior = []
+        else:
+            other_path = self._archive_path(concept_id, compressed=not compressed)
+            if other_path.exists():
+                try:
+                    prior = self._read_events(other_path)
+                except Exception:
+                    prior = []
+                else:
+                    try:
+                        other_path.unlink()
+                    except OSError:
+                        pass
+        if not prior:
+            return list(archived_events)
+        new_ids = {e.event_id for e in archived_events}
+        return [e for e in prior if e.event_id not in new_ids] + list(archived_events)
 
     def unarchive(self, concept_id: str) -> list[Event]:
         """Read the archive for *concept_id* and reconstruct Event objects."""

@@ -229,7 +229,8 @@ class TestTheorem7WellFormedness:
     def test_axiom_8_payload_schema(self) -> None:
         chain = EventChain(concept_id="test")
         e = Event(concept_id="test", event_type=EventType.REGISTER, actor="a")
-        e.payload = "not a dict"  # type: ignore[assignment]
+        # Corrupt the payload schema (raw write access; events are frozen).
+        object.__setattr__(e, "payload", "not a dict")
         chain.append(e)
         assert not chain.verify_integrity()
         assert chain._check_wf8_payload_schema()
@@ -251,7 +252,8 @@ class TestTheorem7WellFormedness:
         chain = EventChain(concept_id="test")
         e = Event(concept_id="test", event_type=EventType.REGISTER, actor="a")
         chain.append(e)
-        e.hash = "too_short"
+        # Corrupt the stored hash (raw write access; events are frozen).
+        object.__setattr__(e, "hash", "too_short")
         assert not chain.verify_integrity()
         assert chain._check_wf10_hash_algorithm()
 
@@ -272,8 +274,8 @@ class TestTheorem7WellFormedness:
     def test_axiom_12_event_type_valid(self) -> None:
         chain = EventChain(concept_id="test")
         e = Event(concept_id="test", event_type=EventType.REGISTER, actor="a")
-        # Manually corrupt event_type
-        e.event_type = "invalid"  # type: ignore[assignment]
+        # Manually corrupt event_type (raw write access; events are frozen).
+        object.__setattr__(e, "event_type", "invalid")
         chain.append(e)
         assert not chain.verify_integrity()
         assert chain._check_wf12_event_type_valid()

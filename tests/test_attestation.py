@@ -135,8 +135,20 @@ class TestAttestationValidator:
         log, receipt = make_log_and_receipt()
         v = AttestationValidator(execution_lookup=log)
         attest = make_attest("cap-a", receipt.payload["execution_id"])
-        attest.payload["replay"]["output_commitment"] = "sha256:DIFFERENT"
-        attest.payload["replay"]["match"] = True  # internally consistent, cross-log wrong
+        # Mismatched replay: internally consistent, but its
+        # output_commitment differs from the logged receipt.
+        attest = attest.model_copy(
+            update={
+                "payload": {
+                    **attest.payload,
+                    "replay": {
+                        **attest.payload["replay"],
+                        "output_commitment": "sha256:DIFFERENT",
+                        "match": True,
+                    },
+                }
+            }
+        )
         issues = v.validate(attest)
         assert any("output_commitment differs" in i for i in issues)
 

@@ -187,10 +187,14 @@ def test_sign_and_verify_event_proof():
         actor=did,
         payload={"confidence": 0.8},
     )
-    event.proof = create_event_proof(
-        event,
-        private_key,
-        verification_method=f"{did}#{did.split(':')[-1]}",
+    event = event.model_copy(
+        update={
+            "proof": create_event_proof(
+                event,
+                private_key,
+                verification_method=f"{did}#{did.split(':')[-1]}",
+            )
+        }
     )
     assert verify_event_proof(event) is True
 
@@ -205,10 +209,14 @@ def test_event_proof_integrity_in_chain(tmp_path):
         event_type=EventType.REGISTER,
         actor=did,
     )
-    event.proof = create_event_proof(
-        event,
-        private_key,
-        verification_method=f"{did}#{did.split(':')[-1]}",
+    event = event.model_copy(
+        update={
+            "proof": create_event_proof(
+                event,
+                private_key,
+                verification_method=f"{did}#{did.split(':')[-1]}",
+            )
+        }
     )
     chain = EventChain(concept_id="test")
     chain.append(event)

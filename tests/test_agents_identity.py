@@ -44,8 +44,12 @@ def _register(
     if priv:
         # P2-10: caller holds the key; attach genesis signature + proof.
         genesis = chain.events[0]
-        genesis.signature = _sign_bytes(priv, genesis.hash.encode("utf-8"))
-        genesis.proof = create_event_proof(genesis, priv, verification_method=profile.did)
+        object.__setattr__(genesis, "signature", _sign_bytes(priv, genesis.hash.encode("utf-8")))
+        object.__setattr__(
+            genesis,
+            "proof",
+            create_event_proof(genesis, priv, verification_method=profile.did),
+        )
     return profile, profile.did, (priv if priv else "")
 
 
@@ -127,8 +131,12 @@ class TestSigning:
         profile = AgentProfile(did=did, role=AgentRole.DISCOVERER, name="signed")
         chain = registry.register_agent(profile)
         genesis = chain.events[0]
-        genesis.signature = _sign_bytes(priv, genesis.hash.encode("utf-8"))
-        genesis.proof = create_event_proof(genesis, priv, verification_method=did)
+        object.__setattr__(genesis, "signature", _sign_bytes(priv, genesis.hash.encode("utf-8")))
+        object.__setattr__(
+            genesis,
+            "proof",
+            create_event_proof(genesis, priv, verification_method=did),
+        )
         assert genesis.signature != ""
         assert verify_event_proof(genesis) is True
 
@@ -141,8 +149,12 @@ class TestSigning:
         profile = AgentProfile(did=did, role=AgentRole.DISCOVERER, name="roundtrip")
         chain = registry.register_agent(profile)
         genesis = chain.events[0]
-        genesis.signature = _sign_bytes(priv, genesis.hash.encode("utf-8"))
-        genesis.proof = create_event_proof(genesis, priv, verification_method=did)
+        object.__setattr__(genesis, "signature", _sign_bytes(priv, genesis.hash.encode("utf-8")))
+        object.__setattr__(
+            genesis,
+            "proof",
+            create_event_proof(genesis, priv, verification_method=did),
+        )
 
         state_path = tmp_path / "state.json"
         _save_engine(registry.engine, state_path)

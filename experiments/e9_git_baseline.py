@@ -90,13 +90,17 @@ class E9GitBaseline(BaseExperiment):
             chain = _build_chain(f"e9-test-{i}", n=6)
             method = i % 3
             if method == 0:  # broken previous_event_id
-                chain._events[2].previous_event_id = "deadbeef0000"
+                object.__setattr__(chain._events[2], "previous_event_id", "deadbeef0000")
                 corruptions.append(("broken_link", i, 2))
-            elif method == 1:  # payload tampering
-                chain._events[3].payload["val"] = 9999.99
+            elif method == 1:  # payload tampering (raw write access)
+                object.__setattr__(
+                    chain._events[3],
+                    "payload",
+                    {**chain._events[3].payload, "val": 9999.99},
+                )
                 corruptions.append(("payload_tamper", i, 3))
             else:  # hash mismatch
-                chain._events[4].hash = chain._events[4].hash[::-1]
+                object.__setattr__(chain._events[4], "hash", chain._events[4].hash[::-1])
                 corruptions.append(("hash_mismatch", i, 4))
 
             # EventChain detection

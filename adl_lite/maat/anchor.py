@@ -14,7 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 from copy import deepcopy
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -30,7 +30,7 @@ class AnchorSpec(BaseModel):
 
     anchor_id: str = "adl-task-governance"
     version: int = 1
-    created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
     # Gate switches — deterministic, no LLM in the validation path.
     enforce_identity: bool = True
@@ -93,7 +93,7 @@ class AnchorChain:
             "version": spec.version,
             "anchor_hash": spec.anchor_hash(),
             "actor": actor,
-            "at": datetime.now(UTC).isoformat(),
+            "at": datetime.now(timezone.utc).isoformat(),
         }
         prev = self.revisions[-1]["chain_hash"] if self.revisions else ""
         entry["chain_hash"] = self._hash(entry, prev)
@@ -124,7 +124,7 @@ class AnchorChain:
             "anchor_id": self.anchor_id,
             "event": deepcopy(event),
             "actor": actor,
-            "at": datetime.now(UTC).isoformat(),
+            "at": datetime.now(timezone.utc).isoformat(),
         }
         prev = self.revisions[-1]["chain_hash"] if self.revisions else ""
         entry["chain_hash"] = self._hash(entry, prev)

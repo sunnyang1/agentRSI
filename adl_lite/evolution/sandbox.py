@@ -234,4 +234,5 @@ class SandboxRunner:
             # harness could not apply OS limits (host restriction): surface
             # it instead of silently downgrading (review finding M4)
             self.degraded = True
-        return msg["results"]
+        results: dict[str, list[str] | dict[str, str]] = msg["results"]
+        return results

@@ -67,16 +67,17 @@ class TestMidChainInsertion:
             payload={"confidence": 0.99},
         )
         # Set fake timestamp between e1 and e2 to maintain monotonicity
-        fake.timestamp = e2.timestamp
+        # (attacker with raw write access; normal assignment now raises).
+        object.__setattr__(fake, "timestamp", e2.timestamp)
         fake._prev_hash = e1.hash
-        fake.previous_event_id = e1.event_id
-        fake.hash = fake._compute_hash()
+        object.__setattr__(fake, "previous_event_id", e1.event_id)
+        object.__setattr__(fake, "hash", fake._compute_hash())
         chain._events.insert(1, fake)
 
         # Attacker fixes e2 to point to fake
         e2._prev_hash = fake.hash
-        e2.previous_event_id = fake.event_id
-        e2.hash = e2._compute_hash()
+        object.__setattr__(e2, "previous_event_id", fake.event_id)
+        object.__setattr__(e2, "hash", e2._compute_hash())
 
         # With complete control over all events, the attacker CAN create a
         # structurally valid chain. This demonstrates a known limitation:
@@ -106,8 +107,8 @@ class TestMidChainInsertion:
             actor="attacker",
         )
         fake._prev_hash = e1.hash
-        fake.previous_event_id = e1.event_id
-        fake.hash = fake._compute_hash()
+        object.__setattr__(fake, "previous_event_id", e1.event_id)
+        object.__setattr__(fake, "hash", fake._compute_hash())
         chain._events.insert(1, fake)
 
         # e3 still points to e2 (original), not fake
@@ -307,9 +308,9 @@ class TestReplayAttackEnhanced:
         replay = e1.model_copy()
         # Attacker tries to fix the replay to chain_b's genesis
         replay._prev_hash = "genesis"
-        replay.previous_event_id = None
-        replay.concept_id = "replay-b2"  # Match target chain
-        replay.hash = replay._compute_hash()
+        object.__setattr__(replay, "previous_event_id", None)
+        object.__setattr__(replay, "concept_id", "replay-b2")  # Match target chain
+        object.__setattr__(replay, "hash", replay._compute_hash())
         chain_b._events.append(replay)
 
         # But e1's event_id is already in chain_a, and if we check uniqueness

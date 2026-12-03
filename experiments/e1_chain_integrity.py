@@ -81,9 +81,14 @@ class E1ChainIntegrity(BaseExperiment):
         # Phase 2: Generate 10 corrupt chains, verify all are detected
         corruption_methods = [
             # Method a: break previous_event_id on middle event
-            lambda chain: setattr(chain._events[2], "previous_event_id", "deadbeef"),
-            # Method b: tamper payload, don't re-hash
-            lambda chain: chain._events[3].payload.update({"tampered": True}),
+            lambda chain: object.__setattr__(chain._events[2], "previous_event_id", "deadbeef"),
+            # Method b: tamper payload, don't re-hash (raw write access;
+            # normal in-place mutation now raises).
+            lambda chain: object.__setattr__(
+                chain._events[3],
+                "payload",
+                {**chain._events[3].payload, "tampered": True},
+            ),
             # Method c: inject event with wrong concept_id (should be caught by append)
             lambda chain: chain._events.insert(
                 1,

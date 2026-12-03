@@ -325,6 +325,39 @@ def _document_to_rdf_graph(doc: ADLDocument) -> Graph:
             if target:
                 g.add((evt_uri, adl.targetConceptId, Literal(target, datatype=XSD.string)))
 
+    # Action blocks are not yet materialized as chain events on a freshly
+    # constructed document, but they still describe actions the SHACL shapes
+    # govern (e.g. CalibrateEventShape). Emit them as typed event nodes so
+    # the shapes fire. Deliberately NOT prov:Activity: EventShape would
+    # demand a hash/agent/timestamp the block does not carry.
+    base_idx = len(doc.event_chain.events)
+    for offset, block in enumerate(doc.action_blocks):
+        idx = base_idx + offset
+        action = block.action
+        evt_uri = adl[f"evt-{doc.adl_id}-{action}-{idx:03d}"]
+        g.add((evt_uri, RDF.type, adl[f"{action.capitalize()}Event"]))
+        g.add((evt_uri, adl.eventType, Literal(action)))
+        if action == "calibrate":
+            observed = (block.params or {}).get("observed_accuracy")
+            if observed is not None:
+                try:
+                    g.add(
+                        (
+                            evt_uri,
+                            adl.observedAccuracy,
+                            Literal(float(observed), datatype=XSD.float),
+                        )
+                    )
+                except (TypeError, ValueError):
+                    pass
+        if action == "fork":
+            source = (block.params or {}).get("source_concept_id")
+            target = (block.params or {}).get("target_concept_id")
+            if source:
+                g.add((evt_uri, adl.sourceConceptId, Literal(source, datatype=XSD.string)))
+            if target:
+                g.add((evt_uri, adl.targetConceptId, Literal(target, datatype=XSD.string)))
+
     return g
 
 

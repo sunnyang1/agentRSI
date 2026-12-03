@@ -48,6 +48,18 @@ class _PlannerLLM(_FakeLLM):
         super().__init__(json.dumps(subtasks))
 
 
+def _tamper_chain_head(chain) -> None:
+    """Swap a chain's genesis event for a forged copy.
+
+    The forgery carries the same event_id and stored hash but an
+    altered payload, so ``verify_integrity()`` must reject the chain.
+    Events are immutable, so in-place tampering is no longer possible;
+    replacing the object is the remaining tamper vector.
+    """
+    head = chain._events[0]
+    chain._events[0] = head.model_copy(update={"payload": {**head.payload, "tampered": True}})
+
+
 def _sample_adl(tmp_path: Path, adl_id: str = "concept-demo-1") -> Path:
     path = tmp_path / f"{adl_id}.md"
     path.write_text(
@@ -400,7 +412,9 @@ class TestPipeline:
             input_ref=str(_sample_adl(tmp_path, challenge)),
         )
         await disc.run_task(ctask)  # registers the challenge chain
-        engine.chains[challenge].events[0].payload["tampered"] = True
+        # Tamper the result chain: swap in a forged genesis event with the
+        # same id/hash but altered payload, so verification must fail.
+        _tamper_chain_head(engine.chains[challenge])
         skeptic = runtime(AgentRole.SKEPTIC, "did:key:skeptic")
         sktask = task_reg.create_task("challenge " + challenge)
         sktask.result_ref = challenge
@@ -474,7 +488,7 @@ class TestPipeline:
         )
         await disc.run_task(dtask)
         assert engine.chains["concept-challenge-2"].verify_integrity() is True
-        engine.chains["concept-challenge-2"].events[0].payload["tampered"] = True
+        _tamper_chain_head(engine.chains["concept-challenge-2"])
         assert engine.chains["concept-challenge-2"].verify_integrity() is False
 
         # Skeptic challenges the tampered result -> fork transition.

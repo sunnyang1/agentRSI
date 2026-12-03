@@ -65,14 +65,13 @@ def make_execute_event(
         "artifacts_ref": None,
     }
     payload.update(payload_overrides)
-    event = Event(
+    return Event(
         concept_id=concept_id,
         event_type=EventType.EXECUTE,
         actor="agent-1",
         payload=payload,
+        proof=FAKE_PROOF if proof is _UNSET else proof,
     )
-    event.proof = FAKE_PROOF if proof is _UNSET else proof
-    return event
 
 
 def make_attest_event(concept_id: str = "cap-1", proof=_UNSET, **payload_overrides) -> Event:
@@ -90,14 +89,13 @@ def make_attest_event(concept_id: str = "cap-1", proof=_UNSET, **payload_overrid
         "evidence_ref": None,
     }
     payload.update(payload_overrides)
-    event = Event(
+    return Event(
         concept_id=concept_id,
         event_type=EventType.ATTEST,
         actor="agent-2",
         payload=payload,
+        proof=FAKE_PROOF if proof is _UNSET else proof,
     )
-    event.proof = FAKE_PROOF if proof is _UNSET else proof
-    return event
 
 
 def make_anchor_event(concept_id: str = "cap-1", **payload_overrides) -> Event:
@@ -153,8 +151,12 @@ class TestAxiom13EvidenceSchema:
     def test_execute_missing_execution_id(self):
         chain = EventChain("execlog-cap-1")
         event = make_execute_event()
-        del event.payload["execution_id"]
-        event.hash = ""
+        event = event.model_copy(
+            update={
+                "payload": {k: v for k, v in event.payload.items() if k != "execution_id"},
+                "hash": "",
+            }
+        )
         event.model_post_init(None)
         chain.append(event)
         assert not chain.verify_integrity()
@@ -163,8 +165,12 @@ class TestAxiom13EvidenceSchema:
         chain = EventChain("cap-1")
         chain.append(make_anchor_event())
         event = make_attest_event()
-        del event.payload["verdict"]
-        event.hash = ""
+        event = event.model_copy(
+            update={
+                "payload": {k: v for k, v in event.payload.items() if k != "verdict"},
+                "hash": "",
+            }
+        )
         event.model_post_init(None)
         chain.append(event)
         assert not chain.verify_integrity()
@@ -246,8 +252,12 @@ class TestAxiom15VerdictConsistency:
     def test_replay_confirm_missing_replay_block_fails(self):
         chain = EventChain("cap-1")
         event = make_attest_event()
-        del event.payload["replay"]
-        event.hash = ""
+        event = event.model_copy(
+            update={
+                "payload": {k: v for k, v in event.payload.items() if k != "replay"},
+                "hash": "",
+            }
+        )
         event.model_post_init(None)
         chain.append(event)
         assert not chain.verify_integrity()
@@ -314,8 +324,9 @@ class TestDerivationUntouched:
     def test_confidence_ignores_eal_payload_confidence(self):
         chain = EventChain("cap-1")
         anchor = make_anchor_event()
-        anchor.payload["confidence"] = 0.99  # must NOT feed the G-Counter
-        anchor.hash = ""
+        anchor = anchor.model_copy(
+            update={"payload": {**anchor.payload, "confidence": 0.99}, "hash": ""}
+        )
         anchor.model_post_init(None)
         chain.append(anchor)
         assert chain.confidence == 0.0
@@ -396,7 +407,12 @@ class TestExecutionLog:
             output_commitment="sha256:out1",
             private_key=key,
         )
-        event.payload["output_commitment"] = "sha256:FORGED"
+        # Attacker with raw write access rewrites the receipt in place.
+        object.__setattr__(
+            event,
+            "payload",
+            {**event.payload, "output_commitment": "sha256:FORGED"},
+        )
         assert not log.verify_integrity()
 
     def test_merkle_root_stable_and_changes_on_append(self):

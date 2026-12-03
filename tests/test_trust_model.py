@@ -42,9 +42,13 @@ class _Signer:
         self.did = create_did_key(self.priv.public_key())
 
     def sign(self, event: Event) -> Event:
-        """Attach a base64 Ed25519 signature over the (final) ``event.hash``."""
+        """Attach a base64 Ed25519 signature over the (final) ``event.hash``.
+
+        Mutates in place through ``object.__setattr__`` (events are
+        frozen); callers rely on the same object being signed.
+        """
         sig = self.priv.sign(event.hash.encode("utf-8"))
-        event.signature = base64.b64encode(sig).decode("ascii")
+        object.__setattr__(event, "signature", base64.b64encode(sig).decode("ascii"))
         return event
 
 
@@ -356,7 +360,7 @@ class TestUnsupportedDID:
             EventType.REGISTER,
             "did:ethr:0x1234567890123456789012345678901234567890",
         )
-        reg.signature = "x"
+        reg = reg.model_copy(update={"signature": "x"})
         chain = _build(cid, [reg])
         with pytest.raises(ADLUnsupportedDIDMethodError):
             TrustValidator().validate_event_chain(chain)
@@ -369,7 +373,7 @@ class TestUnsupportedDID:
             EventType.VALIDATE,
             "did:ethr:0x1234567890123456789012345678901234567890",
         )
-        val_ethr.signature = "x"
+        val_ethr = val_ethr.model_copy(update={"signature": "x"})
         chain = _build(
             cid,
             [

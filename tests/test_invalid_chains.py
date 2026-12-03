@@ -20,8 +20,8 @@ class TestInvalidHash:
         chain.append(e1)
         assert chain.verify_integrity()
 
-        # Tamper: change hash to arbitrary value
-        e1.hash = "0" * 64
+        # Tamper: change hash to arbitrary value (attacker with raw write access).
+        object.__setattr__(e1, "hash", "0" * 64)
         assert not chain.verify_integrity(), "Invalid hash should break integrity"
 
 

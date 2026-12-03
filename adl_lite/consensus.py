@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import threading
+from datetime import datetime, timezone
+from enum import Enum
 from typing import Literal, cast
 
 from .exceptions import ADLConsensusError
@@ -24,6 +26,12 @@ def _status_to_event_type(status: DiscoveryStatus) -> EventType:
     return _map[status]
 
 
+class ForkResolution(str, Enum):
+    MERGED = "merged"
+    PARALLEL = "parallel"
+    PRUNED = "pruned"
+
+
 class ForkManager:
     ISOMORPHISM_THRESHOLD = 0.90
     PRUNE_AGE_DAYS = 180
@@ -37,6 +45,40 @@ class ForkManager:
         if original_id not in self.forks:
             self.forks[original_id] = []
         self.forks[original_id].append(fork_id)
+        self.creation_times.setdefault(fork_id, datetime.now(timezone.utc).isoformat())
+
+    def attempt_merge(
+        self, original_id: str, fork_id: str, similarity: float = 0.0
+    ) -> ForkResolution:
+        """Resolve a fork by relation-graph similarity.
+
+        Similarity at or above the isomorphism threshold means the fork is
+        the same concept → MERGED; below it the fork is kept alongside the
+        original → PARALLEL.
+        """
+        if similarity >= self.ISOMORPHISM_THRESHOLD:
+            return ForkResolution.MERGED
+        return ForkResolution.PARALLEL
+
+    def should_prune(self, fork_id: str, last_accessed: str | None = None) -> bool:
+        """A fork is prunable when it has an access record older than PRUNE_AGE_DAYS.
+
+        Without an access record there is no evidence of staleness, so the
+        fork is kept.
+        """
+        if last_accessed is None:
+            return False
+        try:
+            last = datetime.fromisoformat(last_accessed)
+        except (ValueError, TypeError):
+            return False
+        if last.tzinfo is None:
+            last = last.replace(tzinfo=timezone.utc)
+        return (datetime.now(timezone.utc) - last).days >= self.PRUNE_AGE_DAYS
+
+    def get_fork_tree(self, original_id: str) -> dict[str, object]:
+        forks = list(self.forks.get(original_id, []))
+        return {"root": original_id, "forks": forks, "count": len(forks)}
 
 
 class ConsensusEngine:
@@ -60,6 +102,9 @@ class ConsensusEngine:
                             event_type=EventType.REGISTER,
                             actor="system",
                             reasoning="Document registered",
+                            # Carry the doc scope on the genesis event so the
+                            # scope ACL can be enforced from the chain alone.
+                            payload={"scope": doc.scope, "domain": doc.front_matter.domain},
                         )
                     )
                 self.chains[cid] = chain

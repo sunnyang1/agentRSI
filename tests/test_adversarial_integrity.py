@@ -36,9 +36,9 @@ class TestReorderingAttack:
         chain._events[1], chain._events[2] = chain._events[2], chain._events[1]
 
         # Recompute hashes for the swapped events so they look "valid" individually
-        chain._events[1].hash = ""
+        object.__setattr__(chain._events[1], "hash", "")
         chain._events[1].model_post_init(None)
-        chain._events[2].hash = ""
+        object.__setattr__(chain._events[2], "hash", "")
         chain._events[2].model_post_init(None)
 
         assert not chain.verify_integrity(), "Reordering two events should break chain integrity"
@@ -90,7 +90,8 @@ class TestPayloadTampering:
         chain.append(e2)
         assert chain.verify_integrity()
 
-        chain._events[0].payload["amount"] = 999999
+        # Attacker with raw write access rewrites the payload in place.
+        object.__setattr__(chain._events[0], "payload", {"amount": 999999})
         assert not chain.verify_integrity(), "Payload tampering should break integrity"
 
     def test_payload_modification_with_hash_recomputation_still_detected(self):
@@ -112,8 +113,8 @@ class TestPayloadTampering:
         assert chain.verify_integrity()
 
         # Attacker modifies payload AND recomputes own hash
-        chain._events[0].payload["amount"] = 999999
-        chain._events[0].hash = chain._events[0]._compute_hash()
+        object.__setattr__(chain._events[0], "payload", {"amount": 999999})
+        object.__setattr__(chain._events[0], "hash", chain._events[0]._compute_hash())
         # e1's own hash now matches its new content
         # BUT e2._prev_hash still points to the ORIGINAL e1.hash
         assert not chain.verify_integrity(), (
@@ -142,8 +143,8 @@ class TestTimestampTampering:
         chain.append(e2)
         assert chain.verify_integrity()
 
-        # Tamper timestamp
-        chain._events[0].timestamp = "2025-12-25T00:00:00+00:00"
+        # Tamper timestamp (attacker with raw write access).
+        object.__setattr__(chain._events[0], "timestamp", "2025-12-25T00:00:00+00:00")
         assert not chain.verify_integrity(), (
             "Timestamp tampering should break integrity because timestamp is in hash input"
         )
@@ -167,8 +168,8 @@ class TestTimestampTampering:
         assert chain.verify_integrity()
 
         # Attacker modifies timestamp AND recomputes own hash
-        chain._events[0].timestamp = "2025-12-25T00:00:00+00:00"
-        chain._events[0].hash = chain._events[0]._compute_hash()
+        object.__setattr__(chain._events[0], "timestamp", "2025-12-25T00:00:00+00:00")
+        object.__setattr__(chain._events[0], "hash", chain._events[0]._compute_hash())
         # e2._prev_hash still points to original e1.hash
         assert not chain.verify_integrity(), (
             "Timestamp tampering with hash recomputation should still be detected"

@@ -320,11 +320,12 @@ def _load_engine(path: Path) -> ConsensusEngine:
                     payload=raw.get("payload", {}),
                 )
                 # Preserve signature/proof/previous_event_id (M1a fidelity fix).
+                # Events are frozen: write through object.__setattr__.
                 for key in ("event_id", "hash", "_prev_hash", "previous_event_id", "signature"):
                     if key in raw:
-                        setattr(event, key, raw[key])
+                        object.__setattr__(event, key, raw[key])
                 if "proof" in raw:
-                    event.proof = raw["proof"]
+                    object.__setattr__(event, "proof", raw["proof"])
                 chain.append(event)
             engine.chains[cid] = chain
     return engine
@@ -432,10 +433,11 @@ _SCOPE_VALIDATOR = ADLValidator()
 def _chain_scope(chain: EventChain) -> str:
     """Derive a chain's visibility scope from its genesis event payload.
 
-    Documents registered through the API/MCP carry their front-matter scope in
-    the genesis SNAPSHOT event payload (see ``EventChain.from_parsed``). Chains
-    without scope metadata (forks, engine-level genesis REGISTER events, state
-    files written before the ACL existed) default to ``"public"``.
+    Documents registered through the API/MCP carry their front-matter scope
+    in the genesis REGISTER event payload (see ``ADLDocument.event_chain``).
+    Chains without scope metadata (forks, engine-level genesis REGISTER
+    events, state files written before the ACL existed) default to
+    ``"public"``.
     """
     events = chain.events
     if events:
@@ -1007,9 +1009,10 @@ def create_app(
         if did not in engine.chains or chain_kind(engine.chains[did]) != "agent":
             raise HTTPException(status_code=404, detail=f"Unknown agent: {did}")
         chain = engine.chains[did]
-        chain.events[0].signature = req.signature
+        # Genesis event is frozen: bind through object.__setattr__.
+        object.__setattr__(chain.events[0], "signature", req.signature)
         if req.proof is not None:
-            chain.events[0].proof = req.proof
+            object.__setattr__(chain.events[0], "proof", req.proof)
         _save_engine(caller.id, engine)
         registry = _make_agent_registry(caller.id)
         return AgentResponse(

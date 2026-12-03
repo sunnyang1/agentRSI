@@ -69,6 +69,9 @@ dev = [
     # embeddings suites use numpy; precondition property tests use hypothesis).
     "numpy>=1.24",
     "hypothesis>=6.0",
+    # experiments/realfix_*.py parse patches with unidiff; the realfix test
+    # modules import those helpers at collection time.
+    "unidiff>=0.7",
 ]
 experiments = [
     "openai>=1.0",

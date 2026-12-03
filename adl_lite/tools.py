@@ -231,9 +231,10 @@ def adl_agent_attest(
     chain = engine.chains.get(did)
     if chain is None:
         return {"ok": False, "did": did, "error": "not registered"}
-    chain.events[0].signature = signature
+    # Genesis event is frozen: bind through object.__setattr__.
+    object.__setattr__(chain.events[0], "signature", signature)
     if proof is not None:
-        chain.events[0].proof = proof
+        object.__setattr__(chain.events[0], "proof", proof)
     _save_engine(engine, state_path)
     return {
         "ok": True,

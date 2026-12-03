@@ -15,7 +15,7 @@ References:
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 from .logging_config import get_logger
 from .models import (
@@ -26,7 +26,12 @@ from .models import (
     DiscoveryStatus,
     ValidationResult,
 )
-from .ontology import OntologyManager, default_ontology
+from .ontology import (
+    OntoCleanClassMeta,
+    OntoCleanEvaluator,
+    OntologyManager,
+    default_ontology,
+)
 from .relation_validator import RelationValidator
 
 logger = get_logger(__name__)
@@ -189,6 +194,7 @@ class ADLValidator:
         ontology: OntologyManager | None = None,
         shacl: bool | None = None,
         status_resolver: Callable[[str], DiscoveryStatus] | None = None,
+        taxonomy_metas: Mapping[str, OntoCleanClassMeta] | None = None,
     ) -> None:
         self.strict = strict
         if shacl is None:
@@ -202,6 +208,11 @@ class ADLValidator:
             self.shacl = shacl
         self._ontology = ontology
         self._status_resolver = status_resolver
+        # Optional OntoClean meta-property annotations for the classes
+        # named by a document's ``specialisation-of`` relations. When
+        # supplied, relation governance also checks the taxonomy
+        # against the OntoClean subsumption axioms.
+        self._taxonomy_metas = taxonomy_metas
         self._relation_validator = RelationValidator(ontology=self.ontology)
 
     @property
@@ -263,6 +274,19 @@ class ADLValidator:
         if self.strict:
             errors.extend(
                 self._relation_validator.check_semantic_violations(doc.relations, status_lookup)
+            )
+
+        if self._taxonomy_metas is not None:
+            subsumptions = [
+                (rel.source, rel.target)
+                for rel in doc.relations
+                if rel.relation == "specialisation-of"
+            ]
+            errors.extend(
+                violation.message
+                for violation in OntoCleanEvaluator.evaluate_taxonomy(
+                    self._taxonomy_metas, subsumptions
+                )
             )
 
         return errors

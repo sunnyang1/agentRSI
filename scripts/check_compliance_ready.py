@@ -21,6 +21,11 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PYPROJECT = REPO_ROOT / "pyproject.toml"
 
+# Resolve adl_lite from this repo, not from any other installed copy on
+# sys.path (e.g. a stale editable install in the active venv).
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
 
 def _extra_declares(text: str, extra: str, needle: str) -> bool:
     """Return True if *extra* declares a dependency containing *needle*.

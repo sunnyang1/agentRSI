@@ -18,7 +18,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass, field
-from datetime import UTC
+from datetime import timezone
 from typing import Any, Protocol
 
 from ..agents.task import TaskStatus
@@ -652,7 +652,7 @@ class ArtifactEvolutionEngine:
             "actor": actor,
             "risk": diff_risk(self.lineage[-1].artifact, candidate),
             "trust": self.lineage[-1].trust_score,
-            "at": datetime.now(UTC).isoformat(),
+            "at": datetime.now(timezone.utc).isoformat(),
         }
         prev = self.audit_log[-1]["hash"] if self.audit_log else "GENESIS"
         entry["prev"] = prev

@@ -478,7 +478,11 @@ class AgentRuntime:
                     and last.actor == self.agent_did
                     and not last.signature
                 ):
-                    last.signature = self._signer(last.hash.encode("utf-8"))
+                    # The event is already in the chain: attach the
+                    # signature through object.__setattr__ (events are
+                    # frozen). Hashes exclude signature, so this stays
+                    # integrity-safe.
+                    object.__setattr__(last, "signature", self._signer(last.hash.encode("utf-8")))
         return dict(result) if isinstance(result, dict) else result
 
     def _record_event(

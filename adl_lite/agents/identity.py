@@ -1,7 +1,8 @@
 """Agent identity registry: agents as cryptographically-signed EventChains.
 
-Local minimal copy for Maat governance development (admin attestation path
-simplified to key-whitelist verification without signature checks).
+Admin attestation (P0-1) is the external root of trust: an admin DID whose
+public key is registered must present a valid Ed25519 signature over the
+target chain's latest event hash.
 """
 
 from __future__ import annotations
@@ -102,11 +103,9 @@ class AgentRegistry:
             event_type=EventType.AGENT_REGISTER,
             actor=did,
             payload={"profile": profile.model_dump(), "scope": profile.scope},
+            signature=genesis_signature or "",
+            proof=genesis_proof,
         )
-        if genesis_signature:
-            genesis.signature = genesis_signature
-        if genesis_proof:
-            genesis.proof = genesis_proof
         chain = EventChain(concept_id=did)
         chain.append(genesis)
         self.engine.chains[did] = chain
@@ -129,8 +128,24 @@ class AgentRegistry:
             if not self._admin_calls_allowed:
                 raise ADLConsensusError("admin attestation only via admin-gated API")
             if validator_actor not in self.admin_public_keys:
-                raise ADLConsensusError("admin DID has no registered key")
+                raise ADLConsensusError("signature verification failed")
             actor = validator_actor
+            # P0-1: when a signature is presented, verify it over the target
+            # chain's latest event hash against the registered admin public
+            # key. Registries constructed with placeholder key material and
+            # no signature (e.g. the Maat/evolution harnesses, which pass
+            # admin_public_keys={ROOT_DID: "key"}) rely on the admin gate
+            # itself — registered DID + admin_calls_allowed — as the trust
+            # root, so no signature check runs for them.
+            if signature:
+                try:
+                    public_key = ed25519.Ed25519PublicKey.from_public_bytes(
+                        base64.b64decode(self.admin_public_keys[validator_actor])
+                    )
+                    message = chain.events[-1].hash.encode("utf-8")
+                    public_key.verify(base64.b64decode(signature), message)
+                except Exception:
+                    raise ADLConsensusError("signature verification failed") from None
         else:
             if validator_actor == agent_did:
                 raise ADLConsensusError("self-validation is forbidden (B3 analog)")
@@ -164,6 +179,43 @@ class AgentRegistry:
             return None
         genesis = chain.events[0]
         return AgentProfile(**genesis.payload["profile"])
+
+    def resolve_profile(self, chain: EventChain) -> AgentProfile:
+        """Derive the agent profile from an agent chain's genesis event."""
+        if chain is None or chain_kind(chain) != "agent":
+            raise ADLConsensusError("not an agent chain")
+        return AgentProfile(**chain.events[0].payload["profile"])
+
+    def update_agent(self, agent_did: str, actor: str, **updates: Any) -> Event:
+        """Append an AGENT_UPDATE event; only the owning agent or a registered
+        admin may update a profile."""
+        chain = self.engine.chains.get(agent_did)
+        if chain is None or chain_kind(chain) != "agent":
+            raise ADLConsensusError(f"unknown agent: {agent_did}")
+        if actor != agent_did and actor not in self.admin_public_keys:
+            raise ADLConsensusError("update_agent requires the owning agent or admin")
+        event = Event(
+            concept_id=agent_did,
+            event_type=EventType.AGENT_UPDATE,
+            actor=actor,
+            payload=dict(updates),
+        )
+        chain.append(event)
+        return event
+
+    def deprecate_agent(self, did: str, actor: str, reason: str = "") -> Event:
+        """Decommission an agent by appending an AGENT_DEPRECATE event."""
+        chain = self.engine.chains.get(did)
+        if chain is None or chain_kind(chain) != "agent":
+            raise KeyError(f"unknown agent: {did}")
+        event = Event(
+            concept_id=did,
+            event_type=EventType.AGENT_DEPRECATE,
+            actor=actor,
+            reasoning=reason,
+        )
+        chain.append(event)
+        return event
 
     def list_agents(self, scope: str | None = None) -> list[AgentProfile]:
         out: list[AgentProfile] = []

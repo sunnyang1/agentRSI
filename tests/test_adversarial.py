@@ -45,8 +45,9 @@ class TestPayloadTampering:
 
         assert chain.verify_integrity() is True, "Chain should be valid before tampering"
 
-        # Tamper: modify e1's payload without updating hash
-        chain._events[0].payload["amount"] = 999999  # Laundered!
+        # Tamper: rewrite e1's payload without updating hash (attacker
+        # with raw write access; normal in-place mutation now raises).
+        object.__setattr__(chain._events[0], "payload", {"amount": 999999})
 
         # Verification should detect the tampering because hash chain now breaks
         # (e2's _prev_hash references original e1.hash, but e1's content changed)
@@ -75,8 +76,8 @@ class TestPayloadTampering:
         assert chain.verify_integrity() is True
 
         # Attacker: modify payload AND recompute own hash
-        chain._events[0].payload["amount"] = 999999
-        chain._events[0].hash = chain._events[0]._compute_hash()
+        object.__setattr__(chain._events[0], "payload", {"amount": 999999})
+        object.__setattr__(chain._events[0], "hash", chain._events[0]._compute_hash())
         # e1's own hash now matches its new content
         # BUT e2._prev_hash still points to the ORIGINAL e1.hash
         # → verify_integrity detects the break in chained hashing

@@ -102,7 +102,10 @@ class TestServerInstantiation:
     """Verify create_mcp_server() returns a properly configured FastMCP instance."""
 
     def test_returns_fastmcp_instance(self, mcp_server):
-        from mcp.server.fastmcp import FastMCP
+        try:
+            from mcp.server.fastmcp import FastMCP  # mcp < 2
+        except ImportError:  # mcp >= 2.0 renamed FastMCP to MCPServer
+            from mcp.server.mcpserver import MCPServer as FastMCP
 
         assert isinstance(mcp_server, FastMCP)
 
@@ -597,11 +600,14 @@ class TestMCPProtocol:
 
     @pytest.mark.asyncio
     async def test_call_tool_parse(self, mcp_server):
-        # call_tool returns (list[TextContent], structured_dict) in MCP v1.28+
+        # call_tool returns (list[TextContent], structured_dict) in MCP v1.28+,
+        # and a CallToolResult (with .content blocks) in MCP 2.x.
         result = await mcp_server.call_tool("adl_parse", {"path": str(CAPITAL_TRAP)})
-        # Handle both tuple and list return formats
+        # Handle tuple, list, and CallToolResult return formats
         if isinstance(result, tuple):
             content_blocks, structured = result
+        elif hasattr(result, "content"):  # mcp 2.x CallToolResult
+            content_blocks = result.content
         else:
             content_blocks = result
         assert len(content_blocks) > 0
@@ -618,6 +624,8 @@ class TestMCPProtocol:
         )
         if isinstance(reg_result, tuple):
             reg_blocks, reg_structured = reg_result
+        elif hasattr(reg_result, "content"):  # mcp 2.x CallToolResult
+            reg_blocks = reg_result.content
         else:
             reg_blocks = reg_result
         reg_data = json.loads(reg_blocks[0].text)
@@ -627,6 +635,8 @@ class TestMCPProtocol:
         status_result = await mcp_server.call_tool("adl_status", {"adl_id": "proto-test-001"})
         if isinstance(status_result, tuple):
             status_blocks, status_structured = status_result
+        elif hasattr(status_result, "content"):  # mcp 2.x CallToolResult
+            status_blocks = status_result.content
         else:
             status_blocks = status_result
         status_data = json.loads(status_blocks[0].text)

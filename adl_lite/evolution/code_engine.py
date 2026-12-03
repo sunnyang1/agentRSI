@@ -29,7 +29,7 @@ import hashlib
 import json
 import threading
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from statistics import mean
 from typing import Any
 
@@ -1044,7 +1044,7 @@ class CodeEvolutionEngine:
             "event": event,
             "data": data,
             "actor": actor,
-            "at": datetime.now(UTC).isoformat(),
+            "at": datetime.now(timezone.utc).isoformat(),
         }
         prev = self.audit_log[-1]["hash"] if self.audit_log else "GENESIS"
         canonical = json.dumps({**entry, "prev": prev}, sort_keys=True, default=str)
