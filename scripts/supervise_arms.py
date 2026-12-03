@@ -171,9 +171,17 @@ def main() -> int:
     failures: list[str] = []
     for arm in ARMS:
         for instance in ids:
-            if (WORK / arm / instance / "trace.json").exists() and (
-                WORK / arm / instance / "prediction.json"
-            ).exists():
+            run_dir = WORK / arm / instance
+            part = PARTS / arm / f"{instance}.jsonl"
+            if (run_dir / "trace.json").exists() and (run_dir / "prediction.json").exists():
+                if not part.exists():
+                    part.parent.mkdir(parents=True, exist_ok=True)
+                    prediction = json.loads(
+                        (run_dir / "prediction.json").read_text(encoding="utf-8")
+                    )
+                    part.write_text(
+                        json.dumps(prediction, ensure_ascii=False) + "\n", encoding="utf-8"
+                    )
                 continue
             if not run_task(arm, instance):
                 failures.append(f"{arm}/{instance}")
