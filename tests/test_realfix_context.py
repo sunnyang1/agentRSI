@@ -53,7 +53,72 @@ def _repository(tmp_path: Path) -> tuple[Path, str]:
     return repository, _git(repository, "rev-parse", "HEAD")
 
 
+def _docs_heavy_repository(tmp_path: Path) -> tuple[Path, str]:
+    """Repo shaped like the matplotlib-25332 failure: documentation files sort
+    lexically before the source file the fix needs, and the problem statement
+    never names that file, so it falls outside max_files under the old order.
+    """
+    repository = tmp_path / "docs-heavy"
+    repository.mkdir()
+    _git(repository, "init", "--quiet")
+    _git(repository, "config", "user.name", "RealFix Test")
+    _git(repository, "config", "user.email", "realfix@example.invalid")
+
+    files = {
+        "README.md": "Fixture project documentation.\n",
+        "pyproject.toml": '[project]\nname = "fixture"\n',
+        "doc/guide-a.rst": "Guide A.\n",
+        "doc/guide-b.rst": "Guide B.\n",
+        "doc/guide-c.rst": "Guide C.\n",
+        "doc/guide-d.rst": "Guide D.\n",
+        "doc/guide-e.rst": "Guide E.\n",
+        "doc/guide-f.rst": "Guide F.\n",
+        "doc/guide-g.rst": "Guide G.\n",
+        "doc/guide-h.rst": "Guide H.\n",
+        "lib/cbook.py": 'def align_labels():\n    return "aligned"\n',
+    }
+    for name, content in files.items():
+        path = repository / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+    _git(repository, "add", ".")
+    _git(repository, "commit", "--quiet", "-m", "base")
+    return repository, _git(repository, "rev-parse", "HEAD")
+
+
 class RealFixContextTests(unittest.TestCase):
+    def test_context_keeps_needed_source_when_docs_crowd_it_out(self):
+        """Regression test for G1 (matplotlib-25332 shape).
+
+        The problem statement never names the source file the fix needs, and
+        documentation files sort lexically before it, so under the old
+        mentioned -> documentation -> lexically sorted sources order the
+        source file fell outside max_files and never reached the model.
+        Code files must rank above prose documentation.
+        """
+        with tempfile.TemporaryDirectory() as temporary:
+            repository, base_commit = _docs_heavy_repository(Path(temporary))
+            statement = (
+                "Bug: unable to pickle a figure after calling align_labels(); "
+                "pickling fails with TypeError: cannot pickle "
+                "'weakref.ReferenceType' object."
+            )
+
+            context = GitRepositoryReader(repository).context(base_commit, statement)
+
+            self.assertIn("BEGIN FILE: lib/cbook.py", context)
+            self.assertLess(
+                context.index("BEGIN FILE: lib/cbook.py"),
+                context.index("BEGIN FILE: doc/guide-a.rst"),
+            )
+            # Documentation is still present when the budget allows it.
+            self.assertIn("BEGIN FILE: doc/guide-a.rst", context)
+
+            numbered = GitRepositoryReader(repository).context(
+                base_commit, statement, numbered=True
+            )
+            self.assertIn("     1 | def align_labels():", numbered)
+
     def test_extract_fenced_diff_ignores_surrounding_explanation(self):
         response = """I found the issue.
 ```diff

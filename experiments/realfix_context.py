@@ -100,6 +100,54 @@ _SOURCE_SUFFIXES = {
 }
 _SOURCE_NAMES = {"dockerfile", "makefile", "rakefile"}
 
+# Programming-language suffixes: files the model can edit. Prose suffixes are
+# documentation, not code. Everything else in _SOURCE_SUFFIXES (config/data
+# formats such as .json/.yaml/.toml) sits between the two tiers.
+_CODE_SUFFIXES = {
+    ".bash",
+    ".c",
+    ".cc",
+    ".clj",
+    ".cljs",
+    ".cpp",
+    ".cs",
+    ".css",
+    ".cxx",
+    ".dart",
+    ".ex",
+    ".exs",
+    ".go",
+    ".graphql",
+    ".groovy",
+    ".h",
+    ".hh",
+    ".hpp",
+    ".hs",
+    ".java",
+    ".js",
+    ".jsx",
+    ".kt",
+    ".kts",
+    ".lua",
+    ".php",
+    ".pl",
+    ".proto",
+    ".py",
+    ".r",
+    ".rb",
+    ".rs",
+    ".scala",
+    ".scss",
+    ".sh",
+    ".sql",
+    ".svelte",
+    ".swift",
+    ".ts",
+    ".tsx",
+    ".vue",
+}
+_PROSE_SUFFIXES = {".htm", ".html", ".md", ".rst", ".tex", ".txt"}
+
 
 class RealFixContextError(ValueError):
     """Raised for invalid RealFix context requests or failed Git operations."""
@@ -273,6 +321,15 @@ def _is_source_path(path: str) -> bool:
     )
 
 
+def _is_code_path(path: str) -> bool:
+    code_path = PurePosixPath(path)
+    return code_path.suffix.lower() in _CODE_SUFFIXES or code_path.name.lower() in _SOURCE_NAMES
+
+
+def _is_prose_path(path: str) -> bool:
+    return PurePosixPath(path).suffix.lower() in _PROSE_SUFFIXES
+
+
 def _documentation_rank(path: str) -> tuple[int, str] | None:
     name = PurePosixPath(path).name.lower()
     if name == "readme" or name.startswith("readme."):
@@ -371,8 +428,11 @@ class GitRepositoryReader:
         """Build a bounded prompt containing the issue and base-version source files.
 
         Explicitly mentioned repository paths come first, then project metadata,
-        then lexically sorted source files. Test directories, symlinks, binary or
-        non-UTF-8 data, and oversized blobs are excluded.
+        then code files, then other source files (config/data formats), then
+        prose documentation, each group lexically sorted. Code ranks above
+        prose so documentation directories cannot crowd the files a code-edit
+        task needs out of the file and character budgets. Test directories,
+        symlinks, binary or non-UTF-8 data, and oversized blobs are excluded.
         """
         revision = _validate_revision(base_commit)
         if not isinstance(problem_statement, str):
@@ -402,10 +462,21 @@ class GitRepositoryReader:
             (blob for blob in tree if _documentation_rank(blob.path) is not None),
             key=lambda blob: _documentation_rank(blob.path) or (0, ""),
         )
-        sources = [blob for blob in tree if _is_source_path(blob.path)]
+        code: list[_Blob] = []
+        other: list[_Blob] = []
+        prose: list[_Blob] = []
+        for blob in tree:
+            if not _is_source_path(blob.path):
+                continue
+            if _is_code_path(blob.path):
+                code.append(blob)
+            elif _is_prose_path(blob.path):
+                prose.append(blob)
+            else:
+                other.append(blob)
         candidates: list[_Blob] = []
         seen: set[str] = set()
-        for blob in [*mentioned, *documentation, *sources]:
+        for blob in [*mentioned, *documentation, *code, *other, *prose]:
             if blob.path not in seen:
                 candidates.append(blob)
                 seen.add(blob.path)
