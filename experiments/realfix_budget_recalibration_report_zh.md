@@ -1,6 +1,6 @@
 # RealFix 输出预算与推理档位校准报告（dev + held-out）
 
-生成日期：2026-12-05　|　仓库 HEAD：`4f61626f`（2026-12-04 10:47 +0800）
+生成日期：2026-12-05　|　仓库 HEAD：见 `git log -1`（本报告经多次 commit，引用时以 run-id 与文件路径为准）
 适用对象：SWE-bench Verified，deepseek-flash，base arm，scaffold `realfix-scaffold-v3`
 
 ---
@@ -26,6 +26,11 @@
 - `max_output_tokens_per_call=**65536**`
 - CLI 强制：`--max-output-tokens 65536 --reasoning-effort {low|high|max}`
 - ⚠️ 该变体及其全部结果**不属于冻结 recalibration**；held-out 复核亦越出 v3 的 boundary（见 §6）。
+
+### 1.2b 推荐配置（汇报用，非冻结）
+- plan：`experiments/realfix_30_plan_v3_recommended.json`
+- 在 unbounded 变体基础上明确 status/boundary 与证据索引，参数不变：max + 300k + 65536
+- 不修改冻结 v3；仅作为"对外汇报该用哪套配置"的单一引用点
 
 ### 1.3 生效证据
 每次生成的 `<work_dir>/base/client.json` 均记录实际解码参数（temperature=0.0, top_p=1.0, max_output_tokens_per_call=65536, reasoning_effort=对应档位），已逐次核对；所有档位 seed=1、base arm、同一 manifest、同一 repository cache。
@@ -117,13 +122,39 @@ dev 的 4/6 未严重过拟合；真实泛化 resolved 约 **46–50%**，远超
 
 ---
 
+## 5.5 工程 BUG 修复（commit 8387dc2，均在 held-out 中被实证触发）
+
+| BUG | 触发现场 | 修复 | 验证 |
+|---|---|---|---|
+| runner 无续跑 | django-11880 超时中断后重跑覆盖已完成的 4 条 | 新增 `--resume`，读取 `.partial` 跳过已完成 ID 并追加；正式 predictions 仍禁止覆盖 | `test_resume_appends_and_skips_completed_ids` |
+| CRLF 污染 ID | 首次 held-out 启动即 `unselected instance IDs` | 入口对每个 ID `strip()` | `test_instance_ids_with_trailing_cr_are_normalised` |
+| git grep 超时 | django 大仓库单 term 120s 超时终止整批 | 默认 300s；单 term 超时降级为空集 | `test_grep_timeout_degrades_to_no_matches` |
+| lazy-fetch 502 | psf/requests 缺失 blob 拉取失败 | `_read_blob` 最多重试 3 次 | `test_read_blob_retries_transient_lazy_fetch_failure` |
+| 截断编辑产出断裂补丁 | pytest-7432 原始输出 `{"new":"    if ("}` 结构合法但内容半行 | `build_patch` 在完整文件上 `ast.parse`，拒绝后由 runner 反馈重试 | 真实任务端到端验证被拦截 + 2 个单测 |
+
+关键判断修正：此前建议"改 scaffold 为结构化编辑"的前提是错的——scaffold v3 **本来就是** JSON 结构化编辑，全部非空补丁都经 `build_patch` 生成。真正缺陷是**缺完整性校验**，让半行代码被忠实应用。
+
+已知限制（非 BUG）：max reasoning 可能耗尽 65536 completion 而使 content 为空（held-out 的 pytest-7982，`finish_reason=length`），属配置权衡。
+
+### 5.5b ★修复后对照重跑：4/6 不可复现（决定性发现）
+
+用完全相同配置（max + 300k）+ 全部工程修复重跑 6 dev：`recalib-hardened-20261205-lf/results.json` **resolved 仅 1/6**（astropy），empty 0，infra 0。与原 4/6 相比 6 个补丁**全部不同**。
+
+- 语法门禁未触发（该次 pytest-7432 没产出截断的 `if (`），说明不是修复引入回归。
+- 未 resolved 任务产出的是**语法合法但语义错误**的补丁：matplotlib 用 `_WeakrefModule` proxy hack、pylint 靠 `sys._getframe` 猜 linter 状态、pytest 用 `exec(compile(...))` 抛异常。它们能通过 `ast.parse` 但通不过测试。
+- **结论修正**：原报告的 4/6 是**单次采样的乐观值**；模型在 max reasoning 下输出高度不稳定，真实 resolved 分布远低于点估计。任何基于单次运行的 resolved 数字（1/6、4/6、11/24）都不应被当作配置能力的稳定度量。
+- 对后续的含义：预算梯度（#16）与扩样（#17）若只跑单次仍无法消除采样方差；应优先做**同配置重复采样**以估计分布，或改用固定 prompt/更低温度之外的确定性手段。temperature 已固定 0.0，但 seed 随 generation 变化、推理路径仍随机。
+
+---
+
 ## 6. 边界声明（正式报告必须分列）
 
 1. plan v3 的 boundary 明确排除 held-out 与比较/显著性结果；本次放开预算变体与 held-out 复核均为用户单独授权的**校准外实验**。
 2. 本报告结果**不可**与冻结 plan 的 calibration 混为一谈；正式报告须分列"dev 校准（冻结配置）"与"独立泛化验证（放开预算配置）"。
 3. 历史 86/150 coverage、0/30 属于更早的 3B/v2 基线，与本配置不具可比性（plan boundary 原文约束）。
-4. 30 任务样本下，held-out 45.8% 与 dev 66.7% 的差异包含小样本波动；如需置信区间应扩样，本报告不做显著性声称。
-5. 工作树含未提交改动（`experiments/realfix_context.py`、`tests/test_realfix_context.py` 的 tier context 选择修复，已 15 passed；以及本次全部 predictions/results/plan 变体）。引用结果时需固定到具体文件与 run-id，而非仅引用 HEAD commit。
+4. 30 任务样本下估计不确定度大：合并 15/30（50%）的 Wilson 95% CI 约 33–67%，held-out 11/24（45.8%）约 28–65%。本报告**不做显著性声称**；扩样任务已列入后续计划。
+5. 工程修复（commit `8387dc2`）在原始结果产出之后合入：续跑、CRLF、超时、lazy-fetch 重试、截断编辑语法门禁。引用 §3/§4 的历史数字时须注明"修复前"；修复后的对照重跑见 `recalib-hardened-20261205`。
+6. 所有校准外产物已分批提交（commit `9f1381e`→rebase 后 `c3c50d0`，tier context 修复 `c3ee01a`→rebase 后 `180a585`，工程修复 `8387dc2`）。引用结果时固定到 run-id 与文件路径，而非仅引用 HEAD commit。
 
 ---
 
@@ -143,6 +174,8 @@ cd FIDES
   --work-dir artifacts/<RUN>/base \
   --instance-id sympy__sympy-13798 ...   # 6 dev ids
 # held-out 追加 --allow-held-out 并逐条列 24 个 --instance-id
+# 中断续跑：在重跑命令追加 --resume，会跳过 .partial 中已有的 instance-id 并追加；
+# 从 Windows 管道喂 id 时先 tr -d '\r'（现版本也会在入口自动 strip）
 
 # 评分（LF wrapper）
 .venv/Scripts/python.exe logs/recalib3/eval_lf.py \

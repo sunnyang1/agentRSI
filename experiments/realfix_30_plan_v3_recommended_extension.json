@@ -1,0 +1,103 @@
+{
+  "suite": "FIDES-Eval RealFix-30 controlled comparison",
+  "plan_version": "v3-recommended-extension30",
+  "status": "RECOMMENDED - extension held-out cohort (out-of-calibration)",
+  "manifest_sha256": "10825ca805817b469955081c1ae71f202f258ce0ab02f9246fca8c0ff81f3419",
+  "task_ids": [
+    "django__django-13820",
+    "sympy__sympy-20801",
+    "sphinx-doc__sphinx-7440",
+    "matplotlib__matplotlib-24149",
+    "scikit-learn__scikit-learn-26323",
+    "pydata__xarray-3305",
+    "astropy__astropy-13398",
+    "pytest-dev__pytest-10356",
+    "pylint-dev__pylint-4661",
+    "psf__requests-6028",
+    "django__django-16032",
+    "sympy__sympy-21930",
+    "sphinx-doc__sphinx-7462",
+    "matplotlib__matplotlib-22865",
+    "scikit-learn__scikit-learn-10844",
+    "pydata__xarray-4687",
+    "astropy__astropy-7166",
+    "pytest-dev__pytest-5809",
+    "pylint-dev__pylint-6903",
+    "psf__requests-2317",
+    "django__django-13112",
+    "sympy__sympy-20916",
+    "sphinx-doc__sphinx-9673",
+    "matplotlib__matplotlib-24870",
+    "scikit-learn__scikit-learn-14141",
+    "pydata__xarray-6461",
+    "astropy__astropy-13579",
+    "pytest-dev__pytest-5787",
+    "pylint-dev__pylint-8898",
+    "psf__requests-1724"
+  ],
+  "common": {
+    "model_name_or_path": "deepseek-flash",
+    "scaffold": "realfix-scaffold-v3",
+    "seed": 1,
+    "budget_per_task": {
+      "token_budget": 300000,
+      "model_call_budget": 12
+    }
+  },
+  "frozen_decoding": {
+    "base_url": "https://api.deepseek.com/v1",
+    "api_key_env": "DEEPSEEK_API_KEY",
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "max_output_tokens_per_call": 65536,
+    "reasoning_effort": "max",
+    "structured_edits": "start_line/end_line over numbered SOURCE CONTEXT",
+    "cli_flags": [
+      "--max-output-tokens 65536",
+      "--reasoning-effort max"
+    ],
+    "note": "RECOMMENDED: deepseek-flash + reasoning-effort max + max_output_tokens 65536 + token_budget 300000. Supersedes the 50k/low frozen v3 setting for reporting only."
+  },
+  "calibration_evidence": {
+    "dev_resolved": "4/6 (recalib-unbounded-max-20261205-lf)",
+    "heldout_resolved": "11/24 (heldout-max-300k-20261205-lf)",
+    "combined_resolved": "15/30 = 50%",
+    "factorial": "3x2: low50k=1 high50k=1 max50k=1(empty4) low300k=1 high300k=2 max300k=4",
+    "bottleneck": "reasoning tokens count toward output cap; old 32768/50k truncated patches into empty",
+    "post_fix_rerun": "recalib-hardened-20261205 (max+300k with engineering fixes) - see report for latest numbers"
+  },
+  "budget_semantics": "Equal per-task caps, not proof of equal consumption. Record actual tokens, model calls, wall time, and cost for every arm.",
+  "arms": [
+    {
+      "arm": "base",
+      "run_id_stem": "realfix30-119460e7c5b5-base-seed1",
+      "predictions_file": "predictions/base.jsonl",
+      "official_report": "logs/evaluation/realfix30-119460e7c5b5-base-seed1-<prediction-sha256-prefix>/results.json"
+    },
+    {
+      "arm": "iterative",
+      "run_id_stem": "realfix30-119460e7c5b5-iterative-seed1",
+      "predictions_file": "predictions/iterative.jsonl",
+      "official_report": "logs/evaluation/realfix30-119460e7c5b5-iterative-seed1-<prediction-sha256-prefix>/results.json"
+    },
+    {
+      "arm": "greedy",
+      "run_id_stem": "realfix30-119460e7c5b5-greedy-seed1",
+      "predictions_file": "predictions/greedy.jsonl",
+      "official_report": "logs/evaluation/realfix30-119460e7c5b5-greedy-seed1-<prediction-sha256-prefix>/results.json"
+    },
+    {
+      "arm": "fides_single_line",
+      "run_id_stem": "realfix30-119460e7c5b5-fides_single_line-seed1",
+      "predictions_file": "predictions/fides_single_line.jsonl",
+      "official_report": "logs/evaluation/realfix30-119460e7c5b5-fides_single_line-seed1-<prediction-sha256-prefix>/results.json"
+    },
+    {
+      "arm": "fides_full_archive",
+      "run_id_stem": "realfix30-119460e7c5b5-fides_full_archive-seed1",
+      "predictions_file": "predictions/fides_full_archive.jsonl",
+      "official_report": "logs/evaluation/realfix30-119460e7c5b5-fides_full_archive-seed1-<prediction-sha256-prefix>/results.json"
+    }
+  ],
+  "boundary": "Independent 30-task held-out extension for statistical power. Disjoint from realfix_30_manifest.json. Not part of frozen v3 calibration; results must be reported separately. Uses the same recommended decoding config (max + 300k + 65536) and the engineering fixes in commit 8387dc2."
+}
