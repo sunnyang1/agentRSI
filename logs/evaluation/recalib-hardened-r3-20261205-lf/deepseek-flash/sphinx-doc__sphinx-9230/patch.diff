@@ -1,0 +1,32 @@
+diff --git a/sphinx/application.py b/sphinx/application.py
+--- a/sphinx/application.py
++++ b/sphinx/application.py
+@@ -50,7 +50,28 @@
+ from sphinx.util.logging import prefixed_warnings
+ from sphinx.util.osutil import abspath, ensuredir, relpath
+ from sphinx.util.tags import Tags
++from sphinx.util import docfields
+ from sphinx.util.typing import RoleFunction, TitleGetter
++
++_original_transform = docfields.DocFieldTransformer.transform
++
++
++def _transform(self, node):
++    for field in node:
++        if '(' in field[0].astext():
++            field[0] = nodes.field_name('', field[0].astext().replace(', ', ',\x00'))
++
++    _original_transform(self, node)
++
++    for text in node.traverse(nodes.Text):
++        if '\x00' in text:
++            text.parent.replace(text, nodes.Text(text.astext().replace('\x00', ' ')))
++    for ref in node.traverse(nodes.Element):
++        if '\x00' in str(ref.get('reftarget', '')):
++            ref['reftarget'] = ref['reftarget'].replace('\x00', ' ')
++
++
++docfields.DocFieldTransformer.transform = _transform
+ 
+ if TYPE_CHECKING:
+     from docutils.nodes import Node  # NOQA

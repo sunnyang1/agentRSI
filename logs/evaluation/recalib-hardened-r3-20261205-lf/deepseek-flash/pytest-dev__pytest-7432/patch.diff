@@ -1,0 +1,16 @@
+diff --git a/src/_pytest/skipping.py b/src/_pytest/skipping.py
+--- a/src/_pytest/skipping.py
++++ b/src/_pytest/skipping.py
+@@ -253,8 +253,10 @@
+     if not item.config.option.runxfail:
+         if xfailed and not xfailed.run:
+             xfail("[NOTRUN] " + xfailed.reason)
+-
+-    yield
++    elif item.config.option.runxfail and not item._store.get(
++        skipped_by_mark_key, False
++    ):
++        pass  # don't interfere
+ 
+ 
+ @hookimpl(hookwrapper=True)

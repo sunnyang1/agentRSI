@@ -1,0 +1,27 @@
+diff --git a/lib/matplotlib/__init__.py b/lib/matplotlib/__init__.py
+--- a/lib/matplotlib/__init__.py
++++ b/lib/matplotlib/__init__.py
+@@ -135,6 +135,23 @@
+ 
+ 
+ _log = logging.getLogger(__name__)
++
++
++def _grouper_getstate(self):
++    state = self.__dict__.copy()
++    state.pop("_unordered", None)
++    state["_mapping"] = dict(self._mapping)
++    return state
++
++
++def _grouper_setstate(self, state):
++    import weakref
++    self.__dict__.update(state)
++    self._unordered = weakref.WeakKeyDictionary()
++
++
++cbook.Grouper.__getstate__ = _grouper_getstate
++cbook.Grouper.__setstate__ = _grouper_setstate
+ 
+ __bibtex__ = r"""@Article{Hunter:2007,
+   Author    = {Hunter, J. D.},

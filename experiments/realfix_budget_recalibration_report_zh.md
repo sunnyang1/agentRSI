@@ -7,7 +7,7 @@
 
 ## 0. 一句话结论
 
-把每任务 token 预算从 **50k → 300k**、单次输出上限 **32768 → 65536**，并将推理档位提到 **max** 后，base arm 的 resolved 从稳定 **1/6** 提升到 dev **4/6**、held-out **11/24（45.8%）**、合并 **15/30（50.0%）**。瓶颈原是**输出预算截断**（reasoning tokens 计入输出上限），不是上下文选择或模型能力。G1 门槛（admissible ≥90% 且 resolved ≥2/6）已达标。
+把每任务 token 预算从 **50k → 300k**、单次输出上限 **32768 → 65536** 并将推理档位提到 **max** 后，50k 下的输出截断基本消除；但在**全部工程修复后的同一代码版本**上，三次独立 dev 采样为 **1/6、2/6、1/6（均值 1.33/6≈22.2%）**，仅 astropy 3/3 稳定。此前单次 **4/6**、held-out **11/24** 属校准外基线，不能作为能力点估计。按均值口径 G1（≥2/6 且 admissible ≥90%）在当前修复后代码上**未达标**；当前主要瓶颈已从输出截断转为**采样方差**。
 
 ---
 
@@ -69,7 +69,7 @@ resolved 数（分母均为 6）：
 | **high** | 1（astropy，空 1） | 2（astropy, matplotlib） |
 | **max** | 1（astropy，空 4） | **4**（astropy, matplotlib, pylint, sympy） |
 
-结论：预算与推理档位存在**交互效应**——单放开预算对 low 无效（仍 1/6），单提推理档位在 50k 下也全为 1/6 且空补丁激增；必须 **max + 300k** 同时成立才得 4/6。
+结论：预算与推理档位存在**交互效应**——单放开预算对 low 无效（仍 1/6），单提推理档位在 50k 下也全为 1/6 且空补丁激增；该次因子实验里 **max + 300k** 得到 4/6，但这是单次采样，后续修复后同代码三次采样均值仅 1.33/6（见 §5.5c）。
 
 完整结果路径（dev）：
 
@@ -98,11 +98,11 @@ resolved 的任务：astropy-13453、astropy-7671、django-11880、django-13809�
 
 | 数据集 | resolved | 比率 |
 |---|---:|---:|
-| dev（6） | 4/6 | 66.7%（小样本偏高） |
+| dev（6） | 4/6（单次采样） | 66.7%；修复后三次均值 1.33/6，见 §5.5c |
 | held-out（24） | 11/24 | 45.8%（更可信） |
 | 合并（30） | 15/30 | 50.0% |
 
-dev 的 4/6 未严重过拟合；真实泛化 resolved 约 **46–50%**，远超 G1 门槛（≥2/6）。
+该 4/6 与 11/24 都是单次采样；修复后同代码三次采样均值仅 **1.33/6**，不能据此声称稳定泛化或 G1 达标（见 §5.5c）。
 
 ### 4.2 held-out 生成中的工程障碍（均已排除，非模型/评分问题）
 
@@ -145,22 +145,24 @@ dev 的 4/6 未严重过拟合；真实泛化 resolved 约 **46–50%**，远超
 - **结论修正**：原报告的 4/6 是**单次采样的乐观值**；模型在 max reasoning 下输出高度不稳定，真实 resolved 分布远低于点估计。任何基于单次运行的 resolved 数字（1/6、4/6、11/24）都不应被当作配置能力的稳定度量。
 - 对后续的含义：预算梯度（#16）与扩样（#17）若只跑单次仍无法消除采样方差；应优先做**同配置重复采样**以估计分布，或改用固定 prompt/更低温度之外的确定性手段。temperature 已固定 0.0，但 seed 随 generation 变化、推理路径仍随机。
 
-#### 5.5c 三次同配置采样的实测分布（最终裁决）
+#### 5.5c 修复后代码上的三次采样实测分布（最终裁决）
 
-| 运行 | resolved | 命中任务 | empty |
-|---|---|---|---|
-| orig-max300k | 4/6 | astropy, matplotlib, pylint, sympy | 0 |
-| hardened-r1 | 1/6 | astropy | 0 |
-| hardened-r2 | 2/6 | astropy, pylint | 1 |
+为避免跨代码版本混样，原先的 `orig-max300k`（4/6，生成于 `8387dc2` 工程修复之前）不再作为 G1 样本；改为在修复后代码上补做第三次运行 `hardened-r3`。
 
-- **均值 2.33/6 = 38.9%**；并集 4 个任务、交集仅 1 个（astropy 3/3 稳定）。
-- 单任务稳定度：astropy 3/3、pylint 2/3、matplotlib 1/3、sympy 1/3、sphinx 0/3、pytest 0/3。
-- **最终结论**：max+300k 的配置增益是真实的（相对 50k 预算下稳定 1/6 且空补丁多），但**单次 resolved 数字不可复现**。对外报告应使用"多次运行均值 ≈39%，稳定可解任务 1–2 个"，而非引用任何单次 4/6 或 11/24 作为能力点估计。
-- G1 门槛（≥2/6）判定：三次中 2 次达标、1 次未达标；严格按"单次运行"口径**不稳定达标**。若门槛定义为"多次运行均值"，则 2.33/6 达标。报告须明确采用哪种口径。
+| 运行 | resolved | 命中任务 | empty | 证据 |
+|---|---|---|---|---|
+| hardened-r1 | 1/6 | astropy | 0 | `logs/evaluation/recalib-hardened-20261205-lf/results.json` |
+| hardened-r2 | 2/6 | astropy, pylint | 1 | `logs/evaluation/recalib-hardened-r2-20261205-lf/results.json` |
+| hardened-r3 | 1/6 | astropy | 0 | `logs/evaluation/recalib-hardened-r3-20261205-lf/results.json` |
+
+- **均值 1.33/6 = 22.2%**；并集 2 个任务，交集仅 astropy（3/3 稳定）。
+- 单任务稳定度：astropy 3/3、pylint 1/3、matplotlib 0/3、sympy 0/3、sphinx 0/3、pytest 0/3。
+- **最终结论**：max+300k 相对 50k 的**可确定增益是消除输出截断**（r1/r3 空补丁为 0，r2 为 1），但 **resolved 增益未在同代码版本上稳定复现**。对外报告应使用"三次均值 1.33/6，稳定可解任务仅 astropy"，不得引用 4/6 或 11/24 作为能力点估计。
+- G1 门槛（均值 ≥2/6 且 admissible ≥90%）判定：admissible 6/6、5/6、6/6 均值 94.4% 达标；resolved 均值 1.33/6 **未达标**。因此当前代码版本下 G1 为 `not_met`。
 
 #### 5.5d seed 确定性诊断（结论：方差不可通过 seed 消除）
 
-runner 向 DeepSeek 传 `seed`（plan `common.seed`，生成时 `seed + generation - 1`），但响应不回显。用 seed=2 完整重跑 6 dev（`recalib-seed2-20261205`），与三次 seed=1 运行逐任务比对补丁：
+runner 向 DeepSeek 传 `seed`（plan `common.seed`，生成时 `seed + generation - 1`），但响应不回显。用 seed=2 完整重跑 6 dev（`recalib-seed2-20261205`），与当时的三次 seed=1 运行（`orig-max300k`、`hardened-r1`、`hardened-r2`）逐任务比对补丁：
 
 - 6 个任务中 **0 个整套匹配**任何一次 seed=1 运行（仅 pytest-7432 偶然与其中一次相同）。
 - 解码配置经 client.json 核对三次 seed=1 运行完全一致（model/scaffold/seed=1/temperature=0/max/65536），方差非配置差异所致。

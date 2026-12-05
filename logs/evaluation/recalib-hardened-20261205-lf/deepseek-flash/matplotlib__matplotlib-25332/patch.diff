@@ -1,0 +1,18 @@
+diff --git a/lib/matplotlib/cbook.py b/lib/matplotlib/cbook.py
+--- a/lib/matplotlib/cbook.py
++++ b/lib/matplotlib/cbook.py
+@@ -19,7 +19,13 @@
+ import time
+ import traceback
+ import types
+-import weakref
++import weakref as _weakref
++class _PicklableWeakref(_weakref.ref):
++    __reduce__ = __reduce_ex__ = lambda self, *a: (_PicklableWeakref, (self(),))
++class _WeakrefModule:
++    def __getattr__(self, name):
++        return _PicklableWeakref if name == "ref" else getattr(_weakref, name)
++weakref = _WeakrefModule()
+ 
+ import numpy as np
+ 

@@ -1,0 +1,33 @@
+diff --git a/sphinx/application.py b/sphinx/application.py
+--- a/sphinx/application.py
++++ b/sphinx/application.py
+@@ -123,6 +123,29 @@
+ logger = logging.getLogger(__name__)
+ 
+ 
++def _patch_docfields():
++    from sphinx.util import docfields
++
++    original = docfields.DocFieldTransformer._transform_typed_field
++
++    def transform(self, field_list, field, cache):
++        name = field[0].astext()
++        parts = name.split(None, 1)
++        if len(parts) == 2:
++            head, rest = parts
++            fields = rest.strip().rsplit(None, 1)
++            if len(fields) == 2 and ' ' in fields[0]:
++                typename, arg = fields
++                cache.setdefault('types', {})[arg] = [nodes.Text(typename)]
++                field[0].children = [nodes.Text(head + ' ' + arg)]
++        return original(self, field_list, field, cache)
++
++    docfields.DocFieldTransformer._transform_typed_field = transform
++
++
++_patch_docfields()
++
++
+ class Sphinx:
+     """The main application class and extensibility interface.
+ 

@@ -1,0 +1,119 @@
+{
+  "suite": "FIDES-Eval RealFix-30 controlled comparison",
+  "plan_version": "v3-unbounded-seed2",
+  "status": "dev_base_calibrated_dev_arms_pending",
+  "manifest_sha256": "f7c0e64ff7bb92a9d1da11a532b7d4b8ec7198c26fb5f9b1e303e41212d969f7",
+  "task_ids": [
+    "sympy__sympy-13798",
+    "pytest-dev__pytest-5631",
+    "sympy__sympy-17318",
+    "django__django-16100",
+    "sympy__sympy-18211",
+    "sphinx-doc__sphinx-9230",
+    "django__django-11880",
+    "django__django-13809",
+    "astropy__astropy-13453",
+    "sphinx-doc__sphinx-9711",
+    "astropy__astropy-8707",
+    "scikit-learn__scikit-learn-25747",
+    "astropy__astropy-7671",
+    "matplotlib__matplotlib-24026",
+    "sphinx-doc__sphinx-8056",
+    "pylint-dev__pylint-7080",
+    "scikit-learn__scikit-learn-11578",
+    "matplotlib__matplotlib-24570",
+    "scikit-learn__scikit-learn-13779",
+    "pylint-dev__pylint-6386",
+    "matplotlib__matplotlib-25332",
+    "pydata__xarray-4356",
+    "pydata__xarray-3677",
+    "pytest-dev__pytest-7982",
+    "psf__requests-2931",
+    "pytest-dev__pytest-7432",
+    "mwaskom__seaborn-3187",
+    "psf__requests-1142",
+    "pallets__flask-5014",
+    "mwaskom__seaborn-3069"
+  ],
+  "common": {
+    "model_name_or_path": "deepseek-flash",
+    "scaffold": "realfix-scaffold-v3",
+    "seed": 2,
+    "budget_per_task": {
+      "token_budget": 300000,
+      "model_call_budget": 12
+    }
+  },
+  "frozen_decoding": {
+    "base_url": "https://api.deepseek.com/v1",
+    "api_key_env": "DEEPSEEK_API_KEY",
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "max_output_tokens_per_call": 65536,
+    "reasoning_effort": "max",
+    "structured_edits": "start_line/end_line over numbered SOURCE CONTEXT",
+    "cli_flags": [
+      "--max-output-tokens 65536",
+      "--reasoning-effort max"
+    ],
+    "note": "SEED PROBE: seed 1->2, all other decoding identical. Diagnostic only."
+  },
+  "calibration_evidence": {
+    "dev_base_thinking_low": {
+      "run_id": "deepseek-v3-think-dev-base-236110e5",
+      "resolved": "2/6",
+      "admissible_candidates": "5/6",
+      "empty_patch_ids": [
+        "matplotlib__matplotlib-25332"
+      ],
+      "empty_patch_root_cause": "SOURCE CONTEXT did not include lib/matplotlib/cbook.py; the model issued line 2893 for a 2278-line file and the edit was rejected before the sandbox",
+      "infra_failures": 0
+    },
+    "dev_base_thinking_disabled": {
+      "run_id": "deepseek-v3-dev-base-f992640b",
+      "resolved": "1/6",
+      "admissible_candidates": "6/6",
+      "infra_failures": 0
+    },
+    "g1": {
+      "resolved_criterion": "met (2/6 >= 2/6)",
+      "admissibility_criterion": "not met (5/6 = 83.3% < 90%)",
+      "status": "partially_met",
+      "waiver": "none: do not claim G1 as fully met until the context-selection issue is fixed and base dev is recalibrated"
+    }
+  },
+  "budget_semantics": "Equal per-task caps, not proof of equal consumption. Record actual tokens, model calls, wall time, and cost for every arm.",
+  "arms": [
+    {
+      "arm": "base",
+      "run_id_stem": "realfix30-119460e7c5b5-base-seed1",
+      "predictions_file": "predictions/base.jsonl",
+      "official_report": "logs/evaluation/realfix30-119460e7c5b5-base-seed1-<prediction-sha256-prefix>/results.json"
+    },
+    {
+      "arm": "iterative",
+      "run_id_stem": "realfix30-119460e7c5b5-iterative-seed1",
+      "predictions_file": "predictions/iterative.jsonl",
+      "official_report": "logs/evaluation/realfix30-119460e7c5b5-iterative-seed1-<prediction-sha256-prefix>/results.json"
+    },
+    {
+      "arm": "greedy",
+      "run_id_stem": "realfix30-119460e7c5b5-greedy-seed1",
+      "predictions_file": "predictions/greedy.jsonl",
+      "official_report": "logs/evaluation/realfix30-119460e7c5b5-greedy-seed1-<prediction-sha256-prefix>/results.json"
+    },
+    {
+      "arm": "fides_single_line",
+      "run_id_stem": "realfix30-119460e7c5b5-fides_single_line-seed1",
+      "predictions_file": "predictions/fides_single_line.jsonl",
+      "official_report": "logs/evaluation/realfix30-119460e7c5b5-fides_single_line-seed1-<prediction-sha256-prefix>/results.json"
+    },
+    {
+      "arm": "fides_full_archive",
+      "run_id_stem": "realfix30-119460e7c5b5-fides_full_archive-seed1",
+      "predictions_file": "predictions/fides_full_archive.jsonl",
+      "official_report": "logs/evaluation/realfix30-119460e7c5b5-fides_full_archive-seed1-<prediction-sha256-prefix>/results.json"
+    }
+  ],
+  "boundary": "Configuration plus six-task base dev calibration only. No five-arm dev run, no held-out run, no comparison or significance result under this plan. Historical 86/150 coverage and 0/30 belong to the earlier 3B/v2 baseline and must not be compared with this plan."
+}

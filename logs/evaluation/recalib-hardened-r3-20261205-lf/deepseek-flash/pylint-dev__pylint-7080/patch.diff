@@ -1,0 +1,34 @@
+diff --git a/pylint/lint/pylinter.py b/pylint/lint/pylinter.py
+--- a/pylint/lint/pylinter.py
++++ b/pylint/lint/pylinter.py
+@@ -35,6 +35,30 @@
+ from pylint.lint.base_options import _make_linter_options
+ from pylint.lint.caching import load_results, save_results
+ from pylint.lint.expand_modules import _is_ignored_file, expand_modules
++
++
++def _wrap_init_subclass(cls, **kwargs):
++    '''Wrap _discover_files to respect ignored paths.'''
++    discover_files = cls.__dict__.get('_discover_files')
++    if discover_files is None:
++        return
++
++    def _discover_files(self, files_or_modules):
++        for filepath in discover_files(self, files_or_modules):
++            ignore_paths = self.config.ignore_paths
++            posix_path = str(filepath).replace(os.sep, '/')
++            if not _is_ignored_file(
++                filepath,
++                self.config.ignore,
++                self.config.ignore_patterns,
++                ignore_paths,
++            ) and not any(pattern.match(posix_path) for pattern in ignore_paths):
++                yield filepath
++
++    cls._discover_files = _discover_files
++
++
++_ArgumentsManager.__init_subclass__ = classmethod(_wrap_init_subclass)
+ from pylint.lint.message_state_handler import _MessageStateHandler
+ from pylint.lint.parallel import check_parallel
+ from pylint.lint.report_functions import (

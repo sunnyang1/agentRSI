@@ -1,0 +1,97 @@
+diff --git a/pylint/lint/pylinter.py b/pylint/lint/pylinter.py
+--- a/pylint/lint/pylinter.py
++++ b/pylint/lint/pylinter.py
+@@ -35,6 +35,93 @@
+ from pylint.lint.base_options import _make_linter_options
+ from pylint.lint.caching import load_results, save_results
+ from pylint.lint.expand_modules import _is_ignored_file, expand_modules
++import builtins as _pylint_builtins
++
++# Path filtering for files discovered by recursive mode. Keep the original
++# check and also try path variants so regexes with either separator work.
++def _pylint_path_is_ignored(path: str, config: Any) -> bool:
++    if not path:
++        return False
++    path = str(path)
++    try:
++        if _is_ignored_file(
++            path, config.ignore, config.ignore_patterns, config.ignore_paths
++        ):
++            return True
++    except Exception:  # pragma: no cover - defensive
++        pass
++    normalized = os.path.normpath(path)
++    basename = os.path.basename(normalized)
++    if basename in (getattr(config, 'ignore', ()) or ()):
++        return True
++    try:
++        if any(
++            pattern.match(basename)
++            for pattern in (getattr(config, 'ignore_patterns', ()) or ())
++        ):
++            return True
++    except Exception:  # pragma: no cover - defensive
++        pass
++    separators = {os.sep, os.altsep or '/'}
++    candidates = {path, normalized}
++    for separator in separators:
++        candidates.add(normalized.replace(separator, '/'))
++    for attr in ('relpath', 'abspath'):
++        try:
++            candidate = getattr(os.path, attr)(path)
++        except Exception:  # pragma: no cover - defensive
++            continue
++        candidates.add(candidate)
++        for separator in separators:
++            candidates.add(candidate.replace(separator, '/'))
++    for pattern in (getattr(config, 'ignore_paths', ()) or ()):
++        try:
++            if any(pattern.match(candidate) for candidate in candidates):
++                return True
++        except Exception:  # pragma: no cover - defensive
++            continue
++    return False
++
++
++def _pylint_patch_expand_files(cls: type) -> None:
++    original = cls._expand_files
++
++    @functools.wraps(original)
++    def _expand_files_with_ignores(self, modules):
++        expanded = original(self, modules)
++        is_error_tuple = isinstance(expanded, tuple) and len(expanded) == 2
++        errors = None
++        if is_error_tuple:
++            expanded, errors = expanded
++        if isinstance(expanded, (list, tuple)):
++            filtered = [
++                item
++                for item in expanded
++                if not _pylint_path_is_ignored(
++                    item.get('path', '') if isinstance(item, dict) else item,
++                    self.config,
++                )
++            ]
++            expanded = tuple(filtered) if isinstance(expanded, tuple) else filtered
++        if is_error_tuple:
++            return expanded, errors
++        return expanded
++
++    cls._expand_files = _expand_files_with_ignores
++
++
++_pylint_original_build_class = _pylint_builtins.__build_class__
++
++
++def _pylint_build_class(func, name, *bases, **kwargs):
++    cls = _pylint_original_build_class(func, name, *bases, **kwargs)
++    if name == 'PyLinter' and hasattr(cls, '_expand_files'):
++        _pylint_builtins.__build_class__ = _pylint_original_build_class
++        _pylint_patch_expand_files(cls)
++    return cls
++
++
++_pylint_builtins.__build_class__ = _pylint_build_class
+ from pylint.lint.message_state_handler import _MessageStateHandler
+ from pylint.lint.parallel import check_parallel
+ from pylint.lint.report_functions import (

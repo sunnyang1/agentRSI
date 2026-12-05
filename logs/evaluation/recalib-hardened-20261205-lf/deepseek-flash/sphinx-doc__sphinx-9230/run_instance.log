@@ -1,0 +1,89 @@
+2026-12-05 12:19:32,737 - INFO - Creating container for sphinx-doc__sphinx-9230...
+2026-12-05 12:19:32,820 - INFO - Container for sphinx-doc__sphinx-9230 created: 70b5986d658c2f5245243ae83c9dbdcb368802e3bd0ed7f72702e6ae68d071ce
+2026-12-05 12:19:33,015 - INFO - Container for sphinx-doc__sphinx-9230 started: 70b5986d658c2f5245243ae83c9dbdcb368802e3bd0ed7f72702e6ae68d071ce
+2026-12-05 12:19:33,020 - INFO - Intermediate patch for sphinx-doc__sphinx-9230 written to logs\evaluation\recalib-hardened-20261205-lf\deepseek-flash\sphinx-doc__sphinx-9230\patch.diff, now applying to container...
+2026-12-05 12:19:33,215 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-05 12:19:34,315 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-12-05 12:19:34,501 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-12-05 12:19:34,679 - INFO - >>>>> Applied Patch:
+(Stripping trailing CRs from patch; use --binary to disable.)
+patching file sphinx/application.py
+
+2026-12-05 12:19:34,754 - INFO - Git diff before:
+diff --git a/sphinx/application.py b/sphinx/application.py
+index 5b24aa8e4..dbe4750ed 100644
+--- a/sphinx/application.py
++++ b/sphinx/application.py
+@@ -123,6 +123,29 @@ ENV_PICKLE_FILENAME = 'environment.pickle'
+ logger = logging.getLogger(__name__)
+ 
+ 
++def _patch_docfields():
++    from sphinx.util import docfields
++
++    original = docfields.DocFieldTransformer._transform_typed_field
++
++    def transform(self, field_list, field, cache):
++        name = field[0].astext()
++        parts = name.split(None, 1)
++        if len(parts) == 2:
++            head, rest = parts
++            fields = rest.strip().rsplit(None, 1)
++            if len(fields) == 2 and ' ' in fields[0]:
++                typename, arg = fields
++                cache.setdefault('types', {})[arg] = [nodes.Text(typename)]
++                field[0].children = [nodes.Text(head + ' ' + arg)]
++        return original(self, field_list, field, cache)
++
++    docfields.DocFieldTransformer._transform_typed_field = transform
++
++
++_patch_docfields()
++
++
+ class Sphinx:
+     """The main application class and extensibility interface.
+2026-12-05 12:19:34,757 - INFO - Eval script for sphinx-doc__sphinx-9230 written to logs\evaluation\recalib-hardened-20261205-lf\deepseek-flash\sphinx-doc__sphinx-9230\eval.sh; copying to container...
+2026-12-05 12:19:42,512 - INFO - Test runtime: 7.68 seconds
+2026-12-05 12:19:42,515 - INFO - Test output for sphinx-doc__sphinx-9230 written to logs\evaluation\recalib-hardened-20261205-lf\deepseek-flash\sphinx-doc__sphinx-9230\test_output.txt
+2026-12-05 12:19:42,571 - INFO - Git diff after:
+diff --git a/sphinx/application.py b/sphinx/application.py
+index 5b24aa8e4..dbe4750ed 100644
+--- a/sphinx/application.py
++++ b/sphinx/application.py
+@@ -123,6 +123,29 @@ ENV_PICKLE_FILENAME = 'environment.pickle'
+ logger = logging.getLogger(__name__)
+ 
+ 
++def _patch_docfields():
++    from sphinx.util import docfields
++
++    original = docfields.DocFieldTransformer._transform_typed_field
++
++    def transform(self, field_list, field, cache):
++        name = field[0].astext()
++        parts = name.split(None, 1)
++        if len(parts) == 2:
++            head, rest = parts
++            fields = rest.strip().rsplit(None, 1)
++            if len(fields) == 2 and ' ' in fields[0]:
++                typename, arg = fields
++                cache.setdefault('types', {})[arg] = [nodes.Text(typename)]
++                field[0].children = [nodes.Text(head + ' ' + arg)]
++        return original(self, field_list, field, cache)
++
++    docfields.DocFieldTransformer._transform_typed_field = transform
++
++
++_patch_docfields()
++
++
+ class Sphinx:
+     """The main application class and extensibility interface.
+2026-12-05 12:19:42,571 - INFO - Grading answer for sphinx-doc__sphinx-9230...
+2026-12-05 12:19:42,580 - INFO - report: {'sphinx-doc__sphinx-9230': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': False, 'resolved': False, 'infra_failure': False}}
+Result for sphinx-doc__sphinx-9230: resolved: False
+2026-12-05 12:19:42,586 - INFO - Attempting to stop container sweb.eval.sphinx-doc__sphinx-9230.recalib-hardened-20261205-lf...
+2026-12-05 12:19:58,083 - INFO - Container sweb.eval.sphinx-doc__sphinx-9230.recalib-hardened-20261205-lf stopped successfully.
+2026-12-05 12:19:58,084 - INFO - Attempting to remove container sweb.eval.sphinx-doc__sphinx-9230.recalib-hardened-20261205-lf...
+2026-12-05 12:19:58,309 - INFO - Container sweb.eval.sphinx-doc__sphinx-9230.recalib-hardened-20261205-lf removed successfully.

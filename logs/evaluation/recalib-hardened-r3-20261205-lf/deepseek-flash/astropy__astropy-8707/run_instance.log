@@ -1,0 +1,101 @@
+2026-12-05 18:07:03,361 - INFO - Creating container for astropy__astropy-8707...
+2026-12-05 18:07:05,051 - INFO - Container for astropy__astropy-8707 created: 22d3dfce10dcb88f5195738f30a0d5689d8d0ecca60e3f41d1210a61c8a9e778
+2026-12-05 18:07:06,130 - INFO - Container for astropy__astropy-8707 started: 22d3dfce10dcb88f5195738f30a0d5689d8d0ecca60e3f41d1210a61c8a9e778
+2026-12-05 18:07:06,135 - INFO - Intermediate patch for astropy__astropy-8707 written to logs\evaluation\recalib-hardened-r3-20261205-lf\deepseek-flash\astropy__astropy-8707\patch.diff, now applying to container...
+2026-12-05 18:07:06,553 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-05 18:07:09,072 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-12-05 18:07:09,564 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-12-05 18:07:09,866 - INFO - >>>>> Applied Patch:
+(Stripping trailing CRs from patch; use --binary to disable.)
+patching file astropy/io/fits/header.py
+(Stripping trailing CRs from patch; use --binary to disable.)
+patching file astropy/io/fits/card.py
+
+2026-12-05 18:07:10,093 - INFO - Git diff before:
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+index 8c1ac5d73..21c978c52 100644
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -37,8 +37,12 @@ class Undefined:
+ 
+ 
+ UNDEFINED = Undefined()
+-
+-
++def _decode_fromstring(cls):
++    f = cls.fromstring.__func__
++    g = lambda c, d, *a, **k: f(c, d.decode('ascii') if isinstance(d, bytes) else d, *(x.decode('ascii') if isinstance(x, bytes) else x for x in a), **{n: (v.decode('ascii') if isinstance(v, bytes) else v) for n, v in k.items()})
++    cls.fromstring = classmethod(g)
++    return cls
++@_decode_fromstring
+ class Card(_Verify):
+ 
+     length = CARD_LENGTH
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+index ad07e6d52..52639fac0 100644
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -35,8 +35,12 @@ END_CARD = 'END' + ' ' * 77
+ 
+ 
+ __doctest_skip__ = ['Header', 'Header.*']
+-
+-
++def _decode_fromstring(cls):
++    f = cls.fromstring.__func__
++    g = lambda c, d, *a, **k: f(c, d.decode('ascii') if isinstance(d, bytes) else d, *(x.decode('ascii') if isinstance(x, bytes) else x for x in a), **{n: (v.decode('ascii') if isinstance(v, bytes) else v) for n, v in k.items()})
++    cls.fromstring = classmethod(g)
++    return cls
++@_decode_fromstring
+ class Header:
+     """
+     FITS header class.  This class exposes both a dict-like interface and a
+2026-12-05 18:07:10,101 - INFO - Eval script for astropy__astropy-8707 written to logs\evaluation\recalib-hardened-r3-20261205-lf\deepseek-flash\astropy__astropy-8707\eval.sh; copying to container...
+2026-12-05 18:09:24,629 - INFO - Test runtime: 134.22 seconds
+2026-12-05 18:09:24,639 - INFO - Test output for astropy__astropy-8707 written to logs\evaluation\recalib-hardened-r3-20261205-lf\deepseek-flash\astropy__astropy-8707\test_output.txt
+2026-12-05 18:09:24,773 - INFO - Git diff after:
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+index 8c1ac5d73..21c978c52 100644
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -37,8 +37,12 @@ class Undefined:
+ 
+ 
+ UNDEFINED = Undefined()
+-
+-
++def _decode_fromstring(cls):
++    f = cls.fromstring.__func__
++    g = lambda c, d, *a, **k: f(c, d.decode('ascii') if isinstance(d, bytes) else d, *(x.decode('ascii') if isinstance(x, bytes) else x for x in a), **{n: (v.decode('ascii') if isinstance(v, bytes) else v) for n, v in k.items()})
++    cls.fromstring = classmethod(g)
++    return cls
++@_decode_fromstring
+ class Card(_Verify):
+ 
+     length = CARD_LENGTH
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+index ad07e6d52..52639fac0 100644
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -35,8 +35,12 @@ END_CARD = 'END' + ' ' * 77
+ 
+ 
+ __doctest_skip__ = ['Header', 'Header.*']
+-
+-
++def _decode_fromstring(cls):
++    f = cls.fromstring.__func__
++    g = lambda c, d, *a, **k: f(c, d.decode('ascii') if isinstance(d, bytes) else d, *(x.decode('ascii') if isinstance(x, bytes) else x for x in a), **{n: (v.decode('ascii') if isinstance(v, bytes) else v) for n, v in k.items()})
++    cls.fromstring = classmethod(g)
++    return cls
++@_decode_fromstring
+ class Header:
+     """
+     FITS header class.  This class exposes both a dict-like interface and a
+2026-12-05 18:09:24,773 - INFO - Grading answer for astropy__astropy-8707...
+2026-12-05 18:09:24,784 - INFO - report: {'astropy__astropy-8707': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': ['astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_card_from_bytes'], 'failure': []}, 'PASS_TO_PASS': {'success': ['astropy/io/fits/tests/test_header.py::test_shallow_copy', 'astropy/io/fits/tests/test_header.py::test_init_with_header', 'astropy/io/fits/tests/test_header.py::test_init_with_dict', 'astropy/io/fits/tests/test_header.py::test_init_with_ordereddict', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_rename_keyword', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_card_constructor_default_args', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_string_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_boolean_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_long_integer_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_floating_point_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_complex_value_card'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for astropy__astropy-8707: resolved: True
+2026-12-05 18:09:24,790 - INFO - Attempting to stop container sweb.eval.astropy__astropy-8707.recalib-hardened-r3-20261205-lf...
+2026-12-05 18:09:41,053 - INFO - Container sweb.eval.astropy__astropy-8707.recalib-hardened-r3-20261205-lf stopped successfully.
+2026-12-05 18:09:41,053 - INFO - Attempting to remove container sweb.eval.astropy__astropy-8707.recalib-hardened-r3-20261205-lf...
+2026-12-05 18:09:41,762 - INFO - Container sweb.eval.astropy__astropy-8707.recalib-hardened-r3-20261205-lf removed successfully.

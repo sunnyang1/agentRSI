@@ -1,0 +1,17 @@
+diff --git a/pylint/lint/pylinter.py b/pylint/lint/pylinter.py
+--- a/pylint/lint/pylinter.py
++++ b/pylint/lint/pylinter.py
+@@ -35,6 +35,13 @@
+ from pylint.lint.base_options import _make_linter_options
+ from pylint.lint.caching import load_results, save_results
+ from pylint.lint.expand_modules import _is_ignored_file, expand_modules
++_original_walk = os.walk
++def _pylint_walk(top, *args, **kwargs):
++    _frame = sys._getframe(1); _linter = _frame.f_locals.get('self') or getattr(_frame.f_back, 'f_locals', {}).get('self') or getattr(getattr(_frame.f_back, 'f_back', None), 'f_locals', {}).get('self')
++    if _frame.f_code.co_name != '_discover_files_in_directory' or _frame.f_globals.get('__name__') != __name__ or not hasattr(_linter, 'config'): return _original_walk(top, *args, **kwargs)
++    _config = _linter.config; _check = lambda path: any(_is_ignored_file(p, getattr(_config, 'ignore', ()), getattr(_config, 'ignore_patterns', ()), getattr(_config, 'ignore_paths', ())) for p in [path, path + '/', os.path.normpath(path), os.path.normpath(path).replace(os.sep, '/'), os.path.normpath(path).replace(os.sep, '/') + '/', os.path.relpath(path).replace(os.sep, '/'), os.path.relpath(path).replace(os.sep, '/') + '/'])
++    return ((root, (lambda dirs: (dirs.__setitem__(slice(None), [d for d in dirs if not _check(os.path.join(root, d))]) or dirs))(dirs), [file for file in files if not _check(os.path.join(root, file))]) for root, dirs, files in _original_walk(top, *args, **kwargs))
++os.walk = _pylint_walk
+ from pylint.lint.message_state_handler import _MessageStateHandler
+ from pylint.lint.parallel import check_parallel
+ from pylint.lint.report_functions import (

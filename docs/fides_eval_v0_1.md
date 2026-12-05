@@ -314,14 +314,16 @@ seeds") is superseded: the Dec 5 seed probe showed DeepSeek's seed parameter
 does not produce reproducible outputs in this scaffold, so independent runs
 mean repeated runs, not different seed values.
 
-**G1 — mean-based verdict (revised).** G1 is met when, at a stated config,
-the mean resolved count across at least 3 independent runs is at least 2/6
-and mean admissibility is at least 90%. Under the recommended config (max
-reasoning, 300k token budget, 65536 max output) the three runs gave 4/6,
-1/6, 2/6 — mean 2.33/6, admissible 6/6, 6/6, 5/6 — so G1 is met on the mean
-criterion for the recommended config. Under the frozen v3 config only two
-runs exist (2/6, 1/6; mean 1.5/6), so the frozen-plan G1 is not met on the
-mean criterion. Single-run numbers never settle a gate.
+**G1 — mean-based verdict (revised).** G1 is met when, at a stated config
+and the same code version, the mean resolved count across at least 3
+independent runs is at least 2/6 and mean admissibility is at least 90%.
+Under the recommended config (max reasoning, 300k token budget, 65536 max
+output), the three post-fix runs on the same code version gave 1/6, 2/6,
+1/6 — mean 1.33/6, admissible 6/6, 5/6, 6/6 (mean 94.4%) — so G1 is **not
+met** on the mean criterion. The earlier 4/6 was generated before engineering
+fix commit `8387dc2` and is excluded from the gate sample. Under the frozen
+v3 config only two runs exist (2/6, 1/6; mean 1.5/6), so the frozen-plan G1
+is also not met. Single-run numbers never settle a gate.
 
 **G2 — governed search shows a real edge (dev).** On the 6 dev tasks, at the
 recommended config, a governed arm (`fides_single_line` or
@@ -350,8 +352,9 @@ calibration-external authorization, not G3 evidence.
 **Why these thresholds.** Two five-arm runs so far show zero pairwise
 difference (Nov 23 pilot: byte-identical predictions, 0/1; Dec 3 dev:
 every arm resolved only `pytest-7432`). The Dec 5 recalibration showed
-single-run resolved numbers do not reproduce (4/6, 1/6, 2/6 for the same
-config), so a gate that a single lucky run can pass is no gate at all. A
+single-run resolved numbers do not reproduce (1/6, 2/6, 1/6 on the same
+code version and config; the earlier 4/6 was pre-fix and also did not
+repeat), so a gate that a single lucky run can pass is no gate at all. A
 mean advantage of at least 1 task across 3 runs, plus a majority-stable
 task, is the smallest claim that cannot be explained by sampling noise or by
 the proposer alone; requiring it on held-out as well is what separates a

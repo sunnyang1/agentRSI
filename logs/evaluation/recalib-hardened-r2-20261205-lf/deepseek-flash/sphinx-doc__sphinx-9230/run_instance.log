@@ -1,0 +1,59 @@
+2026-12-05 12:45:46,653 - INFO - Creating container for sphinx-doc__sphinx-9230...
+2026-12-05 12:45:46,734 - INFO - Container for sphinx-doc__sphinx-9230 created: 30347609df6466cd0128d0c18b59aa9203abc49214ecaa0b4f974eaf2ef0fa99
+2026-12-05 12:45:46,928 - INFO - Container for sphinx-doc__sphinx-9230 started: 30347609df6466cd0128d0c18b59aa9203abc49214ecaa0b4f974eaf2ef0fa99
+2026-12-05 12:45:46,931 - INFO - Intermediate patch for sphinx-doc__sphinx-9230 written to logs\evaluation\recalib-hardened-r2-20261205-lf\deepseek-flash\sphinx-doc__sphinx-9230\patch.diff, now applying to container...
+2026-12-05 12:45:47,120 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-05 12:45:48,232 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-12-05 12:45:48,403 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-12-05 12:45:48,572 - INFO - >>>>> Applied Patch:
+(Stripping trailing CRs from patch; use --binary to disable.)
+patching file sphinx/application.py
+
+2026-12-05 12:45:48,643 - INFO - Git diff before:
+diff --git a/sphinx/application.py b/sphinx/application.py
+index 5b24aa8e4..4e33df320 100644
+--- a/sphinx/application.py
++++ b/sphinx/application.py
+@@ -51,6 +51,13 @@ from sphinx.util.logging import prefixed_warnings
+ from sphinx.util.osutil import abspath, ensuredir, relpath
+ from sphinx.util.tags import Tags
+ from sphinx.util.typing import RoleFunction, TitleGetter
++from sphinx.util.docfields import DocFieldTransformer as _DFT
++_orig_transform = _DFT.transform
++def _transform(self, node):
++    for field in node:
++        field[0] = nodes.field_name('', field[0].astext().replace(', ', ','))
++    _orig_transform(self, node)
++_DFT.transform = _transform
+ 
+ if TYPE_CHECKING:
+     from docutils.nodes import Node  # NOQA
+2026-12-05 12:45:48,646 - INFO - Eval script for sphinx-doc__sphinx-9230 written to logs\evaluation\recalib-hardened-r2-20261205-lf\deepseek-flash\sphinx-doc__sphinx-9230\eval.sh; copying to container...
+2026-12-05 12:45:59,687 - INFO - Test runtime: 10.97 seconds
+2026-12-05 12:45:59,691 - INFO - Test output for sphinx-doc__sphinx-9230 written to logs\evaluation\recalib-hardened-r2-20261205-lf\deepseek-flash\sphinx-doc__sphinx-9230\test_output.txt
+2026-12-05 12:45:59,750 - INFO - Git diff after:
+diff --git a/sphinx/application.py b/sphinx/application.py
+index 5b24aa8e4..4e33df320 100644
+--- a/sphinx/application.py
++++ b/sphinx/application.py
+@@ -51,6 +51,13 @@ from sphinx.util.logging import prefixed_warnings
+ from sphinx.util.osutil import abspath, ensuredir, relpath
+ from sphinx.util.tags import Tags
+ from sphinx.util.typing import RoleFunction, TitleGetter
++from sphinx.util.docfields import DocFieldTransformer as _DFT
++_orig_transform = _DFT.transform
++def _transform(self, node):
++    for field in node:
++        field[0] = nodes.field_name('', field[0].astext().replace(', ', ','))
++    _orig_transform(self, node)
++_DFT.transform = _transform
+ 
+ if TYPE_CHECKING:
+     from docutils.nodes import Node  # NOQA
+2026-12-05 12:45:59,750 - INFO - Grading answer for sphinx-doc__sphinx-9230...
+2026-12-05 12:45:59,757 - INFO - report: {'sphinx-doc__sphinx-9230': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['tests/test_domain_py.py::test_info_field_list']}, 'PASS_TO_PASS': {'success': ['tests/test_domain_py.py::test_function_signatures', 'tests/test_domain_py.py::test_domain_py_xrefs', 'tests/test_domain_py.py::test_domain_py_xrefs_abbreviations', 'tests/test_domain_py.py::test_domain_py_objects', 'tests/test_domain_py.py::test_resolve_xref_for_properties', 'tests/test_domain_py.py::test_domain_py_find_obj', 'tests/test_domain_py.py::test_domain_py_canonical', 'tests/test_domain_py.py::test_get_full_qualified_name', 'tests/test_domain_py.py::test_parse_annotation', 'tests/test_domain_py.py::test_pyfunction_signature', 'tests/test_domain_py.py::test_pyfunction_signature_full', 'tests/test_domain_py.py::test_pyfunction_signature_full_py38', 'tests/test_domain_py.py::test_pyfunction_with_number_literals', 'tests/test_domain_py.py::test_pyfunction_with_union_type_operator', 'tests/test_domain_py.py::test_optional_pyfunction_signature', 'tests/test_domain_py.py::test_pyexception_signature', 'tests/test_domain_py.py::test_exceptions_module_is_ignored', 'tests/test_domain_py.py::test_pydata_signature', 'tests/test_domain_py.py::test_pydata_signature_old', 'tests/test_domain_py.py::test_pydata_with_union_type_operator', 'tests/test_domain_py.py::test_pyobject_prefix', 'tests/test_domain_py.py::test_pydata', 'tests/test_domain_py.py::test_pyfunction', 'tests/test_domain_py.py::test_pyclass_options', 'tests/test_domain_py.py::test_pymethod_options', 'tests/test_domain_py.py::test_pyclassmethod', 'tests/test_domain_py.py::test_pystaticmethod', 'tests/test_domain_py.py::test_pyattribute', 'tests/test_domain_py.py::test_pyproperty', 'tests/test_domain_py.py::test_pydecorator_signature', 'tests/test_domain_py.py::test_pydecoratormethod_signature', 'tests/test_domain_py.py::test_canonical', 'tests/test_domain_py.py::test_canonical_definition_overrides', 'tests/test_domain_py.py::test_canonical_definition_skip', 'tests/test_domain_py.py::test_canonical_duplicated', 'tests/test_domain_py.py::test_info_field_list_var', 'tests/test_domain_py.py::test_module_index', 'tests/test_domain_py.py::test_module_index_submodule', 'tests/test_domain_py.py::test_module_index_not_collapsed', 'tests/test_domain_py.py::test_modindex_common_prefix', 'tests/test_domain_py.py::test_noindexentry', 'tests/test_domain_py.py::test_python_python_use_unqualified_type_names', 'tests/test_domain_py.py::test_python_python_use_unqualified_type_names_disabled', 'tests/test_domain_py.py::test_warn_missing_reference'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for sphinx-doc__sphinx-9230: resolved: False
+2026-12-05 12:45:59,770 - INFO - Attempting to stop container sweb.eval.sphinx-doc__sphinx-9230.recalib-hardened-r2-20261205-lf...
+2026-12-05 12:46:15,269 - INFO - Container sweb.eval.sphinx-doc__sphinx-9230.recalib-hardened-r2-20261205-lf stopped successfully.
+2026-12-05 12:46:15,269 - INFO - Attempting to remove container sweb.eval.sphinx-doc__sphinx-9230.recalib-hardened-r2-20261205-lf...
+2026-12-05 12:46:15,481 - INFO - Container sweb.eval.sphinx-doc__sphinx-9230.recalib-hardened-r2-20261205-lf removed successfully.

@@ -14,8 +14,8 @@
   },
   "blockers": [
     {
-      "detail": "The hardened re-runs (1/6, 2/6) and the seed2 probe exist only in the recalibration report (sections 5.5b-d); their results.json and predictions files are not in the repo. The variance conclusion cannot be independently checked until they are committed.",
-      "id": "provenance-gap"
+      "detail": "On the fixed code version, three independent dev runs gave resolved 1/6, 2/6, 1/6 (mean 1.33/6), below the G1 mean threshold of 2/6. Do not claim G1 met until the config improves or new runs clear the threshold.",
+      "id": "g1-mean-not-met"
     },
     {
       "detail": "G2/G3 now require mean resolved across >=3 independent runs per arm; no governed arm has been run at the recommended config yet (five-arm comparison not run).",
@@ -96,6 +96,7 @@
     {
       "admissible": "6/6",
       "config": "flash/v3/thinking max/65536/300k",
+      "evidence": "pre-fix code (180a585); excluded from G1 gate sample",
       "infra_failures": 0,
       "resolved": "4/6",
       "run_id": "recalib-unbounded-max-20261205"
@@ -103,7 +104,7 @@
     {
       "admissible": "6/6",
       "config": "flash/v3/thinking max/65536/300k + engineering fixes (8387dc2)",
-      "evidence": "report sections 5.5b-c only; results.json not in repo",
+      "evidence": "results.json + predictions in repo",
       "infra_failures": 0,
       "resolved": "1/6",
       "run_id": "recalib-hardened-20261205-r1"
@@ -111,10 +112,18 @@
     {
       "admissible": "5/6",
       "config": "flash/v3/thinking max/65536/300k + engineering fixes (8387dc2)",
-      "evidence": "report section 5.5c only; results.json not in repo",
+      "evidence": "results.json + predictions in repo",
       "infra_failures": 0,
       "resolved": "2/6",
       "run_id": "recalib-hardened-20261205-r2"
+    },
+    {
+      "admissible": "6/6",
+      "config": "flash/v3/thinking max/65536/300k + engineering fixes (6bbd3bb), post-fix run 3",
+      "evidence": "logs/evaluation/recalib-hardened-r3-20261205-lf/results.json + artifacts/predictions/recalib-hardened-r3-20261205/base.jsonl",
+      "infra_failures": 0,
+      "resolved": "1/6",
+      "run_id": "recalib-hardened-r3-20261205"
     },
     {
       "admissible": "23/24",
@@ -126,7 +135,7 @@
     {
       "admissible": "n/a (probe, not scored)",
       "config": "flash/v3/thinking max/65536/300k, seed=2 (determinism probe, not scored)",
-      "evidence": "report section 5.5d only; 0/6 patches matched any seed=1 run",
+      "evidence": "predictions in repo; report section 5.5d (not scored)",
       "infra_failures": 0,
       "resolved": "n/a (probe, not scored)",
       "run_id": "recalib-seed2-20261205"
@@ -134,13 +143,14 @@
   ],
   "claims_allowed": [
     "The v3 scaffold removed all apply/evaluation errors on six flash dev tasks with thinking disabled (6/6 admissible).",
-    "Max reasoning + 300k token budget + 65536 output cap: three-run mean 2.33/6 dev (4/6, 1/6, 2/6), mean admissible 94.4%; single held-out run 11/24 (45.8%).",
-    "The old 50k/32768 output budget truncated 4 of 6 dev tasks (reasoning tokens count toward the cap).",
-    "DeepSeek seed does not provide reproducible outputs in this scaffold (seed=2 matched 0/6 patches of any seed=1 run).",
+    "On the same post-fix code version, recommended-config dev runs: 1/6, 2/6, 1/6 (mean 1.33/6), admissible 6/6, 5/6, 6/6 (mean 94.4%); single held-out run 11/24 (45.8%) is a calibration-external baseline.",
+    "The old 50k/32768 output budget truncated 4 of 6 dev tasks (reasoning tokens count toward the cap); max/300k runs remove truncation but do not stabilize resolved.",
+    "DeepSeek seed does not provide reproducible outputs in this scaffold (seed=2 matched 0/6 patches of the earlier seed=1 runs).",
     "Frozen-config base dev: two runs 2/6 and 1/6 (mean 1.5/6); not stable."
   ],
   "claims_forbidden": [
     "Any single-run resolved number (1/6, 4/6, 11/24) as a capability point estimate.",
+    "G1 met under the recommended config on the post-fix code (three-run mean 1.33/6 < 2/6).",
     "G1 is fully met under the frozen v3 config.",
     "G2 or G3 met (five-arm comparison at the recommended config has not run).",
     "Governed search outperforms greedy/iterative search.",
@@ -165,12 +175,12 @@
       "status": "met"
     },
     "G1": {
-      "admissibility_criterion": "met on the mean: admissible 6/6, 6/6, 5/6 across the three recommended-config runs (mean 94.4% >= 90%). Frozen-config runs: 5/6 (236110e5) then 6/6 (recalib2-base).",
-      "criterion": "Mean-based (revised 2026-12-05, M2 revision): at a stated config, mean resolved across >=3 independent runs >= 2/6 AND mean admissible >= 90%. Single-run resolved numbers do not settle a gate. Independent runs mean repeated runs, not different seed values.",
-      "frozen_config_note": "Under the frozen v3 config (32768/low/50k) only two runs exist (2/6, 1/6), mean 1.5/6 - below threshold. The frozen-plan G1 is therefore not met on the mean criterion; the met verdict above applies to the recommended config only. A third frozen-config run would be needed to judge it.",
-      "resolved_criterion": "met under the recommended config (max reasoning, 300k token budget, 65536 max output): three runs 4/6, 1/6, 2/6, mean 2.33/6. Evidence: logs/evaluation/recalib-unbounded-max-20261205-lf/results.json (4/6, in repo); the 1/6 and 2/6 hardened re-runs are recorded in experiments/realfix_budget_recalibration_report_zh.md sections 5.5b-c, but their results.json files are not yet in the repo (provenance gap).",
-      "root_cause_resolved": "The original bottleneck was output-budget truncation (reasoning tokens count toward the 32768 cap; 4 dev tasks exceed it), not context selection alone. Context selection was also fixed (df72d62 tiers + 180a5857 relevance ranking and fair budget); empty patches are 0 in the max/300k runs except one in the third run.",
-      "status": "met"
+      "admissibility_criterion": "met on the mean: admissible 6/6, 5/6, 6/6 across the three post-fix same-code runs (mean 94.4% >= 90%). Frozen-config runs: 5/6 then 6/6.",
+      "criterion": "Mean-based (revised 2026-12-05, M2 revision): at a stated config AND the same code version, mean resolved across >=3 independent runs >= 2/6 AND mean admissible >= 90%. Single-run resolved numbers do not settle a gate. Independent runs mean repeated runs, not different seed values.",
+      "frozen_config_note": "Under the frozen v3 config (32768/low/50k) only two runs exist (2/6, 1/6), mean 1.5/6 - below threshold. The recommended config is also not met on the post-fix code (mean 1.33/6).",
+      "resolved_criterion": "not met under the recommended config: three post-fix same-code runs 1/6, 2/6, 1/6, mean 1.33/6 < 2/6. Evidence: logs/evaluation/recalib-hardened-{20261205,r2,r3}-lf/results.json and artifacts/predictions/recalib-hardened-{20261205,r2,r3}/base.jsonl. The earlier 4/6 was generated before commit 8387dc2 and is excluded.",
+      "root_cause_resolved": "The original bottleneck was output-budget truncation (reasoning tokens count toward the 32768 cap; 4 dev tasks exceed it), not context selection alone. Context selection was fixed in df72d62/180a585 and batch hardening in 8387dc2; empty patches are 0, 1, 0 in the three post-fix runs.",
+      "status": "not_met"
     },
     "G2": {
       "criterion": "On the 6 dev tasks at the recommended config (max reasoning, 300k token budget, 65536 max output, deepseek-flash, scaffold v3), a governed arm (fides_single_line or fides_full_archive) has a mean resolved count across >=3 independent runs that exceeds the best control arm's (base, iterative, greedy) mean by >=1 task, at identical budgets, with predictions that actually differ across arms (byte-identical predictions are no signal, not a win). In addition, at least one task must be resolved by the governed arm in a majority (>=2 of 3) of runs while no control arm resolves it in a majority of runs. A win from protected-path edits or empty patches does not count. Independent runs mean repeated runs, not different seed values: DeepSeek seed does not produce reproducible outputs (seed probe 2026-12-05).",
@@ -187,10 +197,10 @@
     }
   },
   "next_actions": [
-    "Commit the hardened re-run and seed2 evidence (results.json + predictions) so the variance conclusion is checkable.",
-    "Run the five-arm comparison at the recommended config (max/300k/65536) with >=3 repeats per arm on dev (M3); judge against the revised G2 criterion.",
-    "Re-run held-out max+300k twice more for a distribution before any G3 claim; held-out stays scoring-only.",
-    "Then define the RSI demo (M5) scope on the back of a met G2; do not start held-out G3 evaluation before G2 is met."
+    "Do not proceed to G2 until G1 is re-established on the current code: improve the config or collect >=3 post-fix runs with mean resolved >=2/6.",
+    "Keep all future gate samples on one code version; record the commit hash with every run.",
+    "Run the five-arm comparison at the recommended config with >=3 repeats per arm on dev (M3) only after G1 is met; judge against the revised G2 criterion.",
+    "Re-run held-out max+300k twice more for a distribution before any G3 claim; held-out stays scoring-only."
   ],
   "recommended_config": {
     "budget_caps_per_task": {
@@ -208,15 +218,16 @@
   "repository": {
     "branch": "main",
     "clean_at_update": true,
-    "head": "0a9f8b1d",
+    "clean_note": "head records the code version used by the evidence runs; this status file is committed separately",
+    "head": "6bbd3bb",
     "recent_commits": [
-      "0a9f8b1d test: assert incremental-verify timing on the median of five runs",
-      "df72d62 fix(realfix): tier context selection so code files are not crowded out by docs",
-      "13be0365 docs(realfix): record seed determinism probe (DeepSeek seed not reproducible)",
-      "bd8a3d17 docs(realfix): record three-run resolved distribution and revise headline claim",
-      "94e772e8 docs(realfix): recommended config, extension cohort, and non-reproducibility finding",
-      "8387dc27 fix(realfix): harden batch generation against observed held-out failures",
-      "180a5857 fix(realfix): tiered context selection with relevance ranking and fair budget"
+      "6bbd3bb fix: drop absolute 5ms bound in incremental-verify test; fix ruff lint in new realfix tests",
+      "1dee1ab docs(realfix): revise G1/G2/G3 to mean-based criteria and refresh status (M2 revision + M0)",
+      "0a9f8b1 test: assert incremental-verify timing on the median of five runs",
+      "13be036 docs(realfix): record seed determinism probe (DeepSeek seed not reproducible)",
+      "bd8a3d1 docs(realfix): record three-run resolved distribution and revise headline claim",
+      "94e772e docs(realfix): recommended config, extension cohort, and non-reproducibility finding",
+      "8387dc2 fix(realfix): harden batch generation against observed held-out failures"
     ]
   },
   "schema_version": "fides-realfix-status-v1",
@@ -226,5 +237,5 @@
     "command": ".venv/Scripts/python.exe -m pytest tests/test_realfix_edits.py tests/test_realfix_runner.py tests/test_realfix_run_cli.py -q",
     "result": "25 passed at 2026-12-02 16:45"
   },
-  "updated_at": "2026-12-05T15:25:00+08:00"
+  "updated_at": "2026-12-05T18:25:53+08:00"
 }
