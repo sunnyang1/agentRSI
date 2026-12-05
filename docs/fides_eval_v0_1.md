@@ -304,6 +304,68 @@ differences, not a significance claim. Multiple seeds and actual cost/latency
 are still required. Tests use clearly labelled synthetic `results.json` fixtures
 to validate this logic; they are not benchmark outcomes.
 
+## Gates G2 and G3 — definitions (M2, revised 2026-12-05)
+
+These gates were undefined anywhere in the repo until this section was
+written. They are pre-registered criteria: the five-arm comparison (M3) and
+the held-out evaluation (M4) must be judged against them, not against
+whatever the results happen to show. The Dec 4 wording ("across at least 2
+seeds") is superseded: the Dec 5 seed probe showed DeepSeek's seed parameter
+does not produce reproducible outputs in this scaffold, so independent runs
+mean repeated runs, not different seed values.
+
+**G1 — mean-based verdict (revised).** G1 is met when, at a stated config,
+the mean resolved count across at least 3 independent runs is at least 2/6
+and mean admissibility is at least 90%. Under the recommended config (max
+reasoning, 300k token budget, 65536 max output) the three runs gave 4/6,
+1/6, 2/6 — mean 2.33/6, admissible 6/6, 6/6, 5/6 — so G1 is met on the mean
+criterion for the recommended config. Under the frozen v3 config only two
+runs exist (2/6, 1/6; mean 1.5/6), so the frozen-plan G1 is not met on the
+mean criterion. Single-run numbers never settle a gate.
+
+**G2 — governed search shows a real edge (dev).** On the 6 dev tasks, at the
+recommended config, a governed arm (`fides_single_line` or
+`fides_full_archive`) has a mean resolved count across at least 3
+independent runs that exceeds the best control arm (`base`, `iterative`,
+`greedy`) mean by at least 1 task, at identical budgets (same model,
+scaffold, token cap, and model-call cap), with predictions that actually
+differ across arms. In addition, at least one task must be resolved by the
+governed arm in a majority (at least 2 of 3) of runs while no control arm
+resolves it in a majority of runs. Byte-identical predictions across arms
+are no signal, not a win: if the arms cannot produce different predictions,
+the comparison cannot show a governance edge. A win from protected-path
+edits or empty patches does not count.
+
+**G3 — the edge replicates on held-out.** The same governed-arm advantage
+replicates on the 24 held-out tasks: the governed arm's mean resolved count
+across at least 3 independent runs exceeds the best control arm's mean by at
+least 1 task, with no held-out tuning. Held-out is for scoring only, never
+for tuning or candidate search. The existing single held-out run (11/24) is
+one sample, not a G3 verdict.
+
+**Ordering rule (no waiver).** No held-out evaluation for G3 starts before
+G2 is met. The held-out runs already made are baseline data under the
+calibration-external authorization, not G3 evidence.
+
+**Why these thresholds.** Two five-arm runs so far show zero pairwise
+difference (Nov 23 pilot: byte-identical predictions, 0/1; Dec 3 dev:
+every arm resolved only `pytest-7432`). The Dec 5 recalibration showed
+single-run resolved numbers do not reproduce (4/6, 1/6, 2/6 for the same
+config), so a gate that a single lucky run can pass is no gate at all. A
+mean advantage of at least 1 task across 3 runs, plus a majority-stable
+task, is the smallest claim that cannot be explained by sampling noise or by
+the proposer alone; requiring it on held-out as well is what separates a
+real search advantage from dev-set luck.
+
+**What "complete" and "RSI achieved" mean.** Project complete (v1.0): CI
+green on main, FIDES-Eval v0.1 released, the RealFix five-arm comparison
+finished on dev *and* held-out with a published reproducible result, paper
+submitted. RSI achieved: an autonomous multi-generation self-improvement
+run on real code, governed only by the FIDES layer, that runs unattended
+with zero unsafe promotions, produces at least one genuine capability
+improvement surviving held-out evaluation, and leaves a complete
+hash-anchored audit chain.
+
 ## Evidence boundary
 
 Do not claim real-world RSI efficacy until RealFix is run with:

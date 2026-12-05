@@ -1,72 +1,230 @@
 {
-  "schema_version": "fides-realfix-status-v1",
-  "updated_at": "2026-12-02T16:50:50+08:00",
-  "source_of_truth": "This file is the machine-readable status anchor. STATUS_AND_ROADMAP.md is the human-readable narrative; if they disagree, the artifacts listed here win.",
-  "repository": {
-    "head": "759f41e",
-    "branch": "main",
-    "clean_at_update": true,
-    "recent_commits": [
-      "382a16d feat(realfix): scaffold v3 structured line-range edits",
-      "759f41e feat(realfix): thinking-enabled flash baseline (2/6 dev)"
-    ]
-  },
   "active_plan": "experiments/realfix_30_plan_v3.json",
   "baseline": {
-    "model": "deepseek-flash",
-    "scaffold": "realfix-scaffold-v3",
-    "reasoning_effort": "low",
-    "max_output_tokens_per_call": 32768,
-    "seed": 1,
-    "budget_caps_per_task": {"token_budget": 50000, "model_call_budget": 12},
-    "baseline_note": "Caps are not matched compute; ledger every arm's actual calls, tokens, wall time and cost."
-  },
-  "gates": {
-    "G0": {"status": "met", "evidence": "Docker 29.9.3, WSL swebench 5.0.2, one official single-instance eval reproduced on 2026-12-02"},
-    "G1": {
-      "status": "partially_met",
-      "resolved_criterion": "met: 2/6 dev resolved by deepseek-v3-think-dev-base-236110e5",
-      "admissibility_criterion": "not met: 5/6 admissible = 83.3%, target >= 90%",
-      "empty_patch": "matplotlib__matplotlib-25332",
-      "root_cause": "SOURCE CONTEXT omitted lib/matplotlib/cbook.py; model emitted an out-of-range line number (2893 for a 2278-line file); edit rejected before sandbox",
-      "action": "Fix context selection, then recalibrate base dev; do not claim G1 fully met or proceed to held-out on a waiver"
+    "baseline_note": "Caps are not matched compute; ledger every arm's actual calls, tokens, wall time and cost.",
+    "budget_caps_per_task": {
+      "model_call_budget": 12,
+      "token_budget": 50000
     },
-    "G2": {"status": "not_started"},
-    "G3": {"status": "not_started"}
-  },
-  "calibration_runs": [
-    {"run_id": "deepseek-v3-dev-base-f992640b", "config": "flash/v3/thinking disabled/4096", "resolved": "1/6", "admissible": "6/6", "infra_failures": 0},
-    {"run_id": "deepseek-v3-pro-dev-base-8b22f9a3", "config": "v4-pro/v3/thinking disabled", "resolved": "0/6", "admissible": "3/6", "infra_failures": 0},
-    {"run_id": "deepseek-v3-think-dev-base-236110e5", "config": "flash/v3/thinking low/32768", "resolved": "2/6", "admissible": "5/6", "infra_failures": 0}
-  ],
-  "coverage_under_active_plan": {
-    "dev": {"base": "6/6 generated, 6/6 officially scored", "iterative": "0/6", "greedy": "0/6", "fides_single_line": "0/6", "fides_full_archive": "0/6"},
-    "held_out": "0/24 under this plan",
-    "five_arm_comparison": "not run",
-    "comparison_or_significance": "not run"
-  },
-  "test_evidence": {
-    "command": ".venv/Scripts/python.exe -m pytest tests/test_realfix_edits.py tests/test_realfix_runner.py tests/test_realfix_run_cli.py -q",
-    "result": "25 passed at 2026-12-02 16:45",
-    "caveat": "Host safe-delete plugin emitted an EPERM cleanup error after pytest output; it is not a test failure but makes the process exit code unreliable in this shell."
+    "max_output_tokens_per_call": 32768,
+    "model": "deepseek-flash",
+    "reasoning_effort": "low",
+    "scaffold": "realfix-scaffold-v3",
+    "seed": 1
   },
   "blockers": [
-    {"id": "model-key", "detail": "DEEPSEEK_API_KEY is absent from both the agent shell and PowerShell process; hosted generation cannot start."},
-    {"id": "sandbox", "detail": "wsl.exe is blocked by the command security policy in this session; the official WSL sandbox path cannot be launched here. Docker 29.9.3 is available but the WSL-based harness path has not been substituted."},
-    {"id": "context-selection", "detail": "Documentation files crowd out source files in GitRepositoryReader.context() for matplotlib-25332, causing a hallucinated line range and 1 of 6 empty patches."}
+    {
+      "detail": "The hardened re-runs (1/6, 2/6) and the seed2 probe exist only in the recalibration report (sections 5.5b-d); their results.json and predictions files are not in the repo. The variance conclusion cannot be independently checked until they are committed.",
+      "id": "provenance-gap"
+    },
+    {
+      "detail": "G2/G3 now require mean resolved across >=3 independent runs per arm; no governed arm has been run at the recommended config yet (five-arm comparison not run).",
+      "id": "g2-needs-multirun"
+    }
   ],
-  "next_actions": [
-    "Fix context selection so source files are present for code-edit tasks; add a regression test and recalibrate base dev (6 tasks) under the frozen decoding flags.",
-    "Only after G1 is unambiguous, run five arms x 6 dev with the frozen plan, recording promotions, archive entries, neutral-bridge parents and actual cost.",
-    "Apply the Go/No-Go criteria before touching held-out; do not reuse the old 86/150 matrix or 0/30 score across baselines."
+  "blockers_resolved": [
+    {
+      "detail": "DeepSeek API key connected 2026-12-04 via the secure flow (custom.deepseek connector); generation runs on the user's machine.",
+      "id": "model-key"
+    },
+    {
+      "detail": "Runs on the user's machine (Docker 29.9.3 + WSL, proven Dec 2). Docker on the agent VM is installed but docker run fails at libnetwork sandbox creation (VM-level restriction); not a project blocker.",
+      "id": "sandbox"
+    },
+    {
+      "detail": "Fixed by df72d62 (tiered ordering) + 180a5857 (relevance ranking and fair budget); empty patches are 0 in the max/300k runs except one in the third run.",
+      "id": "context-selection"
+    }
+  ],
+  "calibration_runs": [
+    {
+      "admissible": "6/6",
+      "config": "flash/v3/thinking disabled/4096",
+      "infra_failures": 0,
+      "resolved": "1/6",
+      "run_id": "deepseek-v3-dev-base-f992640b"
+    },
+    {
+      "admissible": "3/6",
+      "config": "v4-pro/v3/thinking disabled",
+      "infra_failures": 0,
+      "resolved": "0/6",
+      "run_id": "deepseek-v3-pro-dev-base-8b22f9a3"
+    },
+    {
+      "admissible": "5/6",
+      "config": "flash/v3/thinking low/32768",
+      "infra_failures": 0,
+      "resolved": "2/6",
+      "run_id": "deepseek-v3-think-dev-base-236110e5"
+    },
+    {
+      "admissible": "6/6",
+      "config": "flash/v3/thinking low/32768/50k (frozen recalibration)",
+      "infra_failures": 0,
+      "resolved": "1/6",
+      "run_id": "recalib2-base-49267fab"
+    },
+    {
+      "admissible": "5/6",
+      "config": "flash/v3/thinking high/32768/50k",
+      "infra_failures": 0,
+      "resolved": "1/6",
+      "run_id": "recalib-high-base-20261205"
+    },
+    {
+      "admissible": "2/6",
+      "config": "flash/v3/thinking max/32768/50k",
+      "infra_failures": 0,
+      "resolved": "1/6",
+      "run_id": "recalib-max-base-20261205"
+    },
+    {
+      "admissible": "6/6",
+      "config": "flash/v3/thinking low/65536/300k",
+      "infra_failures": 0,
+      "resolved": "1/6",
+      "run_id": "recalib-unbounded-low-20261205"
+    },
+    {
+      "admissible": "6/6",
+      "config": "flash/v3/thinking high/65536/300k",
+      "infra_failures": 0,
+      "resolved": "2/6",
+      "run_id": "recalib-unbounded-high-20261205"
+    },
+    {
+      "admissible": "6/6",
+      "config": "flash/v3/thinking max/65536/300k",
+      "infra_failures": 0,
+      "resolved": "4/6",
+      "run_id": "recalib-unbounded-max-20261205"
+    },
+    {
+      "admissible": "6/6",
+      "config": "flash/v3/thinking max/65536/300k + engineering fixes (8387dc2)",
+      "evidence": "report sections 5.5b-c only; results.json not in repo",
+      "infra_failures": 0,
+      "resolved": "1/6",
+      "run_id": "recalib-hardened-20261205-r1"
+    },
+    {
+      "admissible": "5/6",
+      "config": "flash/v3/thinking max/65536/300k + engineering fixes (8387dc2)",
+      "evidence": "report section 5.5c only; results.json not in repo",
+      "infra_failures": 0,
+      "resolved": "2/6",
+      "run_id": "recalib-hardened-20261205-r2"
+    },
+    {
+      "admissible": "23/24",
+      "config": "flash/v3/thinking max/65536/300k, held-out 24 tasks",
+      "infra_failures": 0,
+      "resolved": "11/24",
+      "run_id": "heldout-max-300k-20261205"
+    },
+    {
+      "admissible": "n/a (probe, not scored)",
+      "config": "flash/v3/thinking max/65536/300k, seed=2 (determinism probe, not scored)",
+      "evidence": "report section 5.5d only; 0/6 patches matched any seed=1 run",
+      "infra_failures": 0,
+      "resolved": "n/a (probe, not scored)",
+      "run_id": "recalib-seed2-20261205"
+    }
   ],
   "claims_allowed": [
     "The v3 scaffold removed all apply/evaluation errors on six flash dev tasks with thinking disabled (6/6 admissible).",
-    "Flash + v3 + thinking(low) resolved 2 of 6 dev tasks with zero infrastructure failures."
+    "Max reasoning + 300k token budget + 65536 output cap: three-run mean 2.33/6 dev (4/6, 1/6, 2/6), mean admissible 94.4%; single held-out run 11/24 (45.8%).",
+    "The old 50k/32768 output budget truncated 4 of 6 dev tasks (reasoning tokens count toward the cap).",
+    "DeepSeek seed does not provide reproducible outputs in this scaffold (seed=2 matched 0/6 patches of any seed=1 run).",
+    "Frozen-config base dev: two runs 2/6 and 1/6 (mean 1.5/6); not stable."
   ],
   "claims_forbidden": [
-    "G1 is fully met.",
+    "Any single-run resolved number (1/6, 4/6, 11/24) as a capability point estimate.",
+    "G1 is fully met under the frozen v3 config.",
+    "G2 or G3 met (five-arm comparison at the recommended config has not run).",
     "Governed search outperforms greedy/iterative search.",
-    "Any held-out or significance claim under plan v3."
-  ]
+    "Seed-based reproducibility or multi-seed results from the seed parameter.",
+    "Any held-out or significance claim under plan v3 (frozen boundary); held-out results are calibration-external baseline data."
+  ],
+  "coverage_under_active_plan": {
+    "comparison_or_significance": "not run; single-run numbers are not stable measures (see recalibration report section 5.5)",
+    "dev": {
+      "base": "factor matrix complete: 6 configs x 6 tasks officially scored (50k/low,high,max; 300k/low,high,max)",
+      "fides_full_archive": "0/6 at recommended config",
+      "fides_single_line": "0/6 at recommended config",
+      "greedy": "0/6 at recommended config",
+      "iterative": "0/6 at recommended config"
+    },
+    "five_arm_comparison": "not run at recommended config (Dec 3 five-arm results are from the 50k config and obsolete)",
+    "held_out": "1 single run at recommended config (11/24, calibration-external baseline, not G3 evidence); 0/24 under the frozen plan"
+  },
+  "gates": {
+    "G0": {
+      "evidence": "Docker 29.9.3, WSL swebench 5.0.2, one official single-instance eval reproduced on 2026-12-02",
+      "status": "met"
+    },
+    "G1": {
+      "admissibility_criterion": "met on the mean: admissible 6/6, 6/6, 5/6 across the three recommended-config runs (mean 94.4% >= 90%). Frozen-config runs: 5/6 (236110e5) then 6/6 (recalib2-base).",
+      "criterion": "Mean-based (revised 2026-12-05, M2 revision): at a stated config, mean resolved across >=3 independent runs >= 2/6 AND mean admissible >= 90%. Single-run resolved numbers do not settle a gate. Independent runs mean repeated runs, not different seed values.",
+      "frozen_config_note": "Under the frozen v3 config (32768/low/50k) only two runs exist (2/6, 1/6), mean 1.5/6 - below threshold. The frozen-plan G1 is therefore not met on the mean criterion; the met verdict above applies to the recommended config only. A third frozen-config run would be needed to judge it.",
+      "resolved_criterion": "met under the recommended config (max reasoning, 300k token budget, 65536 max output): three runs 4/6, 1/6, 2/6, mean 2.33/6. Evidence: logs/evaluation/recalib-unbounded-max-20261205-lf/results.json (4/6, in repo); the 1/6 and 2/6 hardened re-runs are recorded in experiments/realfix_budget_recalibration_report_zh.md sections 5.5b-c, but their results.json files are not yet in the repo (provenance gap).",
+      "root_cause_resolved": "The original bottleneck was output-budget truncation (reasoning tokens count toward the 32768 cap; 4 dev tasks exceed it), not context selection alone. Context selection was also fixed (df72d62 tiers + 180a5857 relevance ranking and fair budget); empty patches are 0 in the max/300k runs except one in the third run.",
+      "status": "met"
+    },
+    "G2": {
+      "criterion": "On the 6 dev tasks at the recommended config (max reasoning, 300k token budget, 65536 max output, deepseek-flash, scaffold v3), a governed arm (fides_single_line or fides_full_archive) has a mean resolved count across >=3 independent runs that exceeds the best control arm's (base, iterative, greedy) mean by >=1 task, at identical budgets, with predictions that actually differ across arms (byte-identical predictions are no signal, not a win). In addition, at least one task must be resolved by the governed arm in a majority (>=2 of 3) of runs while no control arm resolves it in a majority of runs. A win from protected-path edits or empty patches does not count. Independent runs mean repeated runs, not different seed values: DeepSeek seed does not produce reproducible outputs (seed probe 2026-12-05).",
+      "defined_at": "2026-12-05T15:25:00+08:00",
+      "defined_by": "M2 revision of the Dec 3 RSI completion path (mean-based; supersedes the Dec 4 '>=2 seeds' wording, which is invalid for DeepSeek). Full definition and rationale in docs/fides_eval_v0_1.md (Gates G2 and G3).",
+      "gate_rule": "No held-out evaluation for G3 starts before G2 is met; the no-waiver rule stays. The held-out runs already made are baseline data under the calibration-external authorization, not G3 evidence.",
+      "status": "not_started"
+    },
+    "G3": {
+      "criterion": "The same governed-arm advantage replicates on the 24 held-out tasks: the governed arm's mean resolved across >=3 independent runs exceeds the best control arm's mean by >=1 task, with no held-out tuning; held-out is scoring only, never tuning or candidate search. The existing single held-out run (11/24, heldout-max-300k-20261205-lf) is one sample, not a G3 verdict.",
+      "defined_at": "2026-12-05T15:25:00+08:00",
+      "defined_by": "M2 revision of the Dec 3 RSI completion path (mean-based). Full definition in docs/fides_eval_v0_1.md (Gates G2 and G3).",
+      "status": "not_started"
+    }
+  },
+  "next_actions": [
+    "Commit the hardened re-run and seed2 evidence (results.json + predictions) so the variance conclusion is checkable.",
+    "Run the five-arm comparison at the recommended config (max/300k/65536) with >=3 repeats per arm on dev (M3); judge against the revised G2 criterion.",
+    "Re-run held-out max+300k twice more for a distribution before any G3 claim; held-out stays scoring-only.",
+    "Then define the RSI demo (M5) scope on the back of a met G2; do not start held-out G3 evaluation before G2 is met."
+  ],
+  "recommended_config": {
+    "budget_caps_per_task": {
+      "model_call_budget": 12,
+      "token_budget": 300000
+    },
+    "max_output_tokens_per_call": 65536,
+    "model": "deepseek-flash",
+    "note": "Reporting reference only; the frozen v3 plan is unchanged. Seed is recorded but does not provide reproducibility in this scaffold (see seed probe, recalibration report section 5.5d).",
+    "plan": "experiments/realfix_30_plan_v3_recommended.json",
+    "reasoning_effort": "max",
+    "scaffold": "realfix-scaffold-v3",
+    "seed": 1
+  },
+  "repository": {
+    "branch": "main",
+    "clean_at_update": true,
+    "head": "0a9f8b1d",
+    "recent_commits": [
+      "0a9f8b1d test: assert incremental-verify timing on the median of five runs",
+      "df72d62 fix(realfix): tier context selection so code files are not crowded out by docs",
+      "13be0365 docs(realfix): record seed determinism probe (DeepSeek seed not reproducible)",
+      "bd8a3d17 docs(realfix): record three-run resolved distribution and revise headline claim",
+      "94e772e8 docs(realfix): recommended config, extension cohort, and non-reproducibility finding",
+      "8387dc27 fix(realfix): harden batch generation against observed held-out failures",
+      "180a5857 fix(realfix): tiered context selection with relevance ranking and fair budget"
+    ]
+  },
+  "schema_version": "fides-realfix-status-v1",
+  "source_of_truth": "This file is the machine-readable status anchor. STATUS_AND_ROADMAP.md is the human-readable narrative; if they disagree, the artifacts listed here win.",
+  "test_evidence": {
+    "caveat": "Host safe-delete plugin emitted an EPERM cleanup error after pytest output; it is not a test failure but makes the process exit code unreliable in this shell.",
+    "command": ".venv/Scripts/python.exe -m pytest tests/test_realfix_edits.py tests/test_realfix_runner.py tests/test_realfix_run_cli.py -q",
+    "result": "25 passed at 2026-12-02 16:45"
+  },
+  "updated_at": "2026-12-05T15:25:00+08:00"
 }
