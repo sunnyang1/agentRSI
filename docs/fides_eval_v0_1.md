@@ -339,11 +339,11 @@ the comparison cannot show a governance edge. A win from protected-path
 edits or empty patches does not count.
 
 **G3 — the edge replicates on held-out.** The same governed-arm advantage
-replicates on the 24 held-out tasks: the governed arm's mean resolved count
+replicates on the held-out tasks (24 + 30 extension): the governed arm's mean resolved count
 across at least 3 independent runs exceeds the best control arm's mean by at
 least 1 task, with no held-out tuning. Held-out is for scoring only, never
-for tuning or candidate search. The existing single held-out run (11/24) is
-one sample, not a G3 verdict.
+for tuning or candidate search. The existing held-out runs (11/24 and 10/30,
+one sample each) are baselines, not a G3 verdict.
 
 **Ordering rule (no waiver).** No held-out evaluation for G3 starts before
 G2 is met. The held-out runs already made are baseline data under the
