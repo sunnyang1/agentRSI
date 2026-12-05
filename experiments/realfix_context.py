@@ -403,9 +403,7 @@ def _relevance_terms(problem_statement: str) -> tuple[set[str], set[str]]:
     """
     lowered = problem_statement.lower()
     all_tokens = {
-        token
-        for token in _RELEVANCE_TOKEN.findall(lowered)
-        if token not in _RELEVANCE_STOP_WORDS
+        token for token in _RELEVANCE_TOKEN.findall(lowered) if token not in _RELEVANCE_STOP_WORDS
     }
     emphasised: set[str] = set()
     for span in _BACKTICK.findall(problem_statement):
@@ -556,7 +554,10 @@ class GitRepositoryReader:
                     return None
                 return _decode_text(result.stdout)
             last = result
-            if "not our ref" in _git_error(result).lower() or "missing" in _git_error(result).lower():
+            if (
+                "not our ref" in _git_error(result).lower()
+                or "missing" in _git_error(result).lower()
+            ):
                 break  # genuinely absent object, retrying will not help
         assert last is not None
         raise RealFixContextError(f"cannot read {blob.path!r}: {_git_error(last)}")
@@ -692,9 +693,7 @@ class GitRepositoryReader:
                 truncated = len(content) > body_budget
                 if truncated:
                     marker = "\n[file truncated]\n"
-                    body = (
-                        content[: max(0, body_budget - len(marker))] + marker[:body_budget]
-                    )
+                    body = content[: max(0, body_budget - len(marker))] + marker[:body_budget]
                 else:
                     body = content
             output += header + body + footer

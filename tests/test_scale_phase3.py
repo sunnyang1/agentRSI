@@ -124,11 +124,13 @@ class TestIncrementalVerify:
         t1 = time.perf_counter()
         initial_ms = (t1 - t0) * 1000
 
-        # One verify of a single new event is sub-millisecond, but a lone
-        # scheduling hiccup on a loaded runner can spike one sample past
-        # 5 ms, so assert on the median of five runs, each verifying exactly
-        # one newly appended event. If the incremental cache broke, every
-        # sample would re-verify the whole chain and both asserts would fail.
+        # One verify of a single new event is sub-millisecond on a fast
+        # machine, but a loaded CI runner is systematically slower (the
+        # median itself measured 5.65 ms on CI, Python 3.10), so there is
+        # no absolute bound here: assert on the median of five runs, each
+        # verifying exactly one newly appended event, relative to the full
+        # verify. If the incremental cache broke, every sample would
+        # re-verify the whole chain and the relative assert would fail.
         samples = []
         for i in range(5):
             chain.append(
@@ -147,7 +149,6 @@ class TestIncrementalVerify:
         incremental_ms = samples[len(samples) // 2]
 
         assert incremental_ms < initial_ms / 5
-        assert incremental_ms < 5.0
 
     def test_external_deletion_invalidates_cache(self):
         chain = _build_chain("delete-invalidate", 20)

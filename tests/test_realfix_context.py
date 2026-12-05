@@ -11,10 +11,10 @@ from unittest.mock import patch
 
 from experiments.realfix_context import (
     BLOB_READ_ATTEMPTS,
-    _Blob,
-    _grep_files_with_term,
     GitRepositoryReader,
     RealFixContextError,
+    _Blob,
+    _grep_files_with_term,
     clone_github_repository,
     extract_unified_diff,
 )
@@ -435,9 +435,7 @@ Explanation that is not part of the patch."""
         self.assertLessEqual(len(run_git.call_args_list), BLOB_READ_ATTEMPTS)
 
     def test_read_blob_stops_retrying_for_missing_object(self):
-        missing = subprocess.CompletedProcess(
-            ["cat-file"], 128, b"", b"fatal: missing object abc"
-        )
+        missing = subprocess.CompletedProcess(["cat-file"], 128, b"", b"fatal: missing object abc")
         reader = GitRepositoryReader(Path("unused-repo"))
         blob = _Blob(path="src/mod.py", object_id="c" * 40, size=100)
         with (

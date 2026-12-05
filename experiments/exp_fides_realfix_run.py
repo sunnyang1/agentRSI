@@ -172,7 +172,8 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     # the list is produced by a pipeline; normalise before matching so a CR never
     # silently drops a task or aborts the run with "unselected instance IDs".
     selected_ids = {
-        instance_id.strip() for instance_id in (args.instance_id or [task["instance_id"] for task in tasks])
+        instance_id.strip()
+        for instance_id in (args.instance_id or [task["instance_id"] for task in tasks])
     }
     known_ids = {task["instance_id"] for task in tasks}
     if not selected_ids <= known_ids:
@@ -250,11 +251,11 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             for line in existing:
                 try:
                     completed_ids.add(json.loads(line)["instance_id"])
-                except (json.JSONDecodeError, KeyError, TypeError):
+                except (json.JSONDecodeError, KeyError, TypeError) as err:
                     raise RealFixError(
                         f"cannot resume from malformed partial file {partial}; "
                         "remove it or rerun without --resume"
-                    )
+                    ) from err
     pending = [task for task in selected if task["instance_id"] not in completed_ids]
     count = len(completed_ids)
     with partial.open("a" if args.resume else "w", encoding="utf-8", newline="\n") as predictions:

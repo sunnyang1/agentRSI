@@ -106,7 +106,7 @@ def test_build_patch_accepts_multiline_python_block(tmp_path):
         ],
     )
 
-    assert 'if VALUE:' in patch
+    assert "if VALUE:" in patch
     assert _apply(repository, patch).returncode == 0
 
 
