@@ -10,6 +10,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from experiments.realfix_context import (
+    BLOB_READ_ATTEMPTS,
+    _Blob,
+    _grep_files_with_term,
     GitRepositoryReader,
     RealFixContextError,
     clone_github_repository,
@@ -416,6 +419,43 @@ Explanation that is not part of the patch."""
             if call.args[0][:3] == ["remote", "set-url", "origin"]
         )
         self.assertIn("https://github.com/owner/repo.git", set_url.args[0])
+
+    def test_read_blob_retries_transient_lazy_fetch_failure(self):
+        """A transient promisor fetch failure must not abort a whole batch."""
+        outcomes = [
+            subprocess.CompletedProcess(["cat-file"], 128, b"", b"fatal: unable to read: 502"),
+            subprocess.CompletedProcess(["cat-file"], 0, b"restored content", b""),
+        ]
+        reader = GitRepositoryReader(Path("unused-repo"))
+        blob = _Blob(path="src/mod.py", object_id="b" * 40, size=100)
+        with patch("experiments.realfix_context._run_git", side_effect=outcomes) as run_git:
+            content = reader._read_blob(blob)
+        self.assertEqual(content, "restored content")
+        self.assertEqual(len(run_git.call_args_list), 2)
+        self.assertLessEqual(len(run_git.call_args_list), BLOB_READ_ATTEMPTS)
+
+    def test_read_blob_stops_retrying_for_missing_object(self):
+        missing = subprocess.CompletedProcess(
+            ["cat-file"], 128, b"", b"fatal: missing object abc"
+        )
+        reader = GitRepositoryReader(Path("unused-repo"))
+        blob = _Blob(path="src/mod.py", object_id="c" * 40, size=100)
+        with (
+            patch("experiments.realfix_context._run_git", return_value=missing) as run_git,
+            self.assertRaisesRegex(RealFixContextError, "cannot read"),
+        ):
+            reader._read_blob(blob)
+        self.assertEqual(len(run_git.call_args_list), 1)
+
+    def test_grep_timeout_degrades_to_no_matches(self):
+        """A slow term on a large repo must not abort context construction."""
+        with patch(
+            "experiments.realfix_context._run_git",
+            side_effect=RealFixContextError("Git operation failed: timeout"),
+        ):
+            self.assertEqual(
+                _grep_files_with_term(Path("repo"), "a" * 40, "term", ".py", 1.0), set()
+            )
 
     def test_clone_rejects_invalid_repository_name_before_any_git_call(self):
         invalid_names = [

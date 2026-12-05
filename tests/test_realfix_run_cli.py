@@ -36,6 +36,7 @@ def _args(tmp_path, manifest, plan, arm="base", split="dev"):
         plan=plan_path,
         arm=arm,
         instance_id=[task["instance_id"]],
+        resume=False,
         allow_held_out=False,
         base_url="http://127.0.0.1:8000/v1",
         api_key_env="TEST_REALFIX_KEY",
@@ -155,3 +156,87 @@ def test_offline_single_dev_cli_generation_is_not_an_official_eval(tmp_path, mon
     metadata = json.loads((args.work_dir / "base" / "client.json").read_text(encoding="utf-8"))
     assert metadata["api_key_env_set"] is False
     assert metadata["official_evaluation"] == "not_run"
+
+
+def _stub_generation(tmp_path, monkeypatch):
+    """Make run() deterministic and offline; return the fake model's patch."""
+    patch_text = "diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\n"
+
+    class FakeModel:
+        def __init__(self, **kwargs):
+            pass
+
+        def generate(self, messages, *, seed, max_tokens=None):
+            from experiments.realfix_model import ModelReply, ModelUsage
+
+            return ModelReply(
+                text=patch_text,
+                usage=ModelUsage(prompt_tokens=5, completion_tokens=7, total_tokens=12),
+                raw_response={"id": "offline", "choices": []},
+            )
+
+    class FakeReader:
+        def __init__(self, repository):
+            pass
+
+        def context(self, base_commit, problem_statement, **kwargs):
+            return "BASE SOURCE"
+
+    class PassThroughGate:
+        def __init__(self, *args, **kwargs):
+            from experiments.realfix_gate import GateStats
+
+            self.stats = GateStats()
+
+        def evaluate(self, patch):
+            self.stats.checked += 1
+            self.stats.passed += 1
+            return None
+
+    monkeypatch.setattr("experiments.exp_fides_realfix_run.OpenAICompatibleClient", FakeModel)
+    monkeypatch.setattr(
+        "experiments.exp_fides_realfix_run.clone_github_repository",
+        lambda repo, base_commit, cache_dir: tmp_path,
+    )
+    monkeypatch.setattr("experiments.exp_fides_realfix_run.GitRepositoryReader", FakeReader)
+    monkeypatch.setattr("experiments.realfix_runner.PatchApplicabilityGate", PassThroughGate)
+    return patch_text
+
+
+def test_instance_ids_with_trailing_cr_are_normalised(tmp_path, monkeypatch):
+    """Windows pipelines append CR to IDs; they must still match the manifest."""
+    manifest = _manifest(tmp_path)
+    args = _args(tmp_path, manifest, _plan(manifest))
+    task_id = args.instance_id[0]
+    args.instance_id = [task_id + "\r"]
+    _stub_generation(tmp_path, monkeypatch)
+    monkeypatch.delenv(args.api_key_env, raising=False)
+
+    result = run(args)
+    assert result["prediction_count"] == 1
+    assert json.loads(args.predictions.read_text(encoding="utf-8"))["instance_id"] == task_id
+
+
+def test_resume_appends_and_skips_completed_ids(tmp_path, monkeypatch):
+    """--resume must keep prior predictions and only generate the remaining tasks."""
+    manifest = _manifest(tmp_path)
+    plan = _plan(manifest)
+    args = _args(tmp_path, manifest, plan)
+    dev_ids = [task["instance_id"] for task in manifest["tasks"] if task["split"] == "dev"]
+    if len(dev_ids) < 2:
+        pytest.skip("fixture needs at least two dev tasks")
+    args.instance_id = dev_ids
+    args.resume = True
+    patch_text = _stub_generation(tmp_path, monkeypatch)
+    monkeypatch.delenv(args.api_key_env, raising=False)
+
+    partial = args.predictions.with_name(args.predictions.name + ".partial")
+    prior = {"instance_id": dev_ids[0], "model_patch": "prior patch"}
+    partial.write_text(json.dumps(prior) + "\n", encoding="utf-8")
+
+    result = run(args)
+    rows = [json.loads(line) for line in args.predictions.read_text(encoding="utf-8").splitlines()]
+    assert result["prediction_count"] == len(dev_ids)
+    assert rows[0] == prior
+    assert {row["instance_id"] for row in rows[1:]} == set(dev_ids[1:])
+    assert all(row["model_patch"] == patch_text for row in rows[1:])

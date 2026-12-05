@@ -106,6 +106,14 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--plan", required=True)
     run.add_argument("--arm", choices=ARMS, required=True)
     run.add_argument("--instance-id", action="append", help="repeat for selected pilot tasks")
+    run.add_argument(
+        "--resume",
+        action="store_true",
+        help=(
+            "reuse an existing .partial file: skip instance IDs already present and "
+            "append new predictions instead of overwriting from scratch"
+        ),
+    )
     run.add_argument("--allow-held-out", action="store_true")
     run.add_argument("--base-url", required=True, help="OpenAI-compatible model endpoint")
     run.add_argument("--api-key-env", default="OPENAI_API_KEY")
@@ -160,7 +168,12 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     plan = _read_json(args.plan)
     common = _configuration(manifest, plan, args.arm)
     tasks = manifest["tasks"]
-    selected_ids = set(args.instance_id or [task["instance_id"] for task in tasks])
+    # Windows shells may inject a trailing CR into each --instance-id value when
+    # the list is produced by a pipeline; normalise before matching so a CR never
+    # silently drops a task or aborts the run with "unselected instance IDs".
+    selected_ids = {
+        instance_id.strip() for instance_id in (args.instance_id or [task["instance_id"] for task in tasks])
+    }
     known_ids = {task["instance_id"] for task in tasks}
     if not selected_ids <= known_ids:
         raise RealFixError(f"unselected instance IDs: {sorted(selected_ids - known_ids)}")
@@ -171,9 +184,16 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         raise RealFixError(
             "non-base arms require --sandbox-command; host test execution is not a fallback"
         )
-    for path in (args.predictions, args.predictions.with_name(args.predictions.name + ".partial")):
-        if path.exists():
-            raise RealFixError(f"refusing to overwrite prediction evidence: {path}")
+    partial_path = args.predictions.with_name(args.predictions.name + ".partial")
+    for path in (args.predictions, partial_path):
+        if not path.exists():
+            continue
+        # --resume is the explicit opt-in to continue an interrupted batch; the
+        # partial file is the resume ledger and must be allowed to exist. The
+        # final predictions file remains protected against overwriting.
+        if args.resume and path == partial_path:
+            continue
+        raise RealFixError(f"refusing to overwrite prediction evidence: {path}")
 
     endpoint = _base_url(args.base_url)
     api_key = os.environ.get(args.api_key_env, "local-no-key")
@@ -224,9 +244,21 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
 
     args.predictions.parent.mkdir(parents=True, exist_ok=True)
     partial = args.predictions.with_name(args.predictions.name + ".partial")
-    count = 0
-    with partial.open("w", encoding="utf-8", newline="\n") as predictions:
-        for task in selected:
+    completed_ids: set[str] = set()
+    if args.resume and partial.exists():
+        with partial.open("r", encoding="utf-8") as existing:
+            for line in existing:
+                try:
+                    completed_ids.add(json.loads(line)["instance_id"])
+                except (json.JSONDecodeError, KeyError, TypeError):
+                    raise RealFixError(
+                        f"cannot resume from malformed partial file {partial}; "
+                        "remove it or rerun without --resume"
+                    )
+    pending = [task for task in selected if task["instance_id"] not in completed_ids]
+    count = len(completed_ids)
+    with partial.open("a" if args.resume else "w", encoding="utf-8", newline="\n") as predictions:
+        for task in pending:
             repository = clone_github_repository(
                 task["repo"], task["base_commit"], args.repository_cache
             )

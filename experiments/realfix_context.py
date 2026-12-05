@@ -20,6 +20,7 @@ from pathlib import Path, PurePosixPath
 MAX_SOURCE_FILE_BYTES = 256 * 1024
 PARTIAL_CLONE_TIMEOUT_SECONDS = 1800
 CLONE_ATTEMPTS = 3
+BLOB_READ_ATTEMPTS = 3
 # Project metadata is useful orientation, but it must never consume the whole
 # file budget: code-edit tasks need the remaining slots for editable sources.
 MAX_METADATA_FILES = 2
@@ -277,7 +278,7 @@ def _run_git(
     arguments: list[str],
     *,
     repository: Path | None = None,
-    timeout: float = 120,
+    timeout: float = 300,
     no_lazy_fetch: bool = False,
 ) -> subprocess.CompletedProcess[bytes]:
     command_arguments = list(arguments)
@@ -422,11 +423,17 @@ def _grep_files_with_term(
     Uses a narrow ``*.suffix`` pathspec so the command line stays short even for
     very large repositories and no blob contents are read into Python.
     """
-    result = _run_git(
-        ["grep", "-l", "-i", "-F", term, revision, "--", f"*{suffix}"],
-        repository=repository,
-        timeout=timeout,
-    )
+    try:
+        result = _run_git(
+            ["grep", "-l", "-i", "-F", term, revision, "--", f"*{suffix}"],
+            repository=repository,
+            timeout=timeout,
+        )
+    except RealFixContextError:
+        # A single term timing out on a very large repository (e.g. django) must
+        # not abort the whole context build. Treat it as "no matches for this
+        # term"; other terms still contribute and ranking degrades gracefully.
+        return set()
     if result.returncode != 0:
         return set()
     paths: set[str] = set()
@@ -445,7 +452,7 @@ def _rank_code_by_relevance(
     *,
     repository: Path,
     revision: str,
-    timeout: float = 120,
+    timeout: float = 300,
     suffixes: tuple[str, ...] = (".py",),
 ) -> list[_Blob]:
     """Order code blobs by how strongly their contents relate to the issue.
@@ -537,12 +544,22 @@ class GitRepositoryReader:
         return sorted(blobs, key=lambda blob: blob.path)
 
     def _read_blob(self, blob: _Blob) -> str | None:
-        result = _run_git(["cat-file", "blob", blob.object_id], repository=self.repository)
-        if result.returncode != 0:
-            raise RealFixContextError(f"cannot read {blob.path!r}: {_git_error(result)}")
-        if len(result.stdout) > MAX_SOURCE_FILE_BYTES:
-            return None
-        return _decode_text(result.stdout)
+        # Promisor/partial clones lazily fetch missing blobs on first read. A
+        # transient 502 from GitHub therefore surfaces as a non-zero cat-file;
+        # retry a few times before giving up so one flaky fetch cannot abort a
+        # whole long-running batch (as happened with psf/requests in held-out).
+        last: subprocess.CompletedProcess[bytes] | None = None
+        for _ in range(BLOB_READ_ATTEMPTS):
+            result = _run_git(["cat-file", "blob", blob.object_id], repository=self.repository)
+            if result.returncode == 0:
+                if len(result.stdout) > MAX_SOURCE_FILE_BYTES:
+                    return None
+                return _decode_text(result.stdout)
+            last = result
+            if "not our ref" in _git_error(result).lower() or "missing" in _git_error(result).lower():
+                break  # genuinely absent object, retrying will not help
+        assert last is not None
+        raise RealFixContextError(f"cannot read {blob.path!r}: {_git_error(last)}")
 
     def context(
         self,

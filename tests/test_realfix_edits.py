@@ -77,6 +77,39 @@ def test_range_edit_replaces_numbered_lines(tmp_path):
     assert _apply(repository, patch).returncode == 0
 
 
+def test_build_patch_rejects_truncated_python_edit(tmp_path):
+    """A truncated replacement ("if (") must be rejected, not turned into a patch."""
+    repository, commit = make_repository(tmp_path)
+
+    with pytest.raises(EditFormatError, match="invalid Python syntax"):
+        build_patch(
+            repository,
+            commit,
+            [Edit(path="src/parser.py", start_line=1, end_line=1, new="    if (")],
+        )
+
+
+def test_build_patch_accepts_multiline_python_block(tmp_path):
+    """A complete multi-line replacement must still pass the syntax gate."""
+    repository, commit = make_repository(tmp_path)
+
+    patch = build_patch(
+        repository,
+        commit,
+        [
+            Edit(
+                path="src/parser.py",
+                start_line=1,
+                end_line=1,
+                new='VALUE = "new"\nif VALUE:\n    VALUE = "used"',
+            )
+        ],
+    )
+
+    assert 'if VALUE:' in patch
+    assert _apply(repository, patch).returncode == 0
+
+
 def test_range_edit_rejects_out_of_bounds(tmp_path):
     repository, commit = make_repository(tmp_path)
 

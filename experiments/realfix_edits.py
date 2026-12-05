@@ -16,6 +16,7 @@ feedback.
 
 from __future__ import annotations
 
+import ast
 import difflib
 import json
 import os
@@ -197,6 +198,27 @@ def _apply_search_replace(content: str, path: str, edits: Sequence[Edit]) -> str
     return updated
 
 
+def _check_syntax(path: str, content: str) -> None:
+    """Reject edits that leave a Python source file syntactically broken.
+
+    Small models occasionally emit a truncated replacement such as ``"    if ("``
+    inside an otherwise valid JSON edit. The structured format then faithfully
+    applies it and produces a syntactically invalid patch that can never pass
+    any test. Validating the *whole* resulting file (not the isolated fragment,
+    which is often legitimately incomplete) catches this class of failure and
+    lets the runner's feedback loop ask for a corrected edit.
+    """
+    if not path.endswith(".py"):
+        return
+    try:
+        ast.parse(content)
+    except SyntaxError as exc:
+        raise EditFormatError(
+            f"edits to {path} produce invalid Python syntax at line {exc.lineno}: "
+            f"{exc.msg}; return a complete replacement"
+        ) from exc
+
+
 def build_patch(repository: str | Path, base_commit: str, edits: Sequence[Edit]) -> str:
     """Turn structured edits into a unified diff against the base commit."""
     if not edits:
@@ -222,6 +244,7 @@ def build_patch(repository: str | Path, base_commit: str, edits: Sequence[Edit])
             updated = _apply_range(base, path, ranges[0])
         else:
             updated = _apply_search_replace(base, path, searches)
+        _check_syntax(path, updated)
         diff = list(
             difflib.unified_diff(
                 _newlines(base),
