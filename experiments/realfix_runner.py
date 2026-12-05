@@ -226,6 +226,12 @@ class RealFixTaskRunner:
                     last_feedback = rejection.feedback
                     return rejection
             if smoke_evaluator is not None:
+                # Two-stage pre-submit check, both base-vs-patched in the
+                # sandbox container: stage 1 rejects modules that import at
+                # base and fail after the patch; stage 2 rejects only NEW
+                # test failures (passed at base, failed after the patch).
+                # Either rejection feeds back to the next generation; an
+                # inconclusive stage passes the candidate through.
                 smoke_result = smoke_evaluator(patch)
                 if not smoke_result.admissible:
                     last_feedback = smoke_result.feedback

@@ -370,6 +370,14 @@ def test_smoke_failure_is_retried_with_feedback(tmp_path):
         "passed": 1,
         "rejected": 1,
         "inconclusive": 0,
+        "import_checked": 0,
+        "import_passed": 0,
+        "import_rejected": 0,
+        "import_inconclusive": 0,
+        "test_checked": 0,
+        "test_passed": 0,
+        "test_rejected": 0,
+        "test_inconclusive": 0,
     }
 
 
@@ -391,4 +399,12 @@ def test_no_smoke_evaluator_is_recorded_as_not_configured(tmp_path):
         "passed": 0,
         "rejected": 0,
         "inconclusive": 0,
+        "import_checked": 0,
+        "import_passed": 0,
+        "import_rejected": 0,
+        "import_inconclusive": 0,
+        "test_checked": 0,
+        "test_passed": 0,
+        "test_rejected": 0,
+        "test_inconclusive": 0,
     }

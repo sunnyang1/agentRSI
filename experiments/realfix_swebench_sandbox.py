@@ -7,8 +7,10 @@ Only development tasks are supported: held-out official test feedback is refused
 
 A request with ``"mode": "smoke"`` runs the pre-submit smoke check instead:
 it applies the patch in the sandbox container and imports each touched Python
-module, at the base commit and after the patch. Smoke mode runs no tests, so
-it is allowed for both dev and held-out tasks.
+module, at the base commit and after the patch, then runs the test files
+covering the touched modules at base and after the patch, rejecting only
+new failures. Smoke mode applies no test patch and runs no official scoring,
+so it is allowed for both dev and held-out tasks.
 """
 
 from __future__ import annotations
@@ -29,9 +31,11 @@ from unidiff import PatchSet
 from unidiff.errors import UnidiffParseError
 
 from experiments.realfix_smoke import (
+    DEFAULT_TEST_TIMEOUT_SECONDS,
     ContainerRunner,
     PrepareRepo,
     SmokeInfraError,
+    TestRunner,
     evaluate_smoke_request,
 )
 
@@ -144,14 +148,18 @@ def evaluate_request(
     model_name: str,
     work_root: str | Path,
     timeout: int = 1800,
+    smoke_test_timeout: float = DEFAULT_TEST_TIMEOUT_SECONDS,
     runner: Callable[..., None] | None = None,
     container_runner: ContainerRunner | None = None,
+    test_runner: TestRunner | None = None,
     prepare_repo: PrepareRepo | None = None,
 ) -> dict[str, Any]:
     """Evaluate one development patch and return the external sandbox JSON schema.
 
-    A request with ``"mode": "smoke"`` runs the pre-submit import check
-    instead of the official evaluation; it is allowed for both splits.
+    A request with ``"mode": "smoke"`` runs the two-stage pre-submit smoke
+    check (import check, then base-test run) instead of the official
+    evaluation; it is allowed for both splits. Each container test run in the
+    smoke check gets ``smoke_test_timeout`` seconds.
     """
     task, patch, mode = _validate_request(request)
     if mode == "smoke":
@@ -162,7 +170,9 @@ def evaluate_request(
                 dataset=dataset,
                 work_root=work_root,
                 timeout=timeout,
+                test_timeout=smoke_test_timeout,
                 container_runner=container_runner,
+                test_runner=test_runner,
                 prepare_repo=prepare_repo,
             )
         except SmokeInfraError as exc:

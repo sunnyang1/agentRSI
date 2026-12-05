@@ -194,9 +194,11 @@ runner 向 DeepSeek 传 `seed`（plan `common.seed`，生成时 `seed + generati
 - 解码配置经 client.json 核对三次 seed=1 运行完全一致（model/scaffold/seed=1/temperature=0/max/65536），方差非配置差异所致。
 - **结论**：DeepSeek 的 `seed` 参数在本脚手架中不提供可复现性；报告必须基于多次采样均值，不能通过固定 seed 得到确定性结果。该次运行未评分（已知分布结论不依赖其 resolved 数）。
 
-#### 5.5e 提交前冒烟检查（import 检查 + base 重试）
+#### 5.5e 提交前冒烟检查（import 检查 + base 测试，L2）
 
-`ast.parse` 门禁只拦语法错误，但 §4.3 证实扩样 ambiguous 里 6/7 是语义破坏（metaclass 冲突、重复注册、缺 `__slots__`），且 dev 失败的补丁同样是语法合法、语义错误。新增提交前冒烟检查（`experiments/realfix_smoke.py`，`realfix-smoke-check-v1`）：补丁通过适用性门禁后，在沙箱容器里对改动的每个 Python 模块先在 base commit 上 import、再在补丁应用后 import；只当模块在 base 能 import、补丁后不能 import 时才拒绝（admissible=False），base 本身 import 失败则判 inconclusive、放行补丁，绝不因环境问题（例如缺第三方依赖）缩小 score set。不跑测试、不应用测试补丁，因此无测试信号泄漏。检查结果记入 trace.json 的 `patch_pipeline.smoke_check` / `smoke_stats`。
+`ast.parse` 门禁只拦语法错误，但 §4.3 证实扩样 ambiguous 里 6/7 是语义破坏（metaclass 冲突、重复注册、缺 `__slots__`），且 dev 失败的补丁同样是语法合法、语义错误。新增提交前冒烟检查（`experiments/realfix_smoke.py`，`realfix-smoke-check-v2`），分两段、都在沙箱容器里做 base-vs-patched 对比：**第一段 import 检查**——对改动的每个 Python 模块先在 base commit 上 import、再在补丁应用后 import，只当模块在 base 能 import、补丁后不能 import 时才拒绝；**第二段 base 测试**——跑覆盖改动模块的测试文件（常规路径 + 引用该模块的测试文件，每候选最多 4 个文件），只当某测试在 base 通过、补丁后失败时才拒绝。任一段里 base 本身失败（import 失败、测试失败、无可用测试、无测试文件、超时或容器故障）都判 inconclusive、放行补丁，绝不因环境问题（例如缺第三方依赖）或 flaky 测试缩小 score set。不应用测试补丁、不跑官方评分，因此无测试信号泄漏。补丁在进入检查前先统一为 LF 行尾——P0 发现全部 50 个 patch.diff 都带 CR，3 个 held-out 任务因此从未被测到；冒烟检查不得复现同一故障。检查结果按段记入 trace.json 的 `patch_pipeline.smoke_stats`（import_* / test_*）。
+
+**为什么是两段（P0 信号质量分析）**：用已有的 54 个 held-out 任务做标注集（见 `p0-verifier-analysis.md`，无新实验），语法门禁拦 3/29 个未解任务、只做 import 检查拦 6/29、import + base 测试拦 **12/29（41%）**，且在 21 个已解任务上**零误杀**；多拦的 6 个全是真实的 PASS_TO_PASS 回归（例如 requests-2317、sphinx-8056、astropy-13579）。天花板是 17/29（59%）任何执行前检查都拦不住——纯逻辑错的补丁，现有测试全过，只能靠 FAIL_TO_PASS 测试区分。因此冒烟检查的上限是把 12/29 个失败变成重试机会，实际解出增益取决于未测量的重试成功率，不可从本分析引申解题数字。
 
 配套改动：base 臂不再只做一次生成——在 `model_call_budget` 内重试，直到首个 admissible 候选出现才停止；首个候选即 admissible 时仍只花一次 model call。重试只发生在执行前拒绝（语法门禁、适用性门禁、冒烟检查），base 仍不接收测试反馈。重试消耗已有的 `model_call_budget` / `token_budget`，各臂预算口径不变。
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -12,11 +13,14 @@ import pytest
 from experiments.realfix_smoke import (
     SMOKE_VERSION,
     SmokeCheckEvaluator,
+    find_test_files_for_patch,
     module_name_for_path,
     modules_for_patch,
+    normalize_patch_line_endings,
+    parse_pytest_results,
 )
 from experiments.realfix_swebench_sandbox import OfficialSandboxError, evaluate_request
-from tests.realfix_support import VALID_PATCH, WRONG_CONTEXT_PATCH, make_repository
+from tests.realfix_support import VALID_PATCH, WRONG_CONTEXT_PATCH, git, make_repository
 
 _ADDED_FILE_PATCH = (
     "diff --git a/src/helper.py b/src/helper.py\n"
@@ -99,6 +103,33 @@ def _fail_result(module: str, detail: str = "") -> tuple[int, str, str]:
     )
 
 
+class _FakeTestRunner:
+    """Return canned pytest -v outputs in call order; record every invocation."""
+
+    def __init__(self, results: list[tuple[int, str, str]]):
+        self.results = list(results)
+        self.calls: list[dict] = []
+
+    def __call__(self, *, image, test_files, repo_dir, timeout):
+        self.calls.append(
+            {
+                "image": image,
+                "test_files": list(test_files),
+                "repo_dir": Path(repo_dir),
+                "timeout": timeout,
+            }
+        )
+        return self.results.pop(0)
+
+
+def _pytest_pass() -> tuple[int, str, str]:
+    return 0, "tests/test_parser.py::test_ok PASSED [100%]\n", ""
+
+
+def _pytest_fail() -> tuple[int, str, str]:
+    return 1, "tests/test_parser.py::test_ok FAILED [100%]\n", ""
+
+
 def _smoke(
     task,
     patch,
@@ -106,6 +137,7 @@ def _smoke(
     work_root,
     container,
     prepare,
+    test_runner=None,
 ):
     return evaluate_request(
         {
@@ -120,6 +152,11 @@ def _smoke(
         model_name="model-x",
         work_root=work_root,
         container_runner=container,
+        test_runner=(
+            test_runner
+            if test_runner is not None
+            else _FakeTestRunner([_pytest_pass(), _pytest_pass()])
+        ),
         prepare_repo=prepare,
     )
 
@@ -214,6 +251,9 @@ def test_smoke_passes_when_all_modules_import(tmp_path):
     assert result["smoke"]["modules"] == ["parser"]
     assert result["smoke"]["inconclusive"] is False
     assert result["smoke"]["broken_modules"] == []
+    assert result["smoke"]["import_stage"] == "passed"
+    assert result["smoke"]["test_stage"] == "passed"
+    assert result["smoke"]["test_files"] == ["tests/test_parser.py"]
     assert len(container.calls) == 2
     assert container.calls[0]["image"] == "fake-image:latest"
     assert container.calls[0]["modules"] == ["parser"]
@@ -372,6 +412,11 @@ def test_smoke_empty_patch_is_not_sent_to_the_container(tmp_path):
             "inconclusive_modules": [],
             "broken_modules": [],
             "inconclusive": False,
+            "import_stage": "skipped",
+            "test_stage": "skipped",
+            "test_files": [],
+            "new_failures": [],
+            "inconclusive_tests": [],
         },
     }
     assert container.calls == []
@@ -409,16 +454,22 @@ _PROBE = (
     "import json, sys\n"
     "req = json.load(sys.stdin)\n"
     "patch = req.get('patch', '')\n"
-    "smoke = {'version': 'realfix-smoke-check-v1', 'modules': ['parser'], "
-    "'inconclusive_modules': [], 'broken_modules': [], 'inconclusive': False}\n"
+    "smoke = {'version': 'realfix-smoke-check-v2', 'modules': ['parser'], "
+    "'inconclusive_modules': [], 'broken_modules': [], 'inconclusive': False, "
+    "'import_stage': 'passed', 'test_stage': 'passed', 'test_files': [], "
+    "'new_failures': [], 'inconclusive_tests': []}\n"
     "resp = {'admissible': True, 'failed_tests': 0, 'error_tests': 0, "
     "'feedback': 'probe pass', 'protected_paths': [], 'smoke': smoke}\n"
     "if 'BROKEN' in patch:\n"
     "    resp.update({'admissible': False, 'error_tests': 1, 'feedback': 'probe reject'})\n"
     "    smoke['broken_modules'] = ['parser']\n"
+    "    smoke['import_stage'] = 'rejected'\n"
+    "    smoke['test_stage'] = 'skipped'\n"
     "elif 'INCONCLUSIVE' in patch:\n"
     "    smoke['inconclusive'] = True\n"
     "    smoke['inconclusive_modules'] = ['parser']\n"
+    "    smoke['import_stage'] = 'inconclusive'\n"
+    "    smoke['test_stage'] = 'skipped'\n"
     "print(json.dumps(resp))\n"
 )
 
@@ -437,6 +488,14 @@ def test_smoke_evaluator_records_pass_reject_and_inconclusive(tmp_path):
         "passed": 1,
         "rejected": 1,
         "inconclusive": 1,
+        "import_checked": 3,
+        "import_passed": 1,
+        "import_rejected": 1,
+        "import_inconclusive": 1,
+        "test_checked": 1,
+        "test_passed": 1,
+        "test_rejected": 0,
+        "test_inconclusive": 0,
     }
 
 
@@ -456,6 +515,14 @@ def test_smoke_evaluator_fails_open_on_infrastructure_error(tmp_path):
         "passed": 0,
         "rejected": 0,
         "inconclusive": 1,
+        "import_checked": 0,
+        "import_passed": 0,
+        "import_rejected": 0,
+        "import_inconclusive": 0,
+        "test_checked": 0,
+        "test_passed": 0,
+        "test_rejected": 0,
+        "test_inconclusive": 0,
     }
 
 
@@ -484,3 +551,202 @@ def test_evaluate_smoke_request_reports_missing_dataset_image(tmp_path):
             _FakeContainer([]),
             _fake_prepare(repository),
         )
+
+
+def test_parse_pytest_results():
+    stdout = (
+        "tests/test_parser.py::test_ok PASSED [100%]\n"
+        "tests/test_parser.py::test_broken FAILED [ 50%]\n"
+        "tests/test_parser.py::test_skip SKIPPED [ 75%]\n"
+        "tests/test_parser.py::test_error ERROR [ 90%]\n"
+        "ERROR collecting tests/test_other.py\n"
+        "PASSED\n"
+        "some test printed tests/test_parser.py::test_fake PASSED\n"
+    )
+    results, errors = parse_pytest_results(stdout, ["tests/test_parser.py", "tests/test_other.py"])
+
+    assert results == {
+        "tests/test_parser.py::test_ok": "PASSED",
+        "tests/test_parser.py::test_broken": "FAILED",
+        "tests/test_parser.py::test_skip": "SKIPPED",
+        "tests/test_parser.py::test_error": "ERROR",
+    }
+    assert errors == ["tests/test_other.py"]
+
+
+def test_normalize_patch_line_endings():
+    assert normalize_patch_line_endings("a\r\nb\rc\n") == "a\nb\nc\n"
+    assert normalize_patch_line_endings(VALID_PATCH) == VALID_PATCH
+
+
+def test_test_files_for_patch_finds_conventional_test_file(tmp_path):
+    repository, _ = make_repository(tmp_path)
+
+    assert find_test_files_for_patch(repository, VALID_PATCH, timeout=30) == [
+        "tests/test_parser.py"
+    ]
+    assert find_test_files_for_patch(repository, _NON_PY_PATCH, timeout=30) == []
+
+
+def test_smoke_stage2_rejects_new_test_failure(tmp_path):
+    repository, commit = make_repository(tmp_path)
+    container = _FakeContainer([_pass_result(), _pass_result()])
+    test_runner = _FakeTestRunner([_pytest_pass(), _pytest_fail()])
+
+    result = _smoke(
+        _task(commit),
+        VALID_PATCH,
+        _dataset(tmp_path),
+        tmp_path / "work",
+        container,
+        _fake_prepare(repository),
+        test_runner,
+    )
+
+    assert result["admissible"] is False
+    assert result["error_tests"] == 1
+    assert "tests/test_parser.py::test_ok" in result["feedback"]
+    assert result["smoke"]["import_stage"] == "passed"
+    assert result["smoke"]["test_stage"] == "rejected"
+    assert result["smoke"]["test_files"] == ["tests/test_parser.py"]
+    assert result["smoke"]["new_failures"] == ["tests/test_parser.py::test_ok"]
+    assert len(container.calls) == 2
+    assert len(test_runner.calls) == 2
+    assert test_runner.calls[0]["test_files"] == ["tests/test_parser.py"]
+    assert test_runner.calls[0]["timeout"] == 300
+
+
+def test_smoke_stage2_inconclusive_when_test_fails_at_base(tmp_path):
+    repository, commit = make_repository(tmp_path)
+    container = _FakeContainer([_pass_result(), _pass_result()])
+    test_runner = _FakeTestRunner([_pytest_fail(), _pytest_fail()])
+
+    result = _smoke(
+        _task(commit),
+        VALID_PATCH,
+        _dataset(tmp_path),
+        tmp_path / "work",
+        container,
+        _fake_prepare(repository),
+        test_runner,
+    )
+
+    # The only test already fails at base, so the stage cannot vouch for the
+    # patch either way: inconclusive, never a rejection.
+    assert result["admissible"] is True
+    assert result["smoke"]["test_stage"] == "inconclusive"
+    assert result["smoke"]["inconclusive"] is True
+    assert "no test passed at the base commit" in result["feedback"]
+    assert result["smoke"]["new_failures"] == []
+
+
+def test_smoke_stage2_inconclusive_when_no_test_files_found(tmp_path):
+    repository, commit = make_repository(tmp_path)
+    (repository / "src" / "uncovered.py").write_text("VALUE = 1\n", encoding="utf-8")
+    git(repository, "add", "-A")
+    git(repository, "commit", "-q", "-m", "add uncovered module")
+    commit = git(repository, "rev-parse", "HEAD").strip()
+    uncovered_patch = (
+        "diff --git a/src/uncovered.py b/src/uncovered.py\n"
+        "--- a/src/uncovered.py\n"
+        "+++ b/src/uncovered.py\n"
+        "@@ -1 +1 @@\n"
+        "-VALUE = 1\n"
+        "+VALUE = 2\n"
+    )
+    container = _FakeContainer([_pass_result(), _pass_result()])
+    test_runner = _FakeTestRunner([])
+
+    result = _smoke(
+        _task(commit),
+        uncovered_patch,
+        _dataset(tmp_path),
+        tmp_path / "work",
+        container,
+        _fake_prepare(repository),
+        test_runner,
+    )
+
+    assert result["admissible"] is True
+    assert result["smoke"]["test_stage"] == "inconclusive"
+    assert result["smoke"]["test_files"] == []
+    assert "no test files cover the touched modules" in result["feedback"]
+    assert test_runner.calls == []
+
+
+class _RaisingTestRunner:
+    """Raise the same exception on every test-run invocation."""
+
+    def __init__(self, exc: BaseException):
+        self.exc = exc
+        self.calls: list[dict] = []
+
+    def __call__(self, **kwargs):
+        self.calls.append(kwargs)
+        raise self.exc
+
+
+def test_smoke_stage2_fails_open_on_test_timeout(tmp_path):
+    repository, commit = make_repository(tmp_path)
+    container = _FakeContainer([_pass_result(), _pass_result()])
+    test_runner = _RaisingTestRunner(subprocess.TimeoutExpired("docker", 300))
+
+    result = _smoke(
+        _task(commit),
+        VALID_PATCH,
+        _dataset(tmp_path),
+        tmp_path / "work",
+        container,
+        _fake_prepare(repository),
+        test_runner,
+    )
+
+    assert result["admissible"] is True
+    assert result["smoke"]["import_stage"] == "passed"
+    assert result["smoke"]["test_stage"] == "inconclusive"
+    assert "base test run failed" in result["feedback"]
+
+
+def test_smoke_stage2_inconclusive_when_test_run_produces_no_results(tmp_path):
+    repository, commit = make_repository(tmp_path)
+    container = _FakeContainer([_pass_result(), _pass_result()])
+    test_runner = _FakeTestRunner([(1, "usage: pytest [options]\n", "unrecognized arguments")])
+
+    result = _smoke(
+        _task(commit),
+        VALID_PATCH,
+        _dataset(tmp_path),
+        tmp_path / "work",
+        container,
+        _fake_prepare(repository),
+        test_runner,
+    )
+
+    assert result["admissible"] is True
+    assert result["smoke"]["test_stage"] == "inconclusive"
+    assert "base test run failed" in result["feedback"]
+
+
+def test_smoke_applies_crlf_patch(tmp_path):
+    repository, commit = make_repository(tmp_path)
+    container = _FakeContainer([_pass_result(), _pass_result()])
+    test_runner = _FakeTestRunner([_pytest_pass(), _pytest_pass()])
+    crlf_patch = VALID_PATCH.replace("\n", "\r\n")
+
+    result = _smoke(
+        _task(commit),
+        crlf_patch,
+        _dataset(tmp_path),
+        tmp_path / "work",
+        container,
+        _fake_prepare(repository),
+        test_runner,
+    )
+
+    # The patch is normalized to LF before parsing and applying, so a
+    # Windows-style patch applies and passes both stages.
+    assert result["admissible"] is True
+    assert result["smoke"]["import_stage"] == "passed"
+    assert result["smoke"]["test_stage"] == "passed"
+    assert len(container.calls) == 2
+    assert len(test_runner.calls) == 2

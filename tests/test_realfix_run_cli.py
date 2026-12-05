@@ -249,8 +249,10 @@ _PROBE = (
     "req = json.load(sys.stdin)\n"
     "print(json.dumps({'admissible': True, 'failed_tests': 0, 'error_tests': 0, "
     "'feedback': 'probe ok', 'protected_paths': [], "
-    "'smoke': {'version': 'realfix-smoke-check-v1', 'modules': [], "
-    "'inconclusive_modules': [], 'broken_modules': [], 'inconclusive': False}}))\n"
+    "'smoke': {'version': 'realfix-smoke-check-v2', 'modules': [], "
+    "'inconclusive_modules': [], 'broken_modules': [], 'inconclusive': False, "
+    "'import_stage': 'passed', 'test_stage': 'passed', 'test_files': [], "
+    "'new_failures': [], 'inconclusive_tests': []}}))\n"
 )
 
 
@@ -277,6 +279,14 @@ def test_cli_builds_smoke_evaluator_from_sandbox_command(tmp_path, monkeypatch):
         "passed": 1,
         "rejected": 0,
         "inconclusive": 0,
+        "import_checked": 1,
+        "import_passed": 1,
+        "import_rejected": 0,
+        "import_inconclusive": 0,
+        "test_checked": 1,
+        "test_passed": 1,
+        "test_rejected": 0,
+        "test_inconclusive": 0,
     }
 
 
@@ -298,4 +308,12 @@ def test_cli_no_smoke_check_flag_skips_the_smoke_check(tmp_path, monkeypatch):
         "passed": 0,
         "rejected": 0,
         "inconclusive": 0,
+        "import_checked": 0,
+        "import_passed": 0,
+        "import_rejected": 0,
+        "import_inconclusive": 0,
+        "test_checked": 0,
+        "test_passed": 0,
+        "test_rejected": 0,
+        "test_inconclusive": 0,
     }
