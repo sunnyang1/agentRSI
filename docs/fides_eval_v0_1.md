@@ -198,7 +198,9 @@ tuning. Source context comes from read-only Git blobs at `base_commit`, with
 test directories excluded. Existing prediction or run evidence is not
 overwritten.
 
-`base` makes one model call. `iterative` always continues from the latest
+`base` retries only after pre-execution rejections and stops at the first
+admissible candidate, so it still costs one model call when the first
+candidate is admissible. `iterative` always continues from the latest
 candidate; `greedy` retains only its lexicographically best candidate;
 `fides_single_line` promotes only strict Pareto dominance; and
 `fides_full_archive` separately retains admissible neutral candidates for
@@ -352,9 +354,9 @@ one sample each) are baselines, not a G3 verdict.
 G2 is met. The held-out runs already made are baseline data under the
 calibration-external authorization, not G3 evidence.
 
-**Why these thresholds.** Two five-arm runs so far show zero pairwise
-difference (Nov 23 pilot: byte-identical predictions, 0/1; Dec 3 dev:
-every arm resolved only `pytest-7432`). The Dec 5 recalibration showed
+**Why these thresholds.** Two five-arm runs so far show no governed edge
+(Nov 23 pilot: byte-identical predictions, 0/1; Dec 3 dev: the four non-base
+arms each resolved only `pytest-7432`, base resolved none). The Dec 5 recalibration showed
 single-run resolved numbers do not reproduce (1/6, 2/6, 1/6 on the same
 code version and config; the earlier 4/6 was pre-fix and also did not
 repeat), so a gate that a single lucky run can pass is no gate at all. A

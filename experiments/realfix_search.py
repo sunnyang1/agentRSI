@@ -93,11 +93,15 @@ def run_search(
 ) -> SearchResult:
     """Run one search arm with deterministic lineage and selection semantics.
 
-    Generations and candidate numeric suffixes start at zero. ``base`` always
-    performs exactly one proposal/evaluation pair. Every other arm performs at
-    most ``model_call_budget`` pairs, and every proposed candidate is evaluated
-    exactly once. ``should_stop`` can stop before the next model call while
-    preserving the best already evaluated result.
+    Generations and candidate numeric suffixes start at zero. ``base``
+    performs up to ``model_call_budget`` proposal/evaluation pairs but stops
+    after the first admissible candidate, so it still costs exactly one
+    model call when the first candidate is admissible; retries happen only
+    on pre-execution rejections (syntax gate, applicability gate, smoke
+    check) and base never receives test feedback. Every other arm performs
+    at most ``model_call_budget`` pairs, and every proposed candidate is
+    evaluated exactly once. ``should_stop`` can stop before the next model
+    call while preserving the best already evaluated result.
 
     ``base`` and ``iterative`` return the latest raw patch without promotion.
     The other arms return their admissible incumbent, or the latest raw patch
@@ -120,7 +124,7 @@ def run_search(
     incumbent: Candidate | None = None
     latest: Candidate | None = None
     archive_cursor = 0
-    generation_count = 1 if arm == "base" else model_call_budget
+    generation_count = model_call_budget
 
     for generation in range(generation_count):
         if should_stop is not None and should_stop():
@@ -159,7 +163,13 @@ def run_search(
             _reject(rejections, candidate, reason)
             continue
 
-        if arm in ("base", "iterative"):
+        if arm == "base":
+            # Base retries only on pre-execution rejections: stop at the first
+            # admissible candidate, so a single generation still costs one
+            # model call when the first candidate is admissible.
+            break
+
+        if arm == "iterative":
             continue
 
         if arm == "greedy":

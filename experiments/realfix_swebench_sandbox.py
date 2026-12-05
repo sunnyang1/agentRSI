@@ -4,6 +4,11 @@ Run this module inside Linux so the official ``eval.sh`` keeps LF line endings.
 The command accepts one ExternalSandboxEvaluator request on stdin and emits one
 JSON Evaluation on stdout. Harness output is captured into an audit log instead.
 Only development tasks are supported: held-out official test feedback is refused.
+
+A request with ``"mode": "smoke"`` runs the pre-submit smoke check instead:
+it applies the patch in the sandbox container and imports each touched Python
+module, at the base commit and after the patch. Smoke mode runs no tests, so
+it is allowed for both dev and held-out tasks.
 """
 
 from __future__ import annotations
@@ -22,6 +27,13 @@ from typing import Any
 
 from unidiff import PatchSet
 from unidiff.errors import UnidiffParseError
+
+from experiments.realfix_smoke import (
+    ContainerRunner,
+    PrepareRepo,
+    SmokeInfraError,
+    evaluate_smoke_request,
+)
 
 _TASK_FIELDS = {"instance_id", "repo", "problem_statement", "base_commit", "split"}
 _SAFE_INSTANCE_ID = re.compile(r"^[A-Za-z0-9_.-]+$")
@@ -52,7 +64,7 @@ def _protected_paths(patch: str) -> list[str]:
     return sorted(paths)
 
 
-def _validate_request(request: Mapping[str, Any]) -> tuple[dict[str, str], str]:
+def _validate_request(request: Mapping[str, Any]) -> tuple[dict[str, str], str, str]:
     if not isinstance(request, Mapping):
         raise OfficialSandboxError("sandbox request must be a JSON object")
     task = request.get("task")
@@ -62,14 +74,27 @@ def _validate_request(request: Mapping[str, Any]) -> tuple[dict[str, str], str]:
         not isinstance(task.get(field), str) or not task[field].strip() for field in _TASK_FIELDS
     ):
         raise OfficialSandboxError("manifest fields must be non-empty strings")
-    if task["split"] != "dev" or request.get("allowed_feedback") != "dev-container-feedback":
+    if task["split"] not in {"dev", "held_out"}:
+        raise OfficialSandboxError("manifest task split must be dev or held_out")
+    mode = request.get("mode", "eval")
+    if mode not in ("eval", "smoke"):
+        raise OfficialSandboxError(f"unknown sandbox mode {mode!r}")
+    if mode == "smoke":
+        # Smoke mode runs no tests, so both splits are allowed; the feedback
+        # level only records which split the request came from.
+        if request.get("allowed_feedback") not in (
+            "dev-container-feedback",
+            "existing-base-tests-only",
+        ):
+            raise OfficialSandboxError("smoke mode requires a known allowed_feedback value")
+    elif task["split"] != "dev" or request.get("allowed_feedback") != "dev-container-feedback":
         raise OfficialSandboxError("held-out official test feedback is not supported")
     if not _SAFE_INSTANCE_ID.fullmatch(task["instance_id"]):
         raise OfficialSandboxError("instance_id contains unsafe path characters")
     patch = request.get("patch")
     if not isinstance(patch, str):
         raise OfficialSandboxError("patch must be a string")
-    return dict(task), patch
+    return dict(task), patch, mode
 
 
 def _default_runner(**kwargs) -> None:
@@ -120,9 +145,28 @@ def evaluate_request(
     work_root: str | Path,
     timeout: int = 1800,
     runner: Callable[..., None] | None = None,
+    container_runner: ContainerRunner | None = None,
+    prepare_repo: PrepareRepo | None = None,
 ) -> dict[str, Any]:
-    """Evaluate one development patch and return the external sandbox JSON schema."""
-    task, patch = _validate_request(request)
+    """Evaluate one development patch and return the external sandbox JSON schema.
+
+    A request with ``"mode": "smoke"`` runs the pre-submit import check
+    instead of the official evaluation; it is allowed for both splits.
+    """
+    task, patch, mode = _validate_request(request)
+    if mode == "smoke":
+        try:
+            return evaluate_smoke_request(
+                task,
+                patch,
+                dataset=dataset,
+                work_root=work_root,
+                timeout=timeout,
+                container_runner=container_runner,
+                prepare_repo=prepare_repo,
+            )
+        except SmokeInfraError as exc:
+            raise OfficialSandboxError(str(exc)) from exc
     try:
         protected = _protected_paths(patch) if patch.strip() else []
     except UnidiffParseError as exc:

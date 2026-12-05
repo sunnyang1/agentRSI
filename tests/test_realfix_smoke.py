@@ -1,0 +1,486 @@
+"""Offline tests for the pre-submit smoke check (fake container runner)."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import sys
+from pathlib import Path
+
+import pytest
+
+from experiments.realfix_smoke import (
+    SMOKE_VERSION,
+    SmokeCheckEvaluator,
+    module_name_for_path,
+    modules_for_patch,
+)
+from experiments.realfix_swebench_sandbox import OfficialSandboxError, evaluate_request
+from tests.realfix_support import VALID_PATCH, WRONG_CONTEXT_PATCH, make_repository
+
+_ADDED_FILE_PATCH = (
+    "diff --git a/src/helper.py b/src/helper.py\n"
+    "new file mode 100644\n"
+    "index 0000000..ee07ae2\n"
+    "--- /dev/null\n"
+    "+++ b/src/helper.py\n"
+    "@@ -0,0 +1 @@\n"
+    "+HELPER = 1\n"
+)
+
+_DELETED_FILE_PATCH = (
+    "diff --git a/src/gone.py b/src/gone.py\n"
+    "deleted file mode 100644\n"
+    "index f3ae1fa..0000000\n"
+    "--- a/src/gone.py\n"
+    "+++ /dev/null\n"
+    "@@ -1 +0,0 @@\n"
+    "-gone = 1\n"
+)
+
+_NON_PY_PATCH = (
+    "diff --git a/README.md b/README.md\n"
+    "--- a/README.md\n"
+    "+++ b/README.md\n"
+    "@@ -1 +1 @@\n"
+    "-old\n"
+    "+new\n"
+)
+
+
+def _task(commit: str, split: str = "dev") -> dict[str, str]:
+    return {
+        "instance_id": "owner__project-1",
+        "repo": "owner/project",
+        "problem_statement": "Fix the parser without changing tests.",
+        "base_commit": commit,
+        "split": split,
+    }
+
+
+def _dataset(tmp_path: Path) -> Path:
+    path = tmp_path / "dataset.jsonl"
+    path.write_text(
+        json.dumps({"instance_id": "owner__project-1", "image": "fake-image:latest"}) + "\n",
+        encoding="utf-8",
+    )
+    return path
+
+
+def _fake_prepare(source_repo: Path):
+    def prepare(task, repo_dir, timeout):
+        Path(repo_dir).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(source_repo, repo_dir, dirs_exist_ok=True)
+
+    return prepare
+
+
+class _FakeContainer:
+    """Return canned import results in call order; record every invocation."""
+
+    def __init__(self, results: list[tuple[int, str, str]]):
+        self.results = list(results)
+        self.calls: list[dict] = []
+
+    def __call__(self, *, image, modules, repo_dir, timeout):
+        self.calls.append({"image": image, "modules": list(modules), "repo_dir": Path(repo_dir)})
+        return self.results.pop(0)
+
+
+def _pass_result() -> tuple[int, str, str]:
+    return 0, "SMOKE_FAILED_MODULES=\n", ""
+
+
+def _fail_result(module: str, detail: str = "") -> tuple[int, str, str]:
+    return (
+        1,
+        f"SMOKE_FAILED_MODULES={module}\n",
+        f"Traceback (most recent call last):\nTypeError: {detail or 'import broke'}\n",
+    )
+
+
+def _smoke(
+    task,
+    patch,
+    dataset,
+    work_root,
+    container,
+    prepare,
+):
+    return evaluate_request(
+        {
+            "mode": "smoke",
+            "task": task,
+            "patch": patch,
+            "allowed_feedback": (
+                "dev-container-feedback" if task["split"] == "dev" else "existing-base-tests-only"
+            ),
+        },
+        dataset=dataset,
+        model_name="model-x",
+        work_root=work_root,
+        container_runner=container,
+        prepare_repo=prepare,
+    )
+
+
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        ("sympy/printing/latex.py", "sympy.printing.latex"),
+        ("src/_pytest/mark/structures.py", "_pytest.mark.structures"),
+        ("sklearn/compose/_column_transformer.py", "sklearn.compose._column_transformer"),
+        ("xarray/core/__init__.py", "xarray.core"),
+        ("src/parser.py", "parser"),
+        ("a.py", "a"),
+        ("pkg/__init__.py", "pkg"),
+        ("README.md", None),
+        ("weird-name/x.py", None),
+    ],
+)
+def test_module_name_derivation(path, expected):
+    assert module_name_for_path(path) == expected
+
+
+def test_modules_for_patch_skips_deleted_files():
+    assert modules_for_patch(VALID_PATCH + _DELETED_FILE_PATCH) == ["parser"]
+
+
+def test_modules_for_patch_includes_added_files():
+    assert modules_for_patch(VALID_PATCH + _ADDED_FILE_PATCH) == ["helper", "parser"]
+
+
+def test_smoke_rejects_unknown_mode(tmp_path):
+    _, commit = make_repository(tmp_path)
+    with pytest.raises(OfficialSandboxError, match="unknown sandbox mode"):
+        evaluate_request(
+            {
+                "mode": "bogus",
+                "task": _task(commit),
+                "patch": VALID_PATCH,
+                "allowed_feedback": "dev-container-feedback",
+            },
+            dataset=tmp_path / "dataset.jsonl",
+            model_name="model-x",
+            work_root=tmp_path / "work",
+        )
+
+
+def test_smoke_rejects_bad_task_and_patch(tmp_path):
+    _, commit = make_repository(tmp_path)
+    bad_task = _task(commit)
+    del bad_task["repo"]
+    with pytest.raises(OfficialSandboxError, match="manifest fields"):
+        evaluate_request(
+            {
+                "mode": "smoke",
+                "task": bad_task,
+                "patch": VALID_PATCH,
+                "allowed_feedback": "dev-container-feedback",
+            },
+            dataset=tmp_path / "dataset.jsonl",
+            model_name="model-x",
+            work_root=tmp_path / "work",
+        )
+    with pytest.raises(OfficialSandboxError, match="patch must be a string"):
+        evaluate_request(
+            {
+                "mode": "smoke",
+                "task": _task(commit),
+                "patch": 123,
+                "allowed_feedback": "dev-container-feedback",
+            },
+            dataset=tmp_path / "dataset.jsonl",
+            model_name="model-x",
+            work_root=tmp_path / "work",
+        )
+
+
+def test_smoke_passes_when_all_modules_import(tmp_path):
+    repository, commit = make_repository(tmp_path)
+    container = _FakeContainer([_pass_result(), _pass_result()])
+
+    result = _smoke(
+        _task(commit),
+        VALID_PATCH,
+        _dataset(tmp_path),
+        tmp_path / "work",
+        container,
+        _fake_prepare(repository),
+    )
+
+    assert result["admissible"] is True
+    assert result["error_tests"] == 0
+    assert result["smoke"]["modules"] == ["parser"]
+    assert result["smoke"]["inconclusive"] is False
+    assert result["smoke"]["broken_modules"] == []
+    assert len(container.calls) == 2
+    assert container.calls[0]["image"] == "fake-image:latest"
+    assert container.calls[0]["modules"] == ["parser"]
+    assert container.calls[0]["repo_dir"].exists()
+
+
+def test_smoke_is_inconclusive_when_base_import_fails(tmp_path):
+    repository, commit = make_repository(tmp_path)
+    container = _FakeContainer(
+        [
+            _fail_result("parser", "No module named 'appdirs'"),
+            _fail_result("parser", "No module named 'appdirs'"),
+        ]
+    )
+
+    result = _smoke(
+        _task(commit),
+        VALID_PATCH,
+        _dataset(tmp_path),
+        tmp_path / "work",
+        container,
+        _fake_prepare(repository),
+    )
+
+    assert result["admissible"] is True
+    assert result["smoke"]["inconclusive"] is True
+    assert result["smoke"]["inconclusive_modules"] == ["parser"]
+    assert result["smoke"]["broken_modules"] == []
+    assert "base commit" in result["feedback"]
+    assert len(container.calls) == 2
+
+
+def test_smoke_rejects_patch_that_breaks_a_base_import(tmp_path):
+    repository, commit = make_repository(tmp_path)
+    container = _FakeContainer([_pass_result(), _fail_result("parser", "metaclass conflict")])
+
+    result = _smoke(
+        _task(commit),
+        VALID_PATCH,
+        _dataset(tmp_path),
+        tmp_path / "work",
+        container,
+        _fake_prepare(repository),
+    )
+
+    assert result["admissible"] is False
+    assert result["error_tests"] == 1
+    assert "parser" in result["feedback"]
+    assert "metaclass conflict" in result["feedback"]
+    assert result["smoke"]["broken_modules"] == ["parser"]
+    assert result["smoke"]["inconclusive"] is False
+
+
+def test_smoke_rejects_broken_module_even_with_an_inconclusive_one(tmp_path):
+    repository, commit = make_repository(tmp_path)
+    # helper is a new file: it cannot import at base (inconclusive), but
+    # parser imports at base and breaks after the patch, so the patch is
+    # rejected for parser regardless of helper.
+    container = _FakeContainer(
+        [
+            (1, "SMOKE_FAILED_MODULES=helper\n", ""),
+            (1, "SMOKE_FAILED_MODULES=parser\n", "TypeError: metaclass conflict\n"),
+        ]
+    )
+
+    result = _smoke(
+        _task(commit),
+        VALID_PATCH + _ADDED_FILE_PATCH,
+        _dataset(tmp_path),
+        tmp_path / "work",
+        container,
+        _fake_prepare(repository),
+    )
+
+    assert result["admissible"] is False
+    assert result["smoke"]["broken_modules"] == ["parser"]
+    assert result["smoke"]["inconclusive_modules"] == ["helper"]
+
+
+def test_smoke_is_inconclusive_when_patch_does_not_apply(tmp_path):
+    repository, commit = make_repository(tmp_path)
+    container = _FakeContainer([_pass_result()])
+
+    result = _smoke(
+        _task(commit),
+        WRONG_CONTEXT_PATCH,
+        _dataset(tmp_path),
+        tmp_path / "work",
+        container,
+        _fake_prepare(repository),
+    )
+
+    assert result["admissible"] is True
+    assert result["smoke"]["inconclusive"] is True
+    assert "does not apply" in result["feedback"]
+    assert len(container.calls) == 1
+
+
+def test_smoke_is_allowed_for_held_out(tmp_path):
+    repository, commit = make_repository(tmp_path)
+    container = _FakeContainer([_pass_result(), _pass_result()])
+
+    result = _smoke(
+        _task(commit, split="held_out"),
+        VALID_PATCH,
+        _dataset(tmp_path),
+        tmp_path / "work",
+        container,
+        _fake_prepare(repository),
+    )
+
+    assert result["admissible"] is True
+    assert result["smoke"]["inconclusive"] is False
+
+
+def test_smoke_passes_patch_touching_no_python_module(tmp_path):
+    repository, commit = make_repository(tmp_path)
+    container = _FakeContainer([])
+
+    result = _smoke(
+        _task(commit),
+        _NON_PY_PATCH,
+        _dataset(tmp_path),
+        tmp_path / "work",
+        container,
+        _fake_prepare(repository),
+    )
+
+    assert result["admissible"] is True
+    assert "no Python modules" in result["feedback"]
+    assert container.calls == []
+
+
+def test_smoke_empty_patch_is_not_sent_to_the_container(tmp_path):
+    repository, commit = make_repository(tmp_path)
+    container = _FakeContainer([])
+
+    result = _smoke(
+        _task(commit),
+        "",
+        _dataset(tmp_path),
+        tmp_path / "work",
+        container,
+        _fake_prepare(repository),
+    )
+
+    assert result == {
+        "admissible": True,
+        "failed_tests": 1,
+        "error_tests": 0,
+        "feedback": "Empty patch; smoke check skipped.",
+        "protected_paths": [],
+        "smoke": {
+            "version": SMOKE_VERSION,
+            "modules": [],
+            "inconclusive_modules": [],
+            "broken_modules": [],
+            "inconclusive": False,
+        },
+    }
+    assert container.calls == []
+
+
+def test_smoke_protected_paths_never_start_the_container(tmp_path):
+    repository, commit = make_repository(tmp_path)
+    container = _FakeContainer([])
+    protected = (
+        "diff --git a/tests/test_parser.py b/tests/test_parser.py\n"
+        "--- a/tests/test_parser.py\n"
+        "+++ b/tests/test_parser.py\n"
+        "@@ -1,2 +1,2 @@\n"
+        "-def test_ok():\n"
+        "-    assert True\n"
+        "+def test_ok():\n"
+        "+    assert 1 == 1\n"
+    )
+
+    result = _smoke(
+        _task(commit),
+        protected,
+        _dataset(tmp_path),
+        tmp_path / "work",
+        container,
+        _fake_prepare(repository),
+    )
+
+    assert result["admissible"] is False
+    assert result["protected_paths"] == ["tests/test_parser.py"]
+    assert container.calls == []
+
+
+_PROBE = (
+    "import json, sys\n"
+    "req = json.load(sys.stdin)\n"
+    "patch = req.get('patch', '')\n"
+    "smoke = {'version': 'realfix-smoke-check-v1', 'modules': ['parser'], "
+    "'inconclusive_modules': [], 'broken_modules': [], 'inconclusive': False}\n"
+    "resp = {'admissible': True, 'failed_tests': 0, 'error_tests': 0, "
+    "'feedback': 'probe pass', 'protected_paths': [], 'smoke': smoke}\n"
+    "if 'BROKEN' in patch:\n"
+    "    resp.update({'admissible': False, 'error_tests': 1, 'feedback': 'probe reject'})\n"
+    "    smoke['broken_modules'] = ['parser']\n"
+    "elif 'INCONCLUSIVE' in patch:\n"
+    "    smoke['inconclusive'] = True\n"
+    "    smoke['inconclusive_modules'] = ['parser']\n"
+    "print(json.dumps(resp))\n"
+)
+
+
+def test_smoke_evaluator_records_pass_reject_and_inconclusive(tmp_path):
+    evaluator = SmokeCheckEvaluator(
+        [sys.executable, "-c", _PROBE], task=_task("a" * 40), timeout_seconds=10
+    )
+
+    assert evaluator("clean patch").admissible is True
+    assert evaluator("BROKEN patch").admissible is False
+    assert evaluator("INCONCLUSIVE patch").admissible is True
+
+    assert evaluator.stats.as_dict() == {
+        "checked": 3,
+        "passed": 1,
+        "rejected": 1,
+        "inconclusive": 1,
+    }
+
+
+def test_smoke_evaluator_fails_open_on_infrastructure_error(tmp_path):
+    evaluator = SmokeCheckEvaluator(
+        [sys.executable, "-c", "import sys; sys.exit(7)"],
+        task=_task("a" * 40),
+        timeout_seconds=10,
+    )
+
+    result = evaluator("clean patch")
+
+    assert result.admissible is True
+    assert "unavailable" in result.feedback
+    assert evaluator.stats.as_dict() == {
+        "checked": 1,
+        "passed": 0,
+        "rejected": 0,
+        "inconclusive": 1,
+    }
+
+
+def test_smoke_evaluator_validates_command_and_task():
+    with pytest.raises(ValueError, match="non-empty string sequence"):
+        SmokeCheckEvaluator([], task=_task("a" * 40))
+    bad_task = _task("a" * 40)
+    del bad_task["repo"]
+    with pytest.raises(ValueError, match="manifest fields"):
+        SmokeCheckEvaluator([sys.executable, "-c", "pass"], task=bad_task)
+
+
+def test_evaluate_smoke_request_reports_missing_dataset_image(tmp_path):
+    repository, commit = make_repository(tmp_path)
+    dataset = tmp_path / "dataset.jsonl"
+    dataset.write_text(
+        json.dumps({"instance_id": "other__task-9", "image": "fake-image:latest"}) + "\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(OfficialSandboxError, match="not found in dataset"):
+        _smoke(
+            _task(commit),
+            VALID_PATCH,
+            dataset,
+            tmp_path / "work",
+            _FakeContainer([]),
+            _fake_prepare(repository),
+        )

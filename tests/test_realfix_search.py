@@ -235,6 +235,28 @@ def test_latest_empty_raw_patch_is_preserved_when_nothing_is_admissible(arm):
     assert len(result.rejections) == 2
 
 
+def test_base_retries_after_inadmissible_and_stops_after_first_admissible():
+    outcomes = {
+        "bad": _evaluation(admissible=False, feedback="rejected"),
+        "good": _evaluation(3, 1),
+        "unused": _evaluation(0, 0),
+    }
+    proposals = []
+
+    def propose(parent, generation):
+        proposals.append(generation)
+        return ["bad", "good", "unused"][generation]
+
+    result = run_search("base", propose, _mapping_evaluator(outcomes, []), model_call_budget=3)
+
+    assert proposals == [0, 1]
+    assert result.final_patch == "good"
+    assert len(result.candidates) == 2
+    assert result.rejections == [{"candidate_id": "candidate-0", "reason": "inadmissible"}]
+    assert result.promotions == []
+    assert result.incumbent_id is None
+
+
 @pytest.mark.parametrize("arm", ARMS)
 def test_budget_and_evaluation_call_counts(arm):
     proposal_calls = []
@@ -249,7 +271,9 @@ def test_budget_and_evaluation_call_counts(arm):
         return _evaluation(admissible=False)
 
     result = run_search(arm, propose, evaluate, model_call_budget=3)
-    expected_calls = 1 if arm == "base" else 3
+    # Nothing is admissible, so every arm uses the full budget; base stops
+    # early only after an admissible candidate.
+    expected_calls = 3
 
     assert proposal_calls == list(range(expected_calls))
     assert evaluation_calls == [f"patch-{generation}" for generation in range(expected_calls)]

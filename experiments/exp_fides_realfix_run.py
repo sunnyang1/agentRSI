@@ -9,6 +9,12 @@ Example (one development task only; this does not run the official evaluator):
 For iterative or governed arms, append ``--sandbox-command ...`` as the final
 argument. That command must execute candidates in the official container or an
 equivalent security sandbox; this CLI never falls back to host test execution.
+
+With ``--sandbox-command``, a pre-submit smoke check runs in the same
+container before the sandbox evaluator: it imports each touched Python
+module at the base commit and after the patch, and rejects candidates that
+break an import. ``--no-smoke-check`` disables it. Without a sandbox
+command there is no smoke check.
 """
 
 from __future__ import annotations
@@ -39,6 +45,7 @@ from experiments.realfix_runner import (
     ExternalSandboxEvaluator,
     RealFixTaskRunner,
 )
+from experiments.realfix_smoke import SmokeCheckEvaluator
 
 TEMPERATURE = 0.0
 TOP_P = 1.0
@@ -154,6 +161,11 @@ def _parser() -> argparse.ArgumentParser:
         "--sandbox-command",
         nargs=argparse.REMAINDER,
         help="container/equivalent evaluator command; must be the final argument",
+    )
+    run.add_argument(
+        "--no-smoke-check",
+        action="store_true",
+        help="disable the pre-submit smoke check even when --sandbox-command is given",
     )
     return parser
 
@@ -277,6 +289,20 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 if args.sandbox_command
                 else None
             )
+            # NOTE: without a sandbox command there is no container to run
+            # imports in. A host-side import fallback is deliberately not
+            # provided: a host import cannot distinguish a patch-caused
+            # failure from a missing third-party dependency, so it would be
+            # inconclusive almost always.
+            smoke_evaluator = (
+                SmokeCheckEvaluator(
+                    args.sandbox_command,
+                    task=task,
+                    timeout_seconds=args.sandbox_timeout,
+                )
+                if args.sandbox_command and not getattr(args, "no_smoke_check", False)
+                else None
+            )
             runner = RealFixTaskRunner(
                 model,
                 common,
@@ -291,6 +317,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 repository_context=context,
                 evaluator=evaluator,
                 repository=repository,
+                smoke_evaluator=smoke_evaluator,
             )
             predictions.write(json.dumps(result.prediction, ensure_ascii=False) + "\n")
             predictions.flush()

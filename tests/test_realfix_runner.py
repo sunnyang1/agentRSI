@@ -15,6 +15,7 @@ from experiments.realfix_runner import (
     SandboxInfraError,
 )
 from experiments.realfix_search import Evaluation
+from experiments.realfix_smoke import SMOKE_VERSION, SmokeStats
 from tests.realfix_support import MISSING_PATH_PATCH, VALID_PATCH, make_repository
 
 
@@ -315,3 +316,79 @@ def test_gate_repairs_miscounted_hunk_before_sandbox(tmp_path):
 
     assert evaluated == [VALID_PATCH]
     assert result.prediction["model_patch"] == VALID_PATCH
+
+
+def test_smoke_failure_is_retried_with_feedback(tmp_path):
+    repository, commit = make_repository(tmp_path)
+    model = _FakeModel([VALID_PATCH, VALID_PATCH])
+    runner = RealFixTaskRunner(model, _common(calls=2), tmp_path / "work")
+    task = {**_task(), "base_commit": commit}
+    smoke_calls: list[str] = []
+
+    class FakeSmoke:
+        def __init__(self):
+            self.stats = SmokeStats()
+
+        def __call__(self, patch: str) -> Evaluation:
+            smoke_calls.append(patch)
+            self.stats.checked += 1
+            if len(smoke_calls) == 1:
+                self.stats.rejected += 1
+                return Evaluation(
+                    admissible=False,
+                    failed_tests=0,
+                    error_tests=1,
+                    feedback="SMOKE FAILED: parser breaks import",
+                )
+            self.stats.passed += 1
+            return Evaluation(admissible=True, failed_tests=0, error_tests=0)
+
+    evaluated: list[str] = []
+
+    def sandbox(patch: str) -> Evaluation:
+        evaluated.append(patch)
+        return Evaluation(admissible=True, failed_tests=0, error_tests=0)
+
+    result = runner.run(
+        task,
+        arm="base",
+        repository_context="SOURCE CONTEXT",
+        evaluator=sandbox,
+        repository=repository,
+        smoke_evaluator=FakeSmoke(),
+    )
+
+    assert len(model.calls) == 2
+    assert "SMOKE FAILED" in json.dumps(model.calls[1]["messages"])
+    assert smoke_calls == [VALID_PATCH, VALID_PATCH]
+    assert evaluated == [VALID_PATCH]
+    assert result.prediction["model_patch"] == VALID_PATCH
+    trace = json.loads(result.trace_path.read_text(encoding="utf-8"))
+    assert trace["patch_pipeline"]["smoke_check"] == SMOKE_VERSION
+    assert trace["patch_pipeline"]["smoke_stats"] == {
+        "checked": 2,
+        "passed": 1,
+        "rejected": 1,
+        "inconclusive": 0,
+    }
+
+
+def test_no_smoke_evaluator_is_recorded_as_not_configured(tmp_path):
+    model = _FakeModel([_patch("base")])
+    runner = RealFixTaskRunner(model, _common(), tmp_path)
+
+    result = runner.run(
+        _task(),
+        arm="base",
+        repository_context="SOURCE CONTEXT",
+        evaluator=lambda patch: Evaluation(admissible=True, failed_tests=0, error_tests=0),
+    )
+
+    trace = json.loads(result.trace_path.read_text(encoding="utf-8"))
+    assert trace["patch_pipeline"]["smoke_check"] == "not_configured"
+    assert trace["patch_pipeline"]["smoke_stats"] == {
+        "checked": 0,
+        "passed": 0,
+        "rejected": 0,
+        "inconclusive": 0,
+    }

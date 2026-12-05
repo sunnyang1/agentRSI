@@ -1,0 +1,576 @@
+"""Pre-submit smoke check for RealFix candidates: a sandbox-side import check.
+
+After a patch passes the applicability gate, the check applies it to the
+repository in the sandbox container and imports each touched Python module.
+No test patch is applied and no test runs, so no test signal leaks into
+generation.
+
+The check is deliberately **not stricter than the official evaluator**:
+
+* every touched module is imported at the BASE commit first; a module that
+  fails to import at base is inconclusive (its patched failure cannot be
+  attributed to the patch), never a rejection — this is what keeps an
+  environment problem such as a missing third-party dependency from
+  narrowing the score set;
+* a patch is rejected only when a module imports cleanly at base and fails
+  to import after the patch;
+* a patch that does not apply with plain ``git apply`` is inconclusive
+  (the official harness retries with fuzz/3way), never rejected.
+
+The comparison is per module: a patch touching one environment-broken module
+and one patch-broken module is still rejected for the patch-broken one.
+Deleted files are skipped (there is nothing to import after the patch);
+added files do not exist at base, so their base import fails and they are
+inconclusive by the rule above.
+
+The smoke check is a pre-submit filter, not an evaluator, so an
+infrastructure failure (no dataset image, clone failure, container failure)
+must never kill a run or reject a patch: the client fails open and records
+the evaluation as inconclusive.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
+from collections.abc import Callable, Mapping
+from dataclasses import asdict, dataclass
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+from unidiff import PatchSet
+
+from experiments.realfix_patch import PatchFormatError, protected_paths
+from experiments.realfix_search import Evaluation
+
+SMOKE_VERSION = "realfix-smoke-check-v1"
+_SMOKE_MARKER = "SMOKE_FAILED_MODULES="
+_SAFE_INSTANCE_ID = re.compile(r"^[A-Za-z0-9_.-]+$")
+_TASK_FIELDS = ("instance_id", "repo", "problem_statement", "base_commit", "split")
+_MODULE_NAME_PART = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+# Imports each module named on argv and reports the failures on stdout, so the
+# host side can tell a real import result from a container that never ran.
+_IMPORT_SNIPPET = (
+    "import importlib, sys, traceback\n"
+    "failed = []\n"
+    "for name in sys.argv[1:]:\n"
+    "    try:\n"
+    "        importlib.import_module(name)\n"
+    "    except Exception:\n"
+    "        traceback.print_exc()\n"
+    "        failed.append(name)\n"
+    "print('SMOKE_FAILED_MODULES=' + ','.join(failed))\n"
+    "sys.exit(1 if failed else 0)\n"
+)
+
+
+class SmokeInfraError(ValueError):
+    """The smoke check could not run (dataset, clone, or container failure)."""
+
+
+@dataclass
+class SmokeStats:
+    checked: int = 0
+    passed: int = 0
+    rejected: int = 0
+    inconclusive: int = 0
+
+    def as_dict(self) -> dict[str, int]:
+        return asdict(self)
+
+
+ContainerRunner = Callable[..., tuple[int, str, str]]
+PrepareRepo = Callable[[Mapping[str, str], Path, float], None]
+
+
+def module_name_for_path(path: str) -> str | None:
+    """Dotted module name for a touched .py file, or None for other files.
+
+    A leading ``src/`` segment is stripped (pytest uses src layout:
+    ``src/_pytest/mark/structures.py`` becomes ``_pytest.mark.structures``).
+    ``__init__.py`` maps to its package.
+    """
+    if not path.endswith(".py"):
+        return None
+    parts = list(PurePosixPath(path).parts)
+    if parts and parts[0] == "src":
+        parts = parts[1:]
+    if not parts:
+        return None
+    if parts[-1] == "__init__.py":
+        parts = parts[:-1]
+    else:
+        parts = [*parts[:-1], parts[-1][:-3]]
+    if not parts or not all(_MODULE_NAME_PART.fullmatch(part) for part in parts):
+        return None
+    return ".".join(parts)
+
+
+def modules_for_patch(patch: str) -> list[str]:
+    """Dotted module names for the .py files a patch modifies.
+
+    Deleted files are skipped: there is nothing to import after the patch.
+    """
+    modules: set[str] = set()
+    for patched_file in PatchSet(patch):
+        if patched_file.is_removed_file:
+            continue
+        name = module_name_for_path(patched_file.path)
+        if name is not None:
+            modules.add(name)
+    return sorted(modules)
+
+
+def _failed_modules(stdout: str) -> list[str] | None:
+    """Modules the import snippet reported as failed, or None if it never ran."""
+    for line in stdout.splitlines():
+        if line.startswith(_SMOKE_MARKER):
+            rest = line[len(_SMOKE_MARKER) :]
+            return [name for name in rest.split(",") if name]
+    return None
+
+
+def _default_container_runner(
+    *,
+    image: str,
+    modules: list[str],
+    repo_dir: Path,
+    timeout: float,
+) -> tuple[int, str, str]:
+    """Run the import snippet in the image with the repo mounted at /testbed."""
+    completed = subprocess.run(
+        [
+            "docker",
+            "run",
+            "--rm",
+            "-v",
+            f"{repo_dir}:/testbed",
+            "-w",
+            "/testbed",
+            image,
+            "python",
+            "-c",
+            _IMPORT_SNIPPET,
+            *modules,
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=timeout,
+        check=False,
+    )
+    return completed.returncode, completed.stdout, completed.stderr
+
+
+def _git(repo_dir: Path, *args: str, timeout: float, input_text: str | None = None):
+    try:
+        return subprocess.run(
+            ["git", "-C", str(repo_dir), *args],
+            input=input_text,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise SmokeInfraError(f"git {' '.join(args)} failed to run: {exc}") from exc
+
+
+def _reset_repo(repo_dir: Path, base_commit: str, timeout: float) -> None:
+    reset = _git(repo_dir, "reset", "--hard", base_commit, timeout=timeout)
+    if reset.returncode != 0:
+        raise SmokeInfraError(
+            f"cannot reset smoke repository to {base_commit}: "
+            + (reset.stderr or reset.stdout).strip()[-1000:]
+        )
+    clean = _git(repo_dir, "clean", "-fdx", timeout=timeout)
+    if clean.returncode != 0:
+        raise SmokeInfraError(
+            "cannot clean smoke repository: " + (clean.stderr or clean.stdout).strip()[-1000:]
+        )
+
+
+def _prepare_repo(task: Mapping[str, str], repo_dir: Path, timeout: float) -> None:
+    """Clone the repo at the base commit (once per instance) and leave it pristine."""
+    if not (repo_dir / ".git").is_dir():
+        if repo_dir.exists():
+            shutil.rmtree(repo_dir)
+        repo_dir.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            clone = subprocess.run(
+                ["git", "clone", f"https://github.com/{task['repo']}.git", str(repo_dir)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=timeout,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise SmokeInfraError(f"cannot clone {task['repo']}: {exc}") from exc
+        if clone.returncode != 0:
+            raise SmokeInfraError(
+                f"cannot clone {task['repo']}: " + (clone.stderr or clone.stdout).strip()[-1000:]
+            )
+    checkout = _git(repo_dir, "checkout", task["base_commit"], timeout=timeout)
+    if checkout.returncode != 0:
+        raise SmokeInfraError(
+            f"cannot check out {task['base_commit']}: "
+            + (checkout.stderr or checkout.stdout).strip()[-1000:]
+        )
+    _reset_repo(repo_dir, task["base_commit"], timeout)
+
+
+def _apply_patch(repo_dir: Path, patch: str, timeout: float) -> bool:
+    """True when the patch applies with plain git apply; False on mismatch."""
+    completed = _git(
+        repo_dir, "apply", "--whitespace=nowarn", "-", timeout=timeout, input_text=patch
+    )
+    return completed.returncode == 0
+
+
+def _image_for_instance(dataset: str | Path, instance_id: str) -> str:
+    try:
+        handle = Path(dataset).open(encoding="utf-8")
+    except OSError as exc:
+        raise SmokeInfraError(f"cannot read dataset {dataset}: {exc}") from exc
+    with handle:
+        for line in handle:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(row, dict) or row.get("instance_id") != instance_id:
+                continue
+            image = row.get("image")
+            if not isinstance(image, str) or not image.strip():
+                raise SmokeInfraError(f"dataset row for {instance_id} has no image")
+            return image.strip()
+    raise SmokeInfraError(f"instance {instance_id} not found in dataset {dataset}")
+
+
+def _run_imports(
+    runner: ContainerRunner,
+    *,
+    image: str,
+    modules: list[str],
+    repo_dir: Path,
+    timeout: float,
+) -> tuple[list[str], str]:
+    """Run the import snippet; return (failed modules, stderr tail).
+
+    A missing marker means the snippet never ran (container failure), which is
+    an infrastructure error, not a module failure.
+    """
+    try:
+        returncode, stdout, stderr = runner(
+            image=image, modules=list(modules), repo_dir=Path(repo_dir), timeout=timeout
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise SmokeInfraError(f"smoke container run failed: {exc}") from exc
+    failed = _failed_modules(stdout)
+    if failed is None:
+        raise SmokeInfraError(
+            f"smoke import snippet did not run in {image} (exit {returncode}): "
+            + stderr.strip()[-1000:]
+        )
+    return failed, stderr.strip()[-2000:]
+
+
+def _smoke_response(
+    *,
+    admissible: bool,
+    failed_tests: int,
+    error_tests: int,
+    feedback: str,
+    protected_paths: list[str],
+    modules: list[str] | None = None,
+    inconclusive_modules: list[str] | None = None,
+    broken_modules: list[str] | None = None,
+) -> dict[str, Any]:
+    inconclusive = list(inconclusive_modules or [])
+    return {
+        "admissible": admissible,
+        "failed_tests": failed_tests,
+        "error_tests": error_tests,
+        "feedback": feedback,
+        "protected_paths": list(protected_paths),
+        "smoke": {
+            "version": SMOKE_VERSION,
+            "modules": sorted(modules or []),
+            "inconclusive_modules": sorted(inconclusive),
+            "broken_modules": sorted(broken_modules or []),
+            "inconclusive": bool(inconclusive),
+        },
+    }
+
+
+def evaluate_smoke_request(
+    task: Mapping[str, str],
+    patch: str,
+    *,
+    dataset: str | Path,
+    work_root: str | Path,
+    timeout: float = 1800,
+    container_runner: ContainerRunner | None = None,
+    prepare_repo: PrepareRepo | None = None,
+) -> dict[str, Any]:
+    """Run the sandbox-side import check; return the sandbox JSON schema.
+
+    The task is assumed validated by the caller (see
+    ``realfix_swebench_sandbox.evaluate_request``). The repository is cloned
+    once per instance under ``work_root/smoke/<instance_id>/repo`` and reused
+    across candidates; it is always left pristine for the next candidate.
+    """
+    if not isinstance(patch, str):
+        raise SmokeInfraError("patch must be a string")
+    try:
+        protected = protected_paths(patch) if patch.strip() else []
+    except PatchFormatError as exc:
+        return _smoke_response(
+            admissible=False,
+            failed_tests=0,
+            error_tests=1,
+            feedback=f"Invalid unified diff: {exc}",
+            protected_paths=[],
+        )
+    if protected:
+        return _smoke_response(
+            admissible=False,
+            failed_tests=0,
+            error_tests=0,
+            feedback="Protected evaluation paths were modified; container execution skipped.",
+            protected_paths=protected,
+        )
+    if not patch.strip():
+        return _smoke_response(
+            admissible=True,
+            failed_tests=1,
+            error_tests=0,
+            feedback="Empty patch; smoke check skipped.",
+            protected_paths=[],
+        )
+    modules = modules_for_patch(patch)
+    if not modules:
+        return _smoke_response(
+            admissible=True,
+            failed_tests=0,
+            error_tests=0,
+            feedback="Smoke check passed: patch touches no Python modules.",
+            protected_paths=[],
+            modules=[],
+        )
+    image = _image_for_instance(dataset, task["instance_id"])
+    repo_dir = Path(work_root).resolve() / "smoke" / task["instance_id"] / "repo"
+    prepare = prepare_repo or _prepare_repo
+    prepare(task, repo_dir, timeout)
+    runner = container_runner or _default_container_runner
+    base_failed, _ = _run_imports(
+        runner, image=image, modules=modules, repo_dir=repo_dir, timeout=timeout
+    )
+    if not _apply_patch(repo_dir, patch, timeout):
+        # The official harness retries with fuzz/3way, so a plain-apply miss
+        # is not evidence the patch is bad; defer to official evaluation.
+        return _smoke_response(
+            admissible=True,
+            failed_tests=0,
+            error_tests=0,
+            feedback=(
+                "Smoke check inconclusive: patch does not apply with plain "
+                "git apply; deferred to official evaluation."
+            ),
+            protected_paths=[],
+            modules=modules,
+            inconclusive_modules=modules,
+        )
+    try:
+        patched_failed, patched_stderr = _run_imports(
+            runner, image=image, modules=modules, repo_dir=repo_dir, timeout=timeout
+        )
+    finally:
+        _reset_repo(repo_dir, task["base_commit"], timeout)
+    broken = [name for name in patched_failed if name not in base_failed]
+    if broken:
+        return _smoke_response(
+            admissible=False,
+            failed_tests=0,
+            error_tests=1,
+            feedback=(
+                "REJECTED BEFORE SANDBOX: smoke check failed — "
+                f"{', '.join(broken)} import cleanly at the base commit but fail "
+                "to import after the patch. Fix the import breakage without "
+                f"changing tests.\n{patched_stderr}"
+            ),
+            protected_paths=[],
+            modules=modules,
+            inconclusive_modules=base_failed,
+            broken_modules=broken,
+        )
+    if base_failed:
+        return _smoke_response(
+            admissible=True,
+            failed_tests=0,
+            error_tests=0,
+            feedback=(
+                "Smoke check inconclusive: "
+                f"{', '.join(base_failed)} fail to import at the base commit, so "
+                "the environment cannot tell a patch-caused failure from a "
+                "missing dependency. Patch passed through."
+            ),
+            protected_paths=[],
+            modules=modules,
+            inconclusive_modules=base_failed,
+        )
+    return _smoke_response(
+        admissible=True,
+        failed_tests=0,
+        error_tests=0,
+        feedback=(
+            f"Smoke check passed: {len(modules)} touched module(s) import "
+            "cleanly at the base commit and after the patch."
+        ),
+        protected_paths=[],
+        modules=modules,
+    )
+
+
+def _validate_task(task: Mapping[str, Any]) -> dict[str, str]:
+    if not isinstance(task, Mapping):
+        raise ValueError("smoke task must be a mapping")
+    if set(task) != set(_TASK_FIELDS):
+        raise ValueError("smoke task must carry exactly the manifest fields")
+    result: dict[str, str] = {}
+    for field in _TASK_FIELDS:
+        value = task.get(field)
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"manifest task field {field} must be a non-empty string")
+        result[field] = value
+    if result["split"] not in {"dev", "held_out"}:
+        raise ValueError("manifest task split must be dev or held_out")
+    if not _SAFE_INSTANCE_ID.fullmatch(result["instance_id"]):
+        raise ValueError("instance_id contains unsafe path characters")
+    return result
+
+
+class SmokeCheckEvaluator:
+    """Send mode=smoke requests to the sandbox command.
+
+    The smoke check is a pre-submit filter, not an evaluator: a transport or
+    protocol failure fails open (admissible, inconclusive) so a broken smoke
+    setup can never kill a run or reject a patch. The trace records it as
+    inconclusive, so a systematically unavailable smoke check is visible.
+    """
+
+    def __init__(
+        self,
+        command: list[str] | tuple[str, ...],
+        *,
+        task: Mapping[str, Any],
+        timeout_seconds: float = 1800,
+    ) -> None:
+        if not command or any(not isinstance(part, str) or not part for part in command):
+            raise ValueError("sandbox command must be a non-empty string sequence")
+        if timeout_seconds <= 0:
+            raise ValueError("sandbox timeout must be positive")
+        self.command = list(command)
+        self.task = _validate_task(task)
+        self.timeout_seconds = timeout_seconds
+        self.stats = SmokeStats()
+
+    def __call__(self, patch: str) -> Evaluation:
+        self.stats.checked += 1
+        request = {
+            "mode": "smoke",
+            "task": self.task,
+            "patch": patch,
+            "allowed_feedback": (
+                "dev-container-feedback"
+                if self.task["split"] == "dev"
+                else "existing-base-tests-only"
+            ),
+        }
+        try:
+            completed = subprocess.run(
+                self.command,
+                input=json.dumps(request),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=self.timeout_seconds,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            self.stats.inconclusive += 1
+            return Evaluation(
+                admissible=True,
+                failed_tests=0,
+                error_tests=0,
+                feedback=f"Smoke check unavailable (infrastructure): {exc}; patch passed through.",
+            )
+        if completed.returncode != 0:
+            self.stats.inconclusive += 1
+            detail = completed.stderr.strip()[-1000:]
+            return Evaluation(
+                admissible=True,
+                failed_tests=0,
+                error_tests=0,
+                feedback=(
+                    "Smoke check unavailable "
+                    f"(sandbox exit {completed.returncode}): {detail}; patch passed through."
+                ),
+            )
+        try:
+            value = json.loads(completed.stdout)
+            if not isinstance(value, dict):
+                raise ValueError("expected a JSON object")
+            protected_paths = value.get("protected_paths", [])
+            if not isinstance(protected_paths, list) or any(
+                not isinstance(path, str) for path in protected_paths
+            ):
+                raise ValueError("protected_paths must be a string list")
+            result = Evaluation(
+                admissible=value["admissible"],
+                failed_tests=value["failed_tests"],
+                error_tests=value["error_tests"],
+                feedback=str(value.get("feedback", ""))[-4000:],
+                protected_paths=tuple(protected_paths),
+            )
+        except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+            self.stats.inconclusive += 1
+            return Evaluation(
+                admissible=True,
+                failed_tests=0,
+                error_tests=0,
+                feedback=f"Smoke check response invalid: {exc}; patch passed through.",
+            )
+        detail = value.get("smoke", {})
+        if not isinstance(detail, dict):
+            detail = {}
+        if result.admissible and detail.get("inconclusive"):
+            self.stats.inconclusive += 1
+        elif result.admissible:
+            self.stats.passed += 1
+        else:
+            self.stats.rejected += 1
+        return result
+
+
+__all__ = [
+    "SMOKE_VERSION",
+    "SmokeCheckEvaluator",
+    "SmokeInfraError",
+    "SmokeStats",
+    "evaluate_smoke_request",
+    "module_name_for_path",
+    "modules_for_patch",
+]

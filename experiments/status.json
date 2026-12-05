@@ -172,10 +172,10 @@
     "comparison_or_significance": "not run; single-run numbers are not stable measures (see recalibration report section 5.5)",
     "dev": {
       "base": "factor matrix complete: 6 configs x 6 tasks officially scored (50k/low,high,max; 300k/low,high,max)",
-      "fides_full_archive": "0/6 at recommended config",
-      "fides_single_line": "0/6 at recommended config",
-      "greedy": "0/6 at recommended config",
-      "iterative": "0/6 at recommended config"
+      "fides_full_archive": "not run at recommended config (Dec 3 five-arm run at 50k config: 1/6, pytest-7432 only)",
+      "fides_single_line": "not run at recommended config (Dec 3 five-arm run at 50k config: 1/6, pytest-7432 only)",
+      "greedy": "not run at recommended config (Dec 3 five-arm run at 50k config: 1/6, pytest-7432 only)",
+      "iterative": "not run at recommended config (Dec 3 five-arm run at 50k config: 1/6, pytest-7432 only)"
     },
     "five_arm_comparison": "not run at recommended config (Dec 3 five-arm results are from the 50k config and obsolete)",
     "held_out": "1 single run at recommended config (11/24, calibration-external baseline, not G3 evidence); 0/24 under the frozen plan"
@@ -212,7 +212,7 @@
     "Keep all future gate samples on one code version; record the commit hash with every run.",
     "Run the five-arm comparison at the recommended config with >=3 repeats per arm on dev (M3) only after G1 is met; judge against the revised G2 criterion.",
     "Re-run held-out max+300k twice more for a distribution before any G3 claim; held-out stays scoring-only.",
-    "Add a pre-submit smoke check (import the touched module / run its affected tests) - the ast.parse gate blocks syntax errors only; all extension-set breakage was semantic.",
+    "Re-run dev 3x at the recommended config on the new (smoke-check) code version to re-establish G1; the old 1/6, 2/6, 1/6 samples are pre-change and no longer gate evidence.",
     "Diagnose the one genuine env ambiguous (pylint-4661: appdirs missing from the container) before re-scoring it; the other 6 ambiguous are model failures, not re-score candidates."
   ],
   "recommended_config": {
@@ -232,15 +232,15 @@
     "branch": "main",
     "clean_at_update": true,
     "clean_note": "head records the code version used by the evidence runs; this status file is committed separately. clean_at_update refers to tracked files only; untracked experiment artifacts (predictions/eval logs not yet promoted to evidence) remain in the working tree.",
-    "head": "190d3185",
+    "head": "1ab7169d",
     "recent_commits": [
+      "1ab7169d docs(realfix): remove stale official eval not run claims",
+      "083a668c docs(realfix): sync G3 definition to 24+30 held-out tasks",
+      "a5c5bccd docs(realfix): record extension30 ambiguous classification and refresh status",
       "190d3185 experiment(realfix): commit extension30 held-out scoring and run logs",
       "5e580bbf experiment(realfix): add post-fix third sample and correct G1 verdict",
       "6bbd3bb fix: drop absolute 5ms bound in incremental-verify test; fix ruff lint in new realfix tests",
-      "1dee1ab docs(realfix): revise G1/G2/G3 to mean-based criteria and refresh status (M2 revision + M0)",
-      "0a9f8b1 test: assert incremental-verify timing on the median of five runs",
-      "13be036 docs(realfix): record seed determinism probe (DeepSeek seed not reproducible)",
-      "bd8a3d1 docs(realfix): record three-run resolved distribution and revise headline claim"
+      "1dee1ab docs(realfix): revise G1/G2/G3 to mean-based criteria and refresh status (M2 revision + M0)"
     ]
   },
   "schema_version": "fides-realfix-status-v1",
@@ -250,5 +250,5 @@
     "command": ".venv/Scripts/python.exe -m pytest tests/test_realfix_edits.py tests/test_realfix_runner.py tests/test_realfix_run_cli.py -q",
     "result": "25 passed at 2026-12-02 16:45"
   },
-  "updated_at": "2026-12-05T20:48:53+08:00"
+  "updated_at": "2026-12-05T21:12:00+08:00"
 }

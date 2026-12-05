@@ -194,6 +194,14 @@ runner 向 DeepSeek 传 `seed`（plan `common.seed`，生成时 `seed + generati
 - 解码配置经 client.json 核对三次 seed=1 运行完全一致（model/scaffold/seed=1/temperature=0/max/65536），方差非配置差异所致。
 - **结论**：DeepSeek 的 `seed` 参数在本脚手架中不提供可复现性；报告必须基于多次采样均值，不能通过固定 seed 得到确定性结果。该次运行未评分（已知分布结论不依赖其 resolved 数）。
 
+#### 5.5e 提交前冒烟检查（import 检查 + base 重试）
+
+`ast.parse` 门禁只拦语法错误，但 §4.3 证实扩样 ambiguous 里 6/7 是语义破坏（metaclass 冲突、重复注册、缺 `__slots__`），且 dev 失败的补丁同样是语法合法、语义错误。新增提交前冒烟检查（`experiments/realfix_smoke.py`，`realfix-smoke-check-v1`）：补丁通过适用性门禁后，在沙箱容器里对改动的每个 Python 模块先在 base commit 上 import、再在补丁应用后 import；只当模块在 base 能 import、补丁后不能 import 时才拒绝（admissible=False），base 本身 import 失败则判 inconclusive、放行补丁，绝不因环境问题（例如缺第三方依赖）缩小 score set。不跑测试、不应用测试补丁，因此无测试信号泄漏。检查结果记入 trace.json 的 `patch_pipeline.smoke_check` / `smoke_stats`。
+
+配套改动：base 臂不再只做一次生成——在 `model_call_budget` 内重试，直到首个 admissible 候选出现才停止；首个候选即 admissible 时仍只花一次 model call。重试只发生在执行前拒绝（语法门禁、适用性门禁、冒烟检查），base 仍不接收测试反馈。重试消耗已有的 `model_call_budget` / `token_budget`，各臂预算口径不变。
+
+**G1 样本作废**：该改动改变了代码版本，旧的三次 dev 采样（1/6、2/6、1/6）不再是门证据；须在新代码版本上按推荐配置重跑至少 3 次 dev，重新积累 G1 样本。
+
 ---
 
 ## 6. 边界声明（正式报告必须分列）

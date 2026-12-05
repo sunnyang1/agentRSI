@@ -18,6 +18,7 @@ from experiments.realfix_gate import GATE_VERSION, GateStats, PatchApplicability
 from experiments.realfix_model import UsageLedger
 from experiments.realfix_patch import normalize_patch
 from experiments.realfix_search import Evaluation, run_search
+from experiments.realfix_smoke import SMOKE_VERSION, SmokeCheckEvaluator, SmokeStats
 
 SCAFFOLD_VERSION = "realfix-scaffold-v3"
 PATCH_PIPELINE_VERSION = "realfix-patch-normalize-v1"
@@ -168,6 +169,7 @@ class RealFixTaskRunner:
         repository_context: str,
         evaluator: Callable[[str], Evaluation] | None,
         repository: str | Path | None = None,
+        smoke_evaluator: SmokeCheckEvaluator | None = None,
     ) -> TaskRunResult:
         if arm not in ARMS:
             raise RealFixError(f"unknown RealFix arm {arm!r}")
@@ -200,6 +202,7 @@ class RealFixTaskRunner:
             else None
         )
         gate_stats = gate.stats if gate is not None else GateStats()
+        smoke_stats = smoke_evaluator.stats if smoke_evaluator is not None else SmokeStats()
         last_feedback: str | None = None
         pending_edit_error: str | None = None
         edit_errors = 0
@@ -222,6 +225,11 @@ class RealFixTaskRunner:
                 if rejection is not None:
                     last_feedback = rejection.feedback
                     return rejection
+            if smoke_evaluator is not None:
+                smoke_result = smoke_evaluator(patch)
+                if not smoke_result.admissible:
+                    last_feedback = smoke_result.feedback
+                    return smoke_result
             result = sandbox_evaluator(patch)
             if not result.admissible:
                 last_feedback = result.feedback
@@ -303,6 +311,10 @@ class RealFixTaskRunner:
                         "repository_checked": repository is not None,
                         "edit_errors": edit_errors,
                         "gate_stats": gate_stats.as_dict(),
+                        "smoke_check": (
+                            SMOKE_VERSION if smoke_evaluator is not None else "not_configured"
+                        ),
+                        "smoke_stats": smoke_stats.as_dict(),
                     },
                     "official_evaluation": "not_run",
                 },
@@ -459,7 +471,8 @@ def _resource_summary(ledger: UsageLedger, *, total_wall_time: float) -> dict[st
             for usage, wall_time in ledger.records
         ],
         "budget_semantics": (
-            "Equal caps do not imply equal consumption. Base makes at most one model call; "
+            "Equal caps do not imply equal consumption. Base retries only after "
+            "pre-execution rejections and stops at the first admissible candidate; "
             "compare the actual calls, tokens, wall time, and cost recorded for every arm."
         ),
     }

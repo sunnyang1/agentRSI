@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 
 import pytest
 
@@ -11,6 +12,7 @@ from experiments.exp_fides_realfix_run import _base_url, _extra_body, run
 from experiments.realfix import RealFixError
 from experiments.realfix_experiment import build_experiment_plan
 from experiments.realfix_model import ModelReply, ModelUsage
+from experiments.realfix_smoke import SMOKE_VERSION
 from tests.test_realfix_experiment import _manifest
 
 
@@ -240,3 +242,60 @@ def test_resume_appends_and_skips_completed_ids(tmp_path, monkeypatch):
     assert rows[0] == prior
     assert {row["instance_id"] for row in rows[1:]} == set(dev_ids[1:])
     assert all(row["model_patch"] == patch_text for row in rows[1:])
+
+
+_PROBE = (
+    "import json, sys\n"
+    "req = json.load(sys.stdin)\n"
+    "print(json.dumps({'admissible': True, 'failed_tests': 0, 'error_tests': 0, "
+    "'feedback': 'probe ok', 'protected_paths': [], "
+    "'smoke': {'version': 'realfix-smoke-check-v1', 'modules': [], "
+    "'inconclusive_modules': [], 'broken_modules': [], 'inconclusive': False}}))\n"
+)
+
+
+def _trace(tmp_path, args):
+    traces = list((args.work_dir / "base").glob("*/trace.json"))
+    assert len(traces) == 1
+    return json.loads(traces[0].read_text(encoding="utf-8"))
+
+
+def test_cli_builds_smoke_evaluator_from_sandbox_command(tmp_path, monkeypatch):
+    manifest = _manifest(tmp_path)
+    args = _args(tmp_path, manifest, _plan(manifest))
+    _stub_generation(tmp_path, monkeypatch)
+    args.sandbox_command = [sys.executable, "-c", _PROBE]
+    monkeypatch.delenv(args.api_key_env, raising=False)
+
+    result = run(args)
+
+    assert result["prediction_count"] == 1
+    pipeline = _trace(tmp_path, args)["patch_pipeline"]
+    assert pipeline["smoke_check"] == SMOKE_VERSION
+    assert pipeline["smoke_stats"] == {
+        "checked": 1,
+        "passed": 1,
+        "rejected": 0,
+        "inconclusive": 0,
+    }
+
+
+def test_cli_no_smoke_check_flag_skips_the_smoke_check(tmp_path, monkeypatch):
+    manifest = _manifest(tmp_path)
+    args = _args(tmp_path, manifest, _plan(manifest))
+    _stub_generation(tmp_path, monkeypatch)
+    args.sandbox_command = [sys.executable, "-c", _PROBE]
+    args.no_smoke_check = True
+    monkeypatch.delenv(args.api_key_env, raising=False)
+
+    result = run(args)
+
+    assert result["prediction_count"] == 1
+    pipeline = _trace(tmp_path, args)["patch_pipeline"]
+    assert pipeline["smoke_check"] == "not_configured"
+    assert pipeline["smoke_stats"] == {
+        "checked": 0,
+        "passed": 0,
+        "rejected": 0,
+        "inconclusive": 0,
+    }
