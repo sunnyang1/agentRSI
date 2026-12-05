@@ -135,7 +135,7 @@ resolved 的任务：astropy-7166、django-13112、django-13820、django-16032�
 
 - **可判定样本**：30 − 3 空补丁 − 1 环境问题 = **26**，可判定通过率 **10/26 = 38.5%**（不是 10/23）。两批 held-out 合并可判定 **21/49 = 42.9%**。
 - 第一批 held-out 的 2 个 ambiguous 同样是模型导致：psf__requests-1142（补丁 `IndentationError`）、scikit-learn__scikit-learn-11578（补丁 `SyntaxError`），均在 `ast.parse` 门禁合入之前生成。
-- **门禁缺口**：`ast.parse` 门禁只拦得住语法错误；扩样这批的破坏全是语义层面的（metaclass 冲突、重复注册、缺 `__slots__`、逻辑错误）。后续应在提交前加冒烟检查（import 改动模块 / 跑受影响测试文件），否则语义破环的补丁仍会照常进入评分。
+- **门禁缺口**：`ast.parse` 门禁只拦得住语法错误；扩样这批的破坏全是语义层面的（metaclass 冲突、重复注册、缺 `__slots__`、逻辑错误）。后续应在提交前加冒烟检查（import 改动模块 / 跑受影响测试文件），否则语义破坏的补丁仍会照常进入评分。
 
 ---
 

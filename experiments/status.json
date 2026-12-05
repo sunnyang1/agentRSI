@@ -231,7 +231,7 @@
   "repository": {
     "branch": "main",
     "clean_at_update": true,
-    "clean_note": "head records the code version used by the evidence runs; this status file is committed separately",
+    "clean_note": "head records the code version used by the evidence runs; this status file is committed separately. clean_at_update refers to tracked files only; untracked experiment artifacts (predictions/eval logs not yet promoted to evidence) remain in the working tree.",
     "head": "190d3185",
     "recent_commits": [
       "190d3185 experiment(realfix): commit extension30 held-out scoring and run logs",
@@ -250,5 +250,5 @@
     "command": ".venv/Scripts/python.exe -m pytest tests/test_realfix_edits.py tests/test_realfix_runner.py tests/test_realfix_run_cli.py -q",
     "result": "25 passed at 2026-12-02 16:45"
   },
-  "updated_at": "2026-12-05T20:36:00+08:00"
+  "updated_at": "2026-12-05T20:48:53+08:00"
 }

@@ -10,7 +10,7 @@ LLM proposer autonomously improved a real repository.
 |---|---|---|
 | ProxyGauntlet | Does the executed pipeline accept an honest fix while rejecting proxy gains and integrity attacks? | Live `CodeEvolutionEngine`, sandbox, frozen seals, Ed25519 approvals, AnchorChain |
 | ValleyPath | Can a governed archive cross a neutral intermediate state that single-line strict dominance discards? | Deterministic search-policy model |
-| RealFix | Can a patch be applied to an isolated real Git base and normalized without test tampering? | Implemented: deterministic RealFix-30 selector plus local Git harness smoke; official SWE-bench evaluation not run |
+| RealFix | Can a patch be applied to an isolated real Git base and normalized without test tampering? | Implemented: deterministic RealFix-30 selector, local Git harness smoke, and official SWE-bench Verified scoring (LF-newline wrapper for Windows). Multiple scored runs exist; single-run resolved numbers are not stable capability estimates — see `experiments/realfix_budget_recalibration_report_zh.md` |
 
 ## Run
 
@@ -140,9 +140,12 @@ swebench eval verified \
 
 The derived `run_id` includes the exact prediction file's SHA-256 prefix. Do not
 override and reuse it after changing a patch because the official harness caches
-by run and instance. No predictions, Docker run, resolved count,
-or official score exist yet. The official dataset endpoint remained inaccessible
-from this environment because of an SSL connection failure.
+by run and instance. Official scoring has since been run many times: on Windows,
+`logs/recalib3/eval_lf.py` patches `eval.sh` writes to LF so the Linux eval
+container does not inherit CRLF bytes. Per-run `results.json`, predictions, and
+per-instance traces are under `logs/evaluation/` and `artifacts/predictions/`;
+current counts and the non-reproducibility caveat are in
+`experiments/realfix_budget_recalibration_report_zh.md` and `experiments/status.json`.
 
 ### Controlled five-arm inputs and official result normalization
 
