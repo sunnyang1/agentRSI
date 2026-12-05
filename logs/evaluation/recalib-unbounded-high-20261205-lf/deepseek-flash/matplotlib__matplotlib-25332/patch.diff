@@ -1,0 +1,15 @@
+diff --git a/lib/matplotlib/cbook.py b/lib/matplotlib/cbook.py
+--- a/lib/matplotlib/cbook.py
++++ b/lib/matplotlib/cbook.py
+@@ -20,6 +20,11 @@
+ import traceback
+ import types
+ import weakref
++import copyreg as _copyreg
++_copyreg.pickle(weakref.ReferenceType,
++                lambda ref: (weakref.ref, (ref(),)))
++_copyreg.pickle(weakref.WeakMethod,
++                lambda ref: (weakref.WeakMethod, (ref(),)))
+ 
+ import numpy as np
+ 

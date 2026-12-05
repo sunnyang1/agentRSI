@@ -1,0 +1,57 @@
+2026-12-04 03:55:07,937 - INFO - Creating container for sympy__sympy-13798...
+2026-12-04 03:55:08,060 - INFO - Container for sympy__sympy-13798 created: 37fc5c85e9e7971d0d06796a239f27556fbbb780036bd3d2e5067f0903023c37
+2026-12-04 03:55:08,254 - INFO - Container for sympy__sympy-13798 started: 37fc5c85e9e7971d0d06796a239f27556fbbb780036bd3d2e5067f0903023c37
+2026-12-04 03:55:08,255 - INFO - Intermediate patch for sympy__sympy-13798 written to logs\evaluation\recalib2-base-49267fab-lf\deepseek-flash\sympy__sympy-13798\patch.diff, now applying to container...
+2026-12-04 03:55:08,645 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-04 03:55:09,469 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-12-04 03:55:09,982 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-12-04 03:55:10,508 - INFO - >>>>> Applied Patch:
+(Stripping trailing CRs from patch; use --binary to disable.)
+patching file sympy/printing/latex.py
+
+2026-12-04 03:55:10,717 - INFO - Git diff before:
+diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py
+index ad4d7d961..87c7d266c 100644
+--- a/sympy/printing/latex.py
++++ b/sympy/printing/latex.py
+@@ -101,8 +101,10 @@
+     'bm': lambda s: r'\boldsymbol{'+s+r'}',
+     'cal': lambda s: r'\mathcal{'+s+r'}',
+     'scr': lambda s: r'\mathscr{'+s+r'}',
+-    'frak': lambda s: r'\mathfrak{'+s+r'}',
+-    # Brackets
++        elif isinstance(mul_symbol, string_types):
++            self._mul_symbol = mul_symbol
++        else:
++            raise ValueError("Unknown value for mul_symbol: %s" % mul_symbol)
+     'norm': lambda s: r'\left\|{'+s+r'}\right\|',
+     'avg': lambda s: r'\left\langle{'+s+r'}\right\rangle',
+     'abs': lambda s: r'\left|{'+s+r'}\right|',
+2026-12-04 03:55:10,718 - INFO - Eval script for sympy__sympy-13798 written to logs\evaluation\recalib2-base-49267fab-lf\deepseek-flash\sympy__sympy-13798\eval.sh; copying to container...
+2026-12-04 03:55:13,904 - INFO - Test runtime: 2.92 seconds
+2026-12-04 03:55:13,906 - INFO - Test output for sympy__sympy-13798 written to logs\evaluation\recalib2-base-49267fab-lf\deepseek-flash\sympy__sympy-13798\test_output.txt
+2026-12-04 03:55:14,033 - INFO - Git diff after:
+diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py
+index ad4d7d961..87c7d266c 100644
+--- a/sympy/printing/latex.py
++++ b/sympy/printing/latex.py
+@@ -101,8 +101,10 @@
+     'bm': lambda s: r'\boldsymbol{'+s+r'}',
+     'cal': lambda s: r'\mathcal{'+s+r'}',
+     'scr': lambda s: r'\mathscr{'+s+r'}',
+-    'frak': lambda s: r'\mathfrak{'+s+r'}',
+-    # Brackets
++        elif isinstance(mul_symbol, string_types):
++            self._mul_symbol = mul_symbol
++        else:
++            raise ValueError("Unknown value for mul_symbol: %s" % mul_symbol)
+     'norm': lambda s: r'\left\|{'+s+r'}\right\|',
+     'avg': lambda s: r'\left\langle{'+s+r'}\right\rangle',
+     'abs': lambda s: r'\left|{'+s+r'}\right|',
+2026-12-04 03:55:14,033 - INFO - Grading answer for sympy__sympy-13798...
+2026-12-04 03:55:14,035 - INFO - report: {'sympy__sympy-13798': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': False, 'resolved': False, 'infra_failure': False}}
+Result for sympy__sympy-13798: resolved: False
+2026-12-04 03:55:14,036 - INFO - Attempting to stop container sweb.eval.sympy__sympy-13798.recalib2-base-49267fab-lf...
+2026-12-04 03:55:29,405 - INFO - Container sweb.eval.sympy__sympy-13798.recalib2-base-49267fab-lf stopped successfully.
+2026-12-04 03:55:29,405 - INFO - Attempting to remove container sweb.eval.sympy__sympy-13798.recalib2-base-49267fab-lf...
+2026-12-04 03:55:29,541 - INFO - Container sweb.eval.sympy__sympy-13798.recalib2-base-49267fab-lf removed successfully.

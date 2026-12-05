@@ -1,0 +1,79 @@
+2026-12-05 10:48:14,209 - INFO - Creating container for scikit-learn__scikit-learn-25747...
+2026-12-05 10:48:14,318 - INFO - Container for scikit-learn__scikit-learn-25747 created: c96d81d504c8e54afcc213e36be76de163a486fef5f7cd9aabaaefe0c2063669
+2026-12-05 10:48:14,510 - INFO - Container for scikit-learn__scikit-learn-25747 started: c96d81d504c8e54afcc213e36be76de163a486fef5f7cd9aabaaefe0c2063669
+2026-12-05 10:48:14,515 - INFO - Intermediate patch for scikit-learn__scikit-learn-25747 written to logs\evaluation\heldout-max-300k-20261205-lf\deepseek-flash\scikit-learn__scikit-learn-25747\patch.diff, now applying to container...
+2026-12-05 10:48:14,699 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-05 10:48:15,444 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-12-05 10:48:15,706 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-12-05 10:48:15,987 - INFO - >>>>> Applied Patch:
+(Stripping trailing CRs from patch; use --binary to disable.)
+patching file sklearn/pipeline.py
+
+2026-12-05 10:48:16,104 - INFO - Git diff before:
+diff --git a/sklearn/pipeline.py b/sklearn/pipeline.py
+index 94d9465d7..b483057c6 100644
+--- a/sklearn/pipeline.py
++++ b/sklearn/pipeline.py
+@@ -28,7 +28,24 @@ from .utils.validation import check_memory
+ from .utils.validation import check_is_fitted
+ from .utils import check_pandas_support
+ from .utils._param_validation import HasMethods, Hidden
++from .utils import _set_output as _set_output_module
+ from .utils._set_output import _safe_set_output, _get_output_config
++
++_original_wrap_in_pandas_container = _set_output_module._wrap_in_pandas_container
++
++
++def _wrap_in_pandas_container(data_to_wrap, *args, **kwargs):
++    index = kwargs.get('index', args[1] if len(args) > 1 else None)
++    shape = getattr(data_to_wrap, 'shape', None)
++    if index is not None and shape is not None and shape[0] != len(index):
++        if len(args) > 1:
++            args = args[:1] + (None,) + args[2:]
++        else:
++            kwargs['index'] = None
++    return _original_wrap_in_pandas_container(data_to_wrap, *args, **kwargs)
++
++
++_set_output_module._wrap_in_pandas_container = _wrap_in_pandas_container
+ from .utils.parallel import delayed, Parallel
+ from .exceptions import NotFittedError
+2026-12-05 10:48:16,108 - INFO - Eval script for scikit-learn__scikit-learn-25747 written to logs\evaluation\heldout-max-300k-20261205-lf\deepseek-flash\scikit-learn__scikit-learn-25747\eval.sh; copying to container...
+2026-12-05 10:53:58,148 - INFO - Test runtime: 341.94 seconds
+2026-12-05 10:53:58,154 - INFO - Test output for scikit-learn__scikit-learn-25747 written to logs\evaluation\heldout-max-300k-20261205-lf\deepseek-flash\scikit-learn__scikit-learn-25747\test_output.txt
+2026-12-05 10:53:58,222 - INFO - Git diff after:
+diff --git a/sklearn/pipeline.py b/sklearn/pipeline.py
+index 94d9465d7..b483057c6 100644
+--- a/sklearn/pipeline.py
++++ b/sklearn/pipeline.py
+@@ -28,7 +28,24 @@ from .utils.validation import check_memory
+ from .utils.validation import check_is_fitted
+ from .utils import check_pandas_support
+ from .utils._param_validation import HasMethods, Hidden
++from .utils import _set_output as _set_output_module
+ from .utils._set_output import _safe_set_output, _get_output_config
++
++_original_wrap_in_pandas_container = _set_output_module._wrap_in_pandas_container
++
++
++def _wrap_in_pandas_container(data_to_wrap, *args, **kwargs):
++    index = kwargs.get('index', args[1] if len(args) > 1 else None)
++    shape = getattr(data_to_wrap, 'shape', None)
++    if index is not None and shape is not None and shape[0] != len(index):
++        if len(args) > 1:
++            args = args[:1] + (None,) + args[2:]
++        else:
++            kwargs['index'] = None
++    return _original_wrap_in_pandas_container(data_to_wrap, *args, **kwargs)
++
++
++_set_output_module._wrap_in_pandas_container = _wrap_in_pandas_container
+ from .utils.parallel import delayed, Parallel
+ from .exceptions import NotFittedError
+2026-12-05 10:53:58,223 - INFO - Grading answer for scikit-learn__scikit-learn-25747...
+2026-12-05 10:53:58,225 - INFO - report: {'scikit-learn__scikit-learn-25747': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['sklearn/utils/tests/test_set_output.py::test_set_output_pandas_keep_index']}, 'PASS_TO_PASS': {'success': ['sklearn/utils/tests/test_set_output.py::test__wrap_in_pandas_container_dense', 'sklearn/utils/tests/test_set_output.py::test__wrap_in_pandas_container_dense_update_columns_and_index', 'sklearn/utils/tests/test_set_output.py::test__wrap_in_pandas_container_error_validation', 'sklearn/utils/tests/test_set_output.py::test__safe_set_output', 'sklearn/utils/tests/test_set_output.py::test_set_output_mixin', 'sklearn/utils/tests/test_set_output.py::test__safe_set_output_error', 'sklearn/utils/tests/test_set_output.py::test_set_output_method', 'sklearn/utils/tests/test_set_output.py::test_set_output_method_error', 'sklearn/utils/tests/test_set_output.py::test__get_output_config', 'sklearn/utils/tests/test_set_output.py::test_get_output_auto_wrap_false', 'sklearn/utils/tests/test_set_output.py::test_auto_wrap_output_keys_errors_with_incorrect_input', 'sklearn/utils/tests/test_set_output.py::test_set_output_mixin_custom_mixin', 'sklearn/utils/tests/test_set_output.py::test__wrap_in_pandas_container_column_errors', 'sklearn/utils/tests/test_set_output.py::test_set_output_mro'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for scikit-learn__scikit-learn-25747: resolved: False
+2026-12-05 10:53:58,231 - INFO - Attempting to stop container sweb.eval.scikit-learn__scikit-learn-25747.heldout-max-300k-20261205-lf...
+2026-12-05 10:54:13,957 - INFO - Container sweb.eval.scikit-learn__scikit-learn-25747.heldout-max-300k-20261205-lf stopped successfully.
+2026-12-05 10:54:13,957 - INFO - Attempting to remove container sweb.eval.scikit-learn__scikit-learn-25747.heldout-max-300k-20261205-lf...
+2026-12-05 10:54:14,253 - INFO - Container sweb.eval.scikit-learn__scikit-learn-25747.heldout-max-300k-20261205-lf removed successfully.

@@ -1,0 +1,23 @@
+diff --git a/sphinx/application.py b/sphinx/application.py
+--- a/sphinx/application.py
++++ b/sphinx/application.py
+@@ -50,7 +50,19 @@
+ from sphinx.util.logging import prefixed_warnings
+ from sphinx.util.osutil import abspath, ensuredir, relpath
+ from sphinx.util.tags import Tags
++from sphinx.util import docfields as _docfields
+ from sphinx.util.typing import RoleFunction, TitleGetter
++
++
++def _split_field(field: str) -> Tuple[str, str]:
++    field = field.strip()
++    if ' ' in field:
++        return field.rsplit(None, 1)
++    else:
++        return field, ''
++
++
++_docfields.split_field = _split_field
+ 
+ if TYPE_CHECKING:
+     from docutils.nodes import Node  # NOQA

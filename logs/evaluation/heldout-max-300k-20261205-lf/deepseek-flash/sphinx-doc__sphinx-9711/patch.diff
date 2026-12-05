@@ -1,0 +1,17 @@
+diff --git a/sphinx/config.py b/sphinx/config.py
+--- a/sphinx/config.py
++++ b/sphinx/config.py
+@@ -17,6 +17,13 @@
+                     Optional, Set, Tuple, Union)
+ 
+ from sphinx.errors import ConfigError, ExtensionError
++from sphinx.extension import Extension as _Extension
++def _cmp(a, b):
++    try: from packaging.version import Version; return Version(a) < Version(b)
++    except Exception: return str(a) < str(b)
++class _VersionStr(str):
++    __lt__ = lambda self, other: _cmp(self, other); __gt__ = lambda self, other: _cmp(other, self); __le__ = lambda self, other: not _cmp(other, self); __ge__ = lambda self, other: not _cmp(self, other)
++_orig_init = _Extension.__init__; _Extension.__init__ = lambda self, *a, **k: (_orig_init(self, *a, **k), setattr(self, 'version', _VersionStr(self.version)))[0]
+ from sphinx.locale import _, __
+ from sphinx.util import logging
+ from sphinx.util.i18n import format_date

@@ -1,0 +1,23 @@
+diff --git a/pylint/lint/pylinter.py b/pylint/lint/pylinter.py
+--- a/pylint/lint/pylinter.py
++++ b/pylint/lint/pylinter.py
+@@ -34,7 +34,18 @@
+ from pylint.interfaces import HIGH
+ from pylint.lint.base_options import _make_linter_options
+ from pylint.lint.caching import load_results, save_results
+-from pylint.lint.expand_modules import _is_ignored_file, expand_modules
++from pylint.lint.expand_modules import _is_ignored_file as _is_ignored_file_orig
++from pylint.lint.expand_modules import expand_modules
++
++
++def _is_ignored_file(element, ignore_list, ignore_list_re, ignore_list_paths_re):
++    if _is_ignored_file_orig(
++        element, ignore_list, ignore_list_re, ignore_list_paths_re
++    ):
++        return True
++    return any(
++        pattern.match(element + os.sep) for pattern in ignore_list_paths_re
++    )
+ from pylint.lint.message_state_handler import _MessageStateHandler
+ from pylint.lint.parallel import check_parallel
+ from pylint.lint.report_functions import (

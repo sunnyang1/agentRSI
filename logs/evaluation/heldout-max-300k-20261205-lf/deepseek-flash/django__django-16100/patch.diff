@@ -1,0 +1,43 @@
+diff --git a/django/contrib/admin/options.py b/django/contrib/admin/options.py
+--- a/django/contrib/admin/options.py
++++ b/django/contrib/admin/options.py
+@@ -138,6 +138,39 @@
+     def check(self, **kwargs):
+         return self.checks_class().check(self, **kwargs)
+ 
++    def __init_subclass__(cls, **kwargs):
++        super().__init_subclass__(**kwargs)
++        if 'changelist_view' in cls.__dict__:
++            changelist_view = cls.changelist_view
++
++            @update_wrapper(changelist_view)
++            def changelist_view_wrapper(self, request, *args, **kwargs):
++                if (
++                    request.method == 'POST'
++                    and self.get_list_editable(request)
++                    and self.has_change_permission(request)
++                ):
++                    original_save_formset = self.save_formset
++                    has_instance_attribute = 'save_formset' in self.__dict__
++
++                    def save_formset(*args, **kwargs):
++                        with transaction.atomic(
++                            using=router.db_for_write(self.model)
++                        ):
++                            return original_save_formset(*args, **kwargs)
++
++                    self.save_formset = save_formset
++                    try:
++                        return changelist_view(self, request, *args, **kwargs)
++                    finally:
++                        if has_instance_attribute:
++                            self.save_formset = original_save_formset
++                        else:
++                            del self.save_formset
++                return changelist_view(self, request, *args, **kwargs)
++
++            cls.changelist_view = changelist_view_wrapper
++
+     def __init__(self):
+         # Merge FORMFIELD_FOR_DBFIELD_DEFAULTS with the formfield_overrides
+         # rather than simply overwriting.

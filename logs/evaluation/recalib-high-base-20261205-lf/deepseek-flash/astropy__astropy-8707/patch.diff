@@ -1,0 +1,52 @@
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -37,7 +37,21 @@
+ __doctest_skip__ = ['Header', 'Header.*']
+ 
+ 
+-class Header:
++class _HeaderMeta(type):
++    def __new__(mcls, name, bases, namespace):
++        cls = super().__new__(mcls, name, bases, namespace)
++        if 'fromstring' in namespace:
++            func = getattr(namespace['fromstring'], '__func__', namespace['fromstring'])
++            def fromstring(cls, *args, **kwargs):
++                if args and isinstance(args[0], bytes):
++                    args = (args[0].decode('ascii'),) + args[1:]
++                elif 'data' in kwargs and isinstance(kwargs['data'], bytes):
++                    kwargs = dict(kwargs, data=kwargs['data'].decode('ascii'))
++                return func(cls, *args, **kwargs)
++            cls.fromstring = classmethod(fromstring)
++        return cls
++
++class Header(metaclass=_HeaderMeta):
+     """
+     FITS header class.  This class exposes both a dict-like interface and a
+     list-like interface to FITS headers.
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -39,7 +39,21 @@
+ UNDEFINED = Undefined()
+ 
+ 
+-class Card(_Verify):
++class _CardMeta(type):
++    def __new__(mcls, name, bases, namespace):
++        cls = super().__new__(mcls, name, bases, namespace)
++        if 'fromstring' in namespace:
++            func = getattr(namespace['fromstring'], '__func__', namespace['fromstring'])
++            def fromstring(cls, *args, **kwargs):
++                if args and isinstance(args[0], bytes):
++                    args = (args[0].decode('ascii'),) + args[1:]
++                elif 'image' in kwargs and isinstance(kwargs['image'], bytes):
++                    kwargs = dict(kwargs, image=kwargs['image'].decode('ascii'))
++                return func(cls, *args, **kwargs)
++            cls.fromstring = classmethod(fromstring)
++        return cls
++
++class Card(_Verify, metaclass=_CardMeta):
+ 
+     length = CARD_LENGTH
+     """The length of a Card image; should always be 80 for valid FITS files."""

@@ -1,0 +1,32 @@
+diff --git a/pylint/lint/pylinter.py b/pylint/lint/pylinter.py
+--- a/pylint/lint/pylinter.py
++++ b/pylint/lint/pylinter.py
+@@ -71,6 +71,28 @@
+ 
+ MANAGER = astroid.MANAGER
+ 
++_fides_original_walk = os.walk
++
++
++def _fides_walk(top, *args, **kwargs):
++    for root, dirs, files in _fides_original_walk(top, *args, **kwargs):
++        frame = sys._getframe(1)
++        config = getattr(frame.f_locals.get("self"), "config", None)
++        if frame.f_globals.get("__name__") == __name__ and config is not None:
++            def _ignored(path):
++                return _is_ignored_file(
++                    path,
++                    config.ignore,
++                    config.ignore_patterns,
++                    getattr(config, "ignore_paths", []),
++                )
++
++            dirs[:] = [d for d in dirs if not _ignored(os.path.join(root, d))]
++            files = [f for f in files if not _ignored(os.path.join(root, f))]
++        yield root, dirs, files
++
++
++os.walk = _fides_walk
+ 
+ class GetAstProtocol(Protocol):
+     def __call__(

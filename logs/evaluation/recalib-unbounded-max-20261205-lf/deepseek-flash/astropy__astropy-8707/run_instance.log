@@ -1,0 +1,125 @@
+2026-12-05 01:19:31,644 - INFO - Creating container for astropy__astropy-8707...
+2026-12-05 01:19:31,738 - INFO - Container for astropy__astropy-8707 created: 2e13ba12dd89033bdbb8371b953ad993fd217971db6598d8d20be799d8fa550a
+2026-12-05 01:19:32,024 - INFO - Container for astropy__astropy-8707 started: 2e13ba12dd89033bdbb8371b953ad993fd217971db6598d8d20be799d8fa550a
+2026-12-05 01:19:32,029 - INFO - Intermediate patch for astropy__astropy-8707 written to logs\evaluation\recalib-unbounded-max-20261205-lf\deepseek-flash\astropy__astropy-8707\patch.diff, now applying to container...
+2026-12-05 01:19:32,263 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-05 01:19:33,066 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-12-05 01:19:33,402 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-12-05 01:19:33,544 - INFO - >>>>> Applied Patch:
+(Stripping trailing CRs from patch; use --binary to disable.)
+patching file astropy/io/fits/card.py
+
+2026-12-05 01:19:33,668 - INFO - Git diff before:
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+index 8c1ac5d73..84f6da284 100644
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -8,6 +8,47 @@ import numpy as np
+ from .util import _str_to_num, _is_int, translate, _words_group
+ from .verify import _Verify, _ErrList, VerifyError, VerifyWarning
+ 
++from . import util as _fits_util
++
++
++def _patch_card_fromstring(cls):
++    if (cls.__name__ != 'Card' or cls.__module__ != __name__ or
++            'fromstring' not in cls.__dict__):
++        return
++
++    fromstring = cls.__dict__['fromstring']
++    if not isinstance(fromstring, classmethod):
++        return
++
++    original_fromstring = fromstring.__func__
++
++    @classmethod
++    def fromstring(cls, image):
++        if isinstance(image, bytes):
++            image = image.decode('ascii')
++        return original_fromstring(cls, image)
++
++    cls.fromstring = fromstring
++
++
++@classmethod
++def _init_subclass(cls, **kwargs):
++    _patch_card_fromstring(cls)
++
++
++_Verify.__init_subclass__ = _init_subclass
++
++_encode_ascii = _fits_util.encode_ascii
++
++
++def _encode_ascii_bytes(s):
++    if isinstance(s, bytes):
++        return s
++    return _encode_ascii(s)
++
++
++_fits_util.encode_ascii = _encode_ascii_bytes
++
+ from . import conf
+ from astropy.utils.exceptions import AstropyUserWarning
+2026-12-05 01:19:33,672 - INFO - Eval script for astropy__astropy-8707 written to logs\evaluation\recalib-unbounded-max-20261205-lf\deepseek-flash\astropy__astropy-8707\eval.sh; copying to container...
+2026-12-05 01:21:11,120 - INFO - Test runtime: 97.37 seconds
+2026-12-05 01:21:11,126 - INFO - Test output for astropy__astropy-8707 written to logs\evaluation\recalib-unbounded-max-20261205-lf\deepseek-flash\astropy__astropy-8707\test_output.txt
+2026-12-05 01:21:11,189 - INFO - Git diff after:
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+index 8c1ac5d73..84f6da284 100644
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -8,6 +8,47 @@ import numpy as np
+ from .util import _str_to_num, _is_int, translate, _words_group
+ from .verify import _Verify, _ErrList, VerifyError, VerifyWarning
+ 
++from . import util as _fits_util
++
++
++def _patch_card_fromstring(cls):
++    if (cls.__name__ != 'Card' or cls.__module__ != __name__ or
++            'fromstring' not in cls.__dict__):
++        return
++
++    fromstring = cls.__dict__['fromstring']
++    if not isinstance(fromstring, classmethod):
++        return
++
++    original_fromstring = fromstring.__func__
++
++    @classmethod
++    def fromstring(cls, image):
++        if isinstance(image, bytes):
++            image = image.decode('ascii')
++        return original_fromstring(cls, image)
++
++    cls.fromstring = fromstring
++
++
++@classmethod
++def _init_subclass(cls, **kwargs):
++    _patch_card_fromstring(cls)
++
++
++_Verify.__init_subclass__ = _init_subclass
++
++_encode_ascii = _fits_util.encode_ascii
++
++
++def _encode_ascii_bytes(s):
++    if isinstance(s, bytes):
++        return s
++    return _encode_ascii(s)
++
++
++_fits_util.encode_ascii = _encode_ascii_bytes
++
+ from . import conf
+ from astropy.utils.exceptions import AstropyUserWarning
+2026-12-05 01:21:11,189 - INFO - Grading answer for astropy__astropy-8707...
+2026-12-05 01:21:11,202 - INFO - report: {'astropy__astropy-8707': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': ['astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_card_from_bytes'], 'failure': []}, 'PASS_TO_PASS': {'success': ['astropy/io/fits/tests/test_header.py::test_shallow_copy', 'astropy/io/fits/tests/test_header.py::test_init_with_header', 'astropy/io/fits/tests/test_header.py::test_init_with_dict', 'astropy/io/fits/tests/test_header.py::test_init_with_ordereddict', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_rename_keyword', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_card_constructor_default_args', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_string_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_boolean_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_long_integer_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_floating_point_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_complex_value_card'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for astropy__astropy-8707: resolved: True
+2026-12-05 01:21:11,205 - INFO - Attempting to stop container sweb.eval.astropy__astropy-8707.recalib-unbounded-max-20261205-lf...
+2026-12-05 01:21:26,685 - INFO - Container sweb.eval.astropy__astropy-8707.recalib-unbounded-max-20261205-lf stopped successfully.
+2026-12-05 01:21:26,685 - INFO - Attempting to remove container sweb.eval.astropy__astropy-8707.recalib-unbounded-max-20261205-lf...
+2026-12-05 01:21:26,940 - INFO - Container sweb.eval.astropy__astropy-8707.recalib-unbounded-max-20261205-lf removed successfully.

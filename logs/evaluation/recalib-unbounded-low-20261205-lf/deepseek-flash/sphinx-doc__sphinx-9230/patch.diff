@@ -1,0 +1,12 @@
+diff --git a/sphinx/util/docfields.py b/sphinx/util/docfields.py
+--- a/sphinx/util/docfields.py
++++ b/sphinx/util/docfields.py
+@@ -229,7 +229,7 @@
+ 
+         entries: List[Union[nodes.field, Tuple[Field, Any]]] = []
+         groupindices: Dict[str, int] = {}
+-        types: Dict[str, Dict] = {}
++                    fieldtype, fieldarg = fieldarg.rsplit(None, 1)
+ 
+         # step 1: traverse all fields and collect field types and content
+         for field in cast(List[nodes.field], node):

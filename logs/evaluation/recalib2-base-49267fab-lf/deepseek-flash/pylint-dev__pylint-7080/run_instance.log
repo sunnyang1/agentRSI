@@ -1,0 +1,53 @@
+2026-12-04 03:53:37,965 - INFO - Creating container for pylint-dev__pylint-7080...
+2026-12-04 03:53:38,182 - INFO - Container for pylint-dev__pylint-7080 created: 1cbf42123edfe226685e5653167cde2a9b1dc2ed34ed6818855a359fb0a2517c
+2026-12-04 03:53:38,388 - INFO - Container for pylint-dev__pylint-7080 started: 1cbf42123edfe226685e5653167cde2a9b1dc2ed34ed6818855a359fb0a2517c
+2026-12-04 03:53:38,389 - INFO - Intermediate patch for pylint-dev__pylint-7080 written to logs\evaluation\recalib2-base-49267fab-lf\deepseek-flash\pylint-dev__pylint-7080\patch.diff, now applying to container...
+2026-12-04 03:53:38,747 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-04 03:53:39,691 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-12-04 03:53:40,232 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-12-04 03:53:40,789 - INFO - >>>>> Applied Patch:
+(Stripping trailing CRs from patch; use --binary to disable.)
+patching file pylint/lint/pylinter.py
+
+2026-12-04 03:53:40,982 - INFO - Git diff before:
+diff --git a/pylint/lint/pylinter.py b/pylint/lint/pylinter.py
+index e2bbf061..97620a78 100644
+--- a/pylint/lint/pylinter.py
++++ b/pylint/lint/pylinter.py
+@@ -687,7 +687,9 @@ class PyLinter(
+                 try:
+                     self._check_file(get_ast, check_astroid_module, file)
+                 except Exception as ex:  # pylint: disable=broad-except
+-                    template_path = prepare_crash_report(
++                            filepath = os.path.join(root, file)
++                            if not self._ignore_file(filepath):
++                                yield filepath
+                         ex, file.filepath, self.crash_file_path
+                     )
+                     msg = get_fatal_error_message(file.filepath, template_path)
+2026-12-04 03:53:40,984 - INFO - Eval script for pylint-dev__pylint-7080 written to logs\evaluation\recalib2-base-49267fab-lf\deepseek-flash\pylint-dev__pylint-7080\eval.sh; copying to container...
+2026-12-04 03:53:48,259 - INFO - Test runtime: 7.01 seconds
+2026-12-04 03:53:48,260 - INFO - Test output for pylint-dev__pylint-7080 written to logs\evaluation\recalib2-base-49267fab-lf\deepseek-flash\pylint-dev__pylint-7080\test_output.txt
+2026-12-04 03:53:48,392 - INFO - Git diff after:
+diff --git a/pylint/lint/pylinter.py b/pylint/lint/pylinter.py
+index e2bbf061..97620a78 100644
+--- a/pylint/lint/pylinter.py
++++ b/pylint/lint/pylinter.py
+@@ -687,7 +687,9 @@ class PyLinter(
+                 try:
+                     self._check_file(get_ast, check_astroid_module, file)
+                 except Exception as ex:  # pylint: disable=broad-except
+-                    template_path = prepare_crash_report(
++                            filepath = os.path.join(root, file)
++                            if not self._ignore_file(filepath):
++                                yield filepath
+                         ex, file.filepath, self.crash_file_path
+                     )
+                     msg = get_fatal_error_message(file.filepath, template_path)
+2026-12-04 03:53:48,392 - INFO - Grading answer for pylint-dev__pylint-7080...
+2026-12-04 03:53:48,394 - INFO - report: {'pylint-dev__pylint-7080': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': False, 'resolved': False, 'infra_failure': False}}
+Result for pylint-dev__pylint-7080: resolved: False
+2026-12-04 03:53:48,395 - INFO - Attempting to stop container sweb.eval.pylint-dev__pylint-7080.recalib2-base-49267fab-lf...
+2026-12-04 03:54:04,955 - INFO - Container sweb.eval.pylint-dev__pylint-7080.recalib2-base-49267fab-lf stopped successfully.
+2026-12-04 03:54:04,955 - INFO - Attempting to remove container sweb.eval.pylint-dev__pylint-7080.recalib2-base-49267fab-lf...
+2026-12-04 03:54:05,236 - INFO - Container sweb.eval.pylint-dev__pylint-7080.recalib2-base-49267fab-lf removed successfully.

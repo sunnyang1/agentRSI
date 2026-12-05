@@ -1,0 +1,52 @@
+diff --git a/pylint/lint/pylinter.py b/pylint/lint/pylinter.py
+--- a/pylint/lint/pylinter.py
++++ b/pylint/lint/pylinter.py
+@@ -35,6 +35,48 @@
+ from pylint.lint.base_options import _make_linter_options
+ from pylint.lint.caching import load_results, save_results
+ from pylint.lint.expand_modules import _is_ignored_file, expand_modules
++
++
++def _pylint_init_subclass(cls, **kwargs):
++    if "_discover_files" not in cls.__dict__:
++        return
++
++    def _is_ignored(self, filepath):
++        try:
++            return _is_ignored_file(
++                filepath,
++                self.config.ignore,
++                self.config.ignore_patterns,
++                self.config.ignore_paths,
++            )
++        except TypeError:
++            return _is_ignored_file(
++                filepath, self.config.ignore, self.config.ignore_patterns
++            ) or any(
++                ignore_path.search(os.path.normpath(filepath))
++                for ignore_path in self.config.ignore_paths
++            )
++
++    def _discover_files(self, files_or_modules):
++        for something in files_or_modules:
++            if os.path.isdir(something):
++                for root, dirs, files in os.walk(something):
++                    dirs[:] = [
++                        d
++                        for d in dirs
++                        if not _is_ignored(self, os.path.join(root, d))
++                    ]
++                    for file in files:
++                        filepath = os.path.join(root, file)
++                        if file.endswith(".py") and not _is_ignored(self, filepath):
++                            yield filepath
++            elif not _is_ignored(self, something):
++                yield something
++
++    cls._discover_files = _discover_files
++
++
++_ArgumentsManager.__init_subclass__ = classmethod(_pylint_init_subclass)
+ from pylint.lint.message_state_handler import _MessageStateHandler
+ from pylint.lint.parallel import check_parallel
+ from pylint.lint.report_functions import (

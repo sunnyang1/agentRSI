@@ -1,0 +1,15 @@
+diff --git a/sklearn/linear_model/logistic.py b/sklearn/linear_model/logistic.py
+--- a/sklearn/linear_model/logistic.py
++++ b/sklearn/linear_model/logistic.py
+@@ -919,7 +919,10 @@
+         pos_class=pos_class, multi_class=multi_class,
+         tol=tol, verbose=verbose, dual=dual, penalty=penalty,
+         intercept_scaling=intercept_scaling, random_state=random_state,
+-        check_input=False, max_squared_sum=max_squared_sum,
++    log_reg = LogisticRegression(
++        fit_intercept=fit_intercept, multi_class=multi_class,
++        solver=solver, max_iter=max_iter, class_weight=class_weight,
++        random_state=random_state, verbose=verbose, penalty=penalty)
+         sample_weight=sample_weight)
+ 
+     log_reg = LogisticRegression(fit_intercept=fit_intercept)

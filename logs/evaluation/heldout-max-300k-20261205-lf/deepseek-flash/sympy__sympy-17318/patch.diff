@@ -1,0 +1,15 @@
+diff --git a/sympy/simplify/sqrtdenest.py b/sympy/simplify/sqrtdenest.py
+--- a/sympy/simplify/sqrtdenest.py
++++ b/sympy/simplify/sqrtdenest.py
+@@ -157,7 +157,10 @@
+     elif p.is_Add:
+         pargs = sorted(p.args, key=default_sort_key)
+         if all((x**2).is_Rational for x in pargs):
+-            r, b, a = split_surds(p)
++            try:
++                r, b, a = split_surds(p)
++            except IndexError:
++                return []
+             res = a, b, r
+             return list(res)
+         # to make the process canonical, the argument is included in the tuple

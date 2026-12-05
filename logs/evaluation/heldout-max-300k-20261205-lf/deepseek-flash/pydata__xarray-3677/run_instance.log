@@ -1,0 +1,55 @@
+2026-12-05 10:46:48,787 - INFO - Creating container for pydata__xarray-3677...
+2026-12-05 10:46:48,860 - INFO - Container for pydata__xarray-3677 created: 44a4e67336002fdea9770e31d45582cef06790ac6a3abd350b380dbf6ce7a8f3
+2026-12-05 10:46:49,045 - INFO - Container for pydata__xarray-3677 started: 44a4e67336002fdea9770e31d45582cef06790ac6a3abd350b380dbf6ce7a8f3
+2026-12-05 10:46:49,050 - INFO - Intermediate patch for pydata__xarray-3677 written to logs\evaluation\heldout-max-300k-20261205-lf\deepseek-flash\pydata__xarray-3677\patch.diff, now applying to container...
+2026-12-05 10:46:49,239 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-05 10:46:49,547 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-12-05 10:46:49,693 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-12-05 10:46:49,862 - INFO - >>>>> Applied Patch:
+(Stripping trailing CRs from patch; use --binary to disable.)
+patching file xarray/core/merge.py
+
+2026-12-05 10:46:49,934 - INFO - Git diff before:
+diff --git a/xarray/core/merge.py b/xarray/core/merge.py
+index 10c7804d..b509f96d 100644
+--- a/xarray/core/merge.py
++++ b/xarray/core/merge.py
+@@ -545,6 +545,11 @@ def merge_core(
+ 
+     _assert_compat_valid(compat)
+ 
++    from .dataarray import DataArray
++
++    objects = [
++        obj.to_dataset() if isinstance(obj, DataArray) else obj for obj in objects
++    ]
+     coerced = coerce_pandas_values(objects)
+     aligned = deep_align(
+         coerced, join=join, copy=False, indexes=indexes, fill_value=fill_value
+2026-12-05 10:46:49,948 - INFO - Eval script for pydata__xarray-3677 written to logs\evaluation\heldout-max-300k-20261205-lf\deepseek-flash\pydata__xarray-3677\eval.sh; copying to container...
+2026-12-05 10:47:11,340 - INFO - Test runtime: 21.31 seconds
+2026-12-05 10:47:11,345 - INFO - Test output for pydata__xarray-3677 written to logs\evaluation\heldout-max-300k-20261205-lf\deepseek-flash\pydata__xarray-3677\test_output.txt
+2026-12-05 10:47:11,400 - INFO - Git diff after:
+diff --git a/xarray/core/merge.py b/xarray/core/merge.py
+index 10c7804d..b509f96d 100644
+--- a/xarray/core/merge.py
++++ b/xarray/core/merge.py
+@@ -545,6 +545,11 @@ def merge_core(
+ 
+     _assert_compat_valid(compat)
+ 
++    from .dataarray import DataArray
++
++    objects = [
++        obj.to_dataset() if isinstance(obj, DataArray) else obj for obj in objects
++    ]
+     coerced = coerce_pandas_values(objects)
+     aligned = deep_align(
+         coerced, join=join, copy=False, indexes=indexes, fill_value=fill_value
+2026-12-05 10:47:11,400 - INFO - Grading answer for pydata__xarray-3677...
+2026-12-05 10:47:11,401 - INFO - report: {'pydata__xarray-3677': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': ['xarray/tests/test_merge.py::TestMergeMethod::test_merge_dataarray'], 'failure': []}, 'PASS_TO_PASS': {'success': ['xarray/tests/test_merge.py::TestMergeInternals::test_broadcast_dimension_size', 'xarray/tests/test_merge.py::TestMergeFunction::test_merge_arrays', 'xarray/tests/test_merge.py::TestMergeFunction::test_merge_datasets', 'xarray/tests/test_merge.py::TestMergeFunction::test_merge_dataarray_unnamed', 'xarray/tests/test_merge.py::TestMergeFunction::test_merge_dicts_simple', 'xarray/tests/test_merge.py::TestMergeFunction::test_merge_dicts_dims', 'xarray/tests/test_merge.py::TestMergeFunction::test_merge_error', 'xarray/tests/test_merge.py::TestMergeFunction::test_merge_alignment_error', 'xarray/tests/test_merge.py::TestMergeFunction::test_merge_wrong_input_error', 'xarray/tests/test_merge.py::TestMergeFunction::test_merge_no_conflicts_single_var', 'xarray/tests/test_merge.py::TestMergeFunction::test_merge_no_conflicts_multi_var', 'xarray/tests/test_merge.py::TestMergeFunction::test_merge_no_conflicts_preserve_attrs', 'xarray/tests/test_merge.py::TestMergeFunction::test_merge_no_conflicts_broadcast', 'xarray/tests/test_merge.py::TestMergeMethod::test_merge', 'xarray/tests/test_merge.py::TestMergeMethod::test_merge_broadcast_equals', 'xarray/tests/test_merge.py::TestMergeMethod::test_merge_compat', 'xarray/tests/test_merge.py::TestMergeMethod::test_merge_auto_align', 'xarray/tests/test_merge.py::TestMergeMethod::test_merge_fill_value[fill_value0]', 'xarray/tests/test_merge.py::TestMergeMethod::test_merge_fill_value[2]', 'xarray/tests/test_merge.py::TestMergeMethod::test_merge_fill_value[2.0]', 'xarray/tests/test_merge.py::TestMergeMethod::test_merge_no_conflicts'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for pydata__xarray-3677: resolved: True
+2026-12-05 10:47:11,405 - INFO - Attempting to stop container sweb.eval.pydata__xarray-3677.heldout-max-300k-20261205-lf...
+2026-12-05 10:47:27,000 - INFO - Container sweb.eval.pydata__xarray-3677.heldout-max-300k-20261205-lf stopped successfully.
+2026-12-05 10:47:27,000 - INFO - Attempting to remove container sweb.eval.pydata__xarray-3677.heldout-max-300k-20261205-lf...
+2026-12-05 10:47:27,217 - INFO - Container sweb.eval.pydata__xarray-3677.heldout-max-300k-20261205-lf removed successfully.

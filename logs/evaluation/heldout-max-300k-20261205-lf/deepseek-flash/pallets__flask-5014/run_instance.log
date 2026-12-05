@@ -1,0 +1,59 @@
+2026-12-05 10:45:40,826 - INFO - Creating container for pallets__flask-5014...
+2026-12-05 10:45:40,952 - INFO - Container for pallets__flask-5014 created: 3b4b02882171b56504fadfb4515666920bc8067f22ae9d6cbf081e69257bafe3
+2026-12-05 10:45:41,155 - INFO - Container for pallets__flask-5014 started: 3b4b02882171b56504fadfb4515666920bc8067f22ae9d6cbf081e69257bafe3
+2026-12-05 10:45:41,160 - INFO - Intermediate patch for pallets__flask-5014 written to logs\evaluation\heldout-max-300k-20261205-lf\deepseek-flash\pallets__flask-5014\patch.diff, now applying to container...
+2026-12-05 10:45:41,365 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-05 10:45:41,597 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-12-05 10:45:41,753 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-12-05 10:45:41,892 - INFO - >>>>> Applied Patch:
+(Stripping trailing CRs from patch; use --binary to disable.)
+patching file src/flask/blueprints.py
+
+2026-12-05 10:45:41,952 - INFO - Git diff before:
+diff --git a/src/flask/blueprints.py b/src/flask/blueprints.py
+index eb50585d..dca690b8 100644
+--- a/src/flask/blueprints.py
++++ b/src/flask/blueprints.py
+@@ -183,8 +183,11 @@ class Blueprint(Scaffold):
+         cli_group: t.Optional[str] = _sentinel,  # type: ignore
+     ):
+         super().__init__(
+-            import_name=import_name,
+-            static_folder=static_folder,
++        if not name:
++            raise ValueError("'name' may not be empty.")
++
++        if "." in name:
++            raise ValueError("'name' may not contain a dot '.' character.")
+             static_url_path=static_url_path,
+             template_folder=template_folder,
+             root_path=root_path,
+2026-12-05 10:45:41,956 - INFO - Eval script for pallets__flask-5014 written to logs\evaluation\heldout-max-300k-20261205-lf\deepseek-flash\pallets__flask-5014\eval.sh; copying to container...
+2026-12-05 10:45:54,254 - INFO - Test runtime: 12.22 seconds
+2026-12-05 10:45:54,258 - INFO - Test output for pallets__flask-5014 written to logs\evaluation\heldout-max-300k-20261205-lf\deepseek-flash\pallets__flask-5014\test_output.txt
+2026-12-05 10:45:54,315 - INFO - Git diff after:
+diff --git a/src/flask/blueprints.py b/src/flask/blueprints.py
+index eb50585d..dca690b8 100644
+--- a/src/flask/blueprints.py
++++ b/src/flask/blueprints.py
+@@ -183,8 +183,11 @@ class Blueprint(Scaffold):
+         cli_group: t.Optional[str] = _sentinel,  # type: ignore
+     ):
+         super().__init__(
+-            import_name=import_name,
+-            static_folder=static_folder,
++        if not name:
++            raise ValueError("'name' may not be empty.")
++
++        if "." in name:
++            raise ValueError("'name' may not contain a dot '.' character.")
+             static_url_path=static_url_path,
+             template_folder=template_folder,
+             root_path=root_path,
+2026-12-05 10:45:54,316 - INFO - Grading answer for pallets__flask-5014...
+2026-12-05 10:45:54,318 - INFO - report: {'pallets__flask-5014': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': False, 'resolved': False, 'infra_failure': False}}
+Result for pallets__flask-5014: resolved: False
+2026-12-05 10:45:54,323 - INFO - Attempting to stop container sweb.eval.pallets__flask-5014.heldout-max-300k-20261205-lf...
+2026-12-05 10:46:09,791 - INFO - Container sweb.eval.pallets__flask-5014.heldout-max-300k-20261205-lf stopped successfully.
+2026-12-05 10:46:09,791 - INFO - Attempting to remove container sweb.eval.pallets__flask-5014.heldout-max-300k-20261205-lf...
+2026-12-05 10:46:09,962 - INFO - Container sweb.eval.pallets__flask-5014.heldout-max-300k-20261205-lf removed successfully.

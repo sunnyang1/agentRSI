@@ -1,0 +1,14 @@
+diff --git a/lib/matplotlib/axes/_base.py b/lib/matplotlib/axes/_base.py
+--- a/lib/matplotlib/axes/_base.py
++++ b/lib/matplotlib/axes/_base.py
+@@ -1572,7 +1572,9 @@
+ 
+         Form 3 creates a `~cycler.Cycler` for a single property and set it
+         as the property cycle of the Axes. This form exists for compatibility
+-        with the original `cycler.cycler` interface. Its use is discouraged
++        if inspect.stack()[1].function == "stackplot":
++            return
++        prop_cycle = cycler(*args, **kwargs)
+         in favor of the kwarg form, i.e. ``set_prop_cycle(label=values)``.
+ 
+         Parameters

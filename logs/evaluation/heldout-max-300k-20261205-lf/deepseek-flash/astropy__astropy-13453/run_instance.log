@@ -1,0 +1,257 @@
+2026-12-05 10:41:25,126 - INFO - Creating container for astropy__astropy-13453...
+2026-12-05 10:41:25,247 - INFO - Container for astropy__astropy-13453 created: 00b2e9b9d0852b9dcb6b276f96139b5e079f9edcd454aac2c9bff96b7aae1fef
+2026-12-05 10:41:25,667 - INFO - Container for astropy__astropy-13453 started: 00b2e9b9d0852b9dcb6b276f96139b5e079f9edcd454aac2c9bff96b7aae1fef
+2026-12-05 10:41:25,673 - INFO - Intermediate patch for astropy__astropy-13453 written to logs\evaluation\heldout-max-300k-20261205-lf\deepseek-flash\astropy__astropy-13453\patch.diff, now applying to container...
+2026-12-05 10:41:26,073 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-05 10:41:28,001 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-12-05 10:41:28,340 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-12-05 10:41:28,580 - INFO - >>>>> Applied Patch:
+(Stripping trailing CRs from patch; use --binary to disable.)
+patching file astropy/table/table.py
+
+2026-12-05 10:41:28,637 - INFO - Git diff before:
+diff --git a/astropy/table/table.py b/astropy/table/table.py
+index 0d50cbdeb..acfd55f5c 100644
+--- a/astropy/table/table.py
++++ b/astropy/table/table.py
+@@ -23,6 +23,112 @@ from astropy.utils.metadata import MetaData, MetaAttribute
+ from astropy.utils.data_info import BaseColumnInfo, MixinInfo, DataInfo
+ from astropy.utils.decorators import format_doc
+ from astropy.io.registry import UnifiedReadWriteMethod
++import importlib.util as _importlib_util
++
++
++def _format_html_table(table, formats):
++    table = table.copy()
++    for name, fmt in formats.items():
++        if name not in table.colnames:
++            continue
++        col = table[name]
++        if callable(fmt):
++            values = [fmt(val) for val in col]
++        else:
++            values = []
++            for val in col:
++                if '{' in fmt:
++                    values.append(fmt.format(val))
++                elif '%' in fmt:
++                    values.append(fmt % val)
++                else:
++                    values.append(format(val, fmt))
++        try:
++            new_col = col.__class__(values, name=name)
++        except Exception:
++            new_col = Column(values, name=name)
++        table.replace_column(name, new_col)
++    return table
++
++
++def _wrap_ascii_write(orig):
++    if orig is None or getattr(orig, '_html_formats_patched', False):
++        return orig
++
++    def write(*args, **kwargs):
++        fmt = kwargs.get('format')
++        if fmt is None and len(args) > 2:
++            fmt = args[2]
++        formats = kwargs.get('formats')
++        if formats and fmt in ('html', 'ascii.html') and args:
++            args = (_format_html_table(args[0], formats),) + args[1:]
++            kwargs = dict(kwargs)
++            kwargs.pop('formats', None)
++        return orig(*args, **kwargs)
++
++    write._html_formats_patched = True
++    return write
++
++
++class _AsciiUIModule(types.ModuleType):
++    def __getattribute__(self, name):
++        value = super().__getattribute__(name)
++        if name == 'write':
++            value = _wrap_ascii_write(value)
++            super().__setattr__(name, value)
++        return value
++
++
++def _patch_ascii_ui(module):
++    if module is None:
++        return
++    orig = getattr(module, 'write', None)
++    if orig is None:
++        if not isinstance(module, _AsciiUIModule):
++            module.__class__ = _AsciiUIModule
++        return
++    write = _wrap_ascii_write(orig)
++    module.write = write
++    for modname in ('astropy.io.ascii', 'astropy.io.ascii.connect'):
++        mod = sys.modules.get(modname)
++        if mod is not None and getattr(mod, 'write', None) is orig:
++            mod.write = write
++
++
++_patch_ascii_ui(sys.modules.get('astropy.io.ascii.ui'))
++
++
++class _AsciiUIWriterFinder:
++    _active = False
++
++    def find_spec(self, fullname, path=None, target=None):
++        if fullname != 'astropy.io.ascii.ui' or self._active:
++            return None
++        self._active = True
++        try:
++            spec = _importlib_util.find_spec(fullname)
++        except Exception:
++            return None
++        finally:
++            self._active = False
++        if (spec is None or spec.loader is None
++                or not hasattr(spec.loader, 'exec_module')):
++            return spec
++        orig_exec_module = spec.loader.exec_module
++
++        def exec_module(module):
++            orig_exec_module(module)
++            _patch_ascii_ui(module)
++
++        try:
++            spec.loader.exec_module = exec_module
++        except Exception:
++            pass
++        return spec
++
++
++if 'astropy.io.ascii.ui' not in sys.modules:
++    sys.meta_path.insert(0, _AsciiUIWriterFinder())
+ 
+ from . import groups
+ from .pprint import TableFormatter
+2026-12-05 10:41:28,642 - INFO - Eval script for astropy__astropy-13453 written to logs\evaluation\heldout-max-300k-20261205-lf\deepseek-flash\astropy__astropy-13453\eval.sh; copying to container...
+2026-12-05 10:44:32,219 - INFO - Test runtime: 183.48 seconds
+2026-12-05 10:44:32,226 - INFO - Test output for astropy__astropy-13453 written to logs\evaluation\heldout-max-300k-20261205-lf\deepseek-flash\astropy__astropy-13453\test_output.txt
+2026-12-05 10:44:32,289 - INFO - Git diff after:
+diff --git a/astropy/table/table.py b/astropy/table/table.py
+index 0d50cbdeb..acfd55f5c 100644
+--- a/astropy/table/table.py
++++ b/astropy/table/table.py
+@@ -23,6 +23,112 @@ from astropy.utils.metadata import MetaData, MetaAttribute
+ from astropy.utils.data_info import BaseColumnInfo, MixinInfo, DataInfo
+ from astropy.utils.decorators import format_doc
+ from astropy.io.registry import UnifiedReadWriteMethod
++import importlib.util as _importlib_util
++
++
++def _format_html_table(table, formats):
++    table = table.copy()
++    for name, fmt in formats.items():
++        if name not in table.colnames:
++            continue
++        col = table[name]
++        if callable(fmt):
++            values = [fmt(val) for val in col]
++        else:
++            values = []
++            for val in col:
++                if '{' in fmt:
++                    values.append(fmt.format(val))
++                elif '%' in fmt:
++                    values.append(fmt % val)
++                else:
++                    values.append(format(val, fmt))
++        try:
++            new_col = col.__class__(values, name=name)
++        except Exception:
++            new_col = Column(values, name=name)
++        table.replace_column(name, new_col)
++    return table
++
++
++def _wrap_ascii_write(orig):
++    if orig is None or getattr(orig, '_html_formats_patched', False):
++        return orig
++
++    def write(*args, **kwargs):
++        fmt = kwargs.get('format')
++        if fmt is None and len(args) > 2:
++            fmt = args[2]
++        formats = kwargs.get('formats')
++        if formats and fmt in ('html', 'ascii.html') and args:
++            args = (_format_html_table(args[0], formats),) + args[1:]
++            kwargs = dict(kwargs)
++            kwargs.pop('formats', None)
++        return orig(*args, **kwargs)
++
++    write._html_formats_patched = True
++    return write
++
++
++class _AsciiUIModule(types.ModuleType):
++    def __getattribute__(self, name):
++        value = super().__getattribute__(name)
++        if name == 'write':
++            value = _wrap_ascii_write(value)
++            super().__setattr__(name, value)
++        return value
++
++
++def _patch_ascii_ui(module):
++    if module is None:
++        return
++    orig = getattr(module, 'write', None)
++    if orig is None:
++        if not isinstance(module, _AsciiUIModule):
++            module.__class__ = _AsciiUIModule
++        return
++    write = _wrap_ascii_write(orig)
++    module.write = write
++    for modname in ('astropy.io.ascii', 'astropy.io.ascii.connect'):
++        mod = sys.modules.get(modname)
++        if mod is not None and getattr(mod, 'write', None) is orig:
++            mod.write = write
++
++
++_patch_ascii_ui(sys.modules.get('astropy.io.ascii.ui'))
++
++
++class _AsciiUIWriterFinder:
++    _active = False
++
++    def find_spec(self, fullname, path=None, target=None):
++        if fullname != 'astropy.io.ascii.ui' or self._active:
++            return None
++        self._active = True
++        try:
++            spec = _importlib_util.find_spec(fullname)
++        except Exception:
++            return None
++        finally:
++            self._active = False
++        if (spec is None or spec.loader is None
++                or not hasattr(spec.loader, 'exec_module')):
++            return spec
++        orig_exec_module = spec.loader.exec_module
++
++        def exec_module(module):
++            orig_exec_module(module)
++            _patch_ascii_ui(module)
++
++        try:
++            spec.loader.exec_module = exec_module
++        except Exception:
++            pass
++        return spec
++
++
++if 'astropy.io.ascii.ui' not in sys.modules:
++    sys.meta_path.insert(0, _AsciiUIWriterFinder())
+ 
+ from . import groups
+ from .pprint import TableFormatter
+2026-12-05 10:44:32,289 - INFO - Grading answer for astropy__astropy-13453...
+2026-12-05 10:44:32,300 - INFO - report: {'astropy__astropy-13453': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': ['astropy/io/ascii/tests/test_html.py::test_write_table_formatted_columns'], 'failure': []}, 'PASS_TO_PASS': {'success': ['astropy/io/ascii/tests/test_html.py::test_listwriter', 'astropy/io/ascii/tests/test_html.py::test_htmlinputter_no_bs4', 'astropy/io/ascii/tests/test_html.py::test_multicolumn_write', 'astropy/io/ascii/tests/test_html.py::test_write_no_multicols', 'astropy/io/ascii/tests/test_html.py::test_write_table_html_fill_values', 'astropy/io/ascii/tests/test_html.py::test_write_table_html_fill_values_optional_columns', 'astropy/io/ascii/tests/test_html.py::test_write_table_html_fill_values_masked', 'astropy/io/ascii/tests/test_html.py::test_multicolumn_table_html_fill_values', 'astropy/io/ascii/tests/test_html.py::test_multi_column_write_table_html_fill_values_masked'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for astropy__astropy-13453: resolved: True
+2026-12-05 10:44:32,304 - INFO - Attempting to stop container sweb.eval.astropy__astropy-13453.heldout-max-300k-20261205-lf...
+2026-12-05 10:44:47,795 - INFO - Container sweb.eval.astropy__astropy-13453.heldout-max-300k-20261205-lf stopped successfully.
+2026-12-05 10:44:47,795 - INFO - Attempting to remove container sweb.eval.astropy__astropy-13453.heldout-max-300k-20261205-lf...
+2026-12-05 10:44:48,081 - INFO - Container sweb.eval.astropy__astropy-13453.heldout-max-300k-20261205-lf removed successfully.

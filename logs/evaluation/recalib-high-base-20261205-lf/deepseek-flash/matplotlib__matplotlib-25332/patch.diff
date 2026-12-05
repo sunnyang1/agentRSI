@@ -1,0 +1,44 @@
+diff --git a/lib/matplotlib/__init__.py b/lib/matplotlib/__init__.py
+--- a/lib/matplotlib/__init__.py
++++ b/lib/matplotlib/__init__.py
+@@ -132,6 +132,40 @@
+ from matplotlib.cbook import sanitize_sequence
+ from matplotlib._api import MatplotlibDeprecationWarning
+ from matplotlib.rcsetup import validate_backend, cycler
++
++
++def _make_grouper_picklable():
++    import weakref
++
++    def resolve(obj):
++        if isinstance(obj, weakref.ReferenceType):
++            return obj()
++        if isinstance(obj, weakref.WeakSet):
++            return {resolve(item) for item in obj}
++        if isinstance(obj, (weakref.WeakKeyDictionary,
++                            weakref.WeakValueDictionary)):
++            return {resolve(key): resolve(value) for key, value in obj.items()}
++        if isinstance(obj, dict):
++            return {resolve(key): resolve(value) for key, value in obj.items()}
++        if isinstance(obj, (set, frozenset)):
++            return {resolve(item) for item in obj}
++        if isinstance(obj, list):
++            return [resolve(item) for item in obj]
++        if isinstance(obj, tuple):
++            return tuple(resolve(item) for item in obj)
++        return obj
++
++    def getstate(self):
++        return {name: resolve(value) for name, value in vars(self).items()}
++
++    def setstate(self, state):
++        self.__dict__.update(state)
++
++    cbook.Grouper.__getstate__ = getstate
++    cbook.Grouper.__setstate__ = setstate
++
++
++_make_grouper_picklable()
+ 
+ 
+ _log = logging.getLogger(__name__)

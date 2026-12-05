@@ -1,0 +1,15 @@
+diff --git a/xarray/core/merge.py b/xarray/core/merge.py
+--- a/xarray/core/merge.py
++++ b/xarray/core/merge.py
+@@ -545,6 +545,11 @@
+ 
+     _assert_compat_valid(compat)
+ 
++    from .dataarray import DataArray
++
++    objects = [
++        obj.to_dataset() if isinstance(obj, DataArray) else obj for obj in objects
++    ]
+     coerced = coerce_pandas_values(objects)
+     aligned = deep_align(
+         coerced, join=join, copy=False, indexes=indexes, fill_value=fill_value

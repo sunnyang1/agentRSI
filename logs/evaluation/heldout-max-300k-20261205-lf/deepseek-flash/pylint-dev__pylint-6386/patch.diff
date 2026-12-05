@@ -1,0 +1,12 @@
+diff --git a/pylint/config/utils.py b/pylint/config/utils.py
+--- a/pylint/config/utils.py
++++ b/pylint/config/utils.py
+@@ -52,7 +52,7 @@
+         flags += [f"-{optdict['short']}"]
+ 
+     # Get the action type
+-    action = optdict.get("action", "store")
++    action = "store_true" if opt == "verbose" else optdict.get("action", "store")
+ 
+     if action == "store_true":
+         return _StoreTrueArgument(

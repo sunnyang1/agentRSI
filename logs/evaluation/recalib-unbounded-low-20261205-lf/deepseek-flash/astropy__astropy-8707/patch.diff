@@ -1,0 +1,50 @@
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -37,7 +37,20 @@
+ __doctest_skip__ = ['Header', 'Header.*']
+ 
+ 
+-class Header:
++class _HeaderMeta(type):
++    def __new__(mcls, name, bases, namespace):
++        cls = super().__new__(mcls, name, bases, namespace)
++        if 'fromstring' in namespace:
++            method = namespace['fromstring'].__func__
++            def fromstring(cls, data, sep=''):
++                if isinstance(data, bytes):
++                    data = decode_ascii(data)
++                return method(cls, data, sep)
++            cls.fromstring = classmethod(fromstring)
++        return cls
++
++
++class Header(metaclass=_HeaderMeta):
+     """
+     FITS header class.  This class exposes both a dict-like interface and a
+     list-like interface to FITS headers.
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -39,7 +39,20 @@
+ UNDEFINED = Undefined()
+ 
+ 
+-class Card(_Verify):
++class _CardMeta(type):
++    def __new__(mcls, name, bases, namespace):
++        cls = super().__new__(mcls, name, bases, namespace)
++        if 'fromstring' in namespace:
++            method = namespace['fromstring'].__func__
++            def fromstring(cls, image):
++                if isinstance(image, bytes):
++                    image = image.decode('ascii')
++                return method(cls, image)
++            cls.fromstring = classmethod(fromstring)
++        return cls
++
++
++class Card(_Verify, metaclass=_CardMeta):
+ 
+     length = CARD_LENGTH
+     """The length of a Card image; should always be 80 for valid FITS files."""

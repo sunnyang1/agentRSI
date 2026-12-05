@@ -1,0 +1,34 @@
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -184,8 +184,11 @@
+         self._rawvalue = None
+ 
+         if not (keyword is not None and value is not None and
+-                self._check_if_rvkc(keyword, value)):
+-            # If _check_if_rvkc passes, it will handle setting the keyword and
++        if isinstance(image, bytes):
++            image = image.decode('ascii')
++
++        if len(image) < len(BLANK_CARD):
++            image = image.ljust(len(BLANK_CARD))
+             # value
+             if keyword is not None:
+                 self.keyword = keyword
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -248,8 +248,11 @@
+             indices.remove(idx)
+             if not indices:
+                 del self._rvkc_indices[card.rawkeyword]
+-
+-        # We also need to update all other indices
++        if isinstance(data, bytes):
++            data = data.decode('ascii')
++
++        # If the string is padded with spaces, strip them off
++        data = data.rstrip()
+         self._updateindices(idx, increment=False)
+         self._modified = True
+ 

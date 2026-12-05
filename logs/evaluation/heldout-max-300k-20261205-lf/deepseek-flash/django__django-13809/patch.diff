@@ -1,0 +1,31 @@
+diff --git a/django/core/management/commands/runserver.py b/django/core/management/commands/runserver.py
+--- a/django/core/management/commands/runserver.py
++++ b/django/core/management/commands/runserver.py
+@@ -51,6 +51,27 @@
+             '--noreload', action='store_false', dest='use_reloader',
+             help='Tells Django to NOT use the auto-reloader.',
+         )
++        parser.add_argument(
++            '--skip-checks', action='store_true',
++            help='Skip system checks.',
++        )
++        original_inner_run = self.inner_run
++
++        def inner_run(*args, **options):
++            if not options.get('skip_checks'):
++                return original_inner_run(*args, **options)
++            check, write = self.check, self.stdout.write
++            self.check = lambda *args, **kwargs: None
++            self.stdout.write = lambda msg='', *args, **kwargs: (
++                None if msg.startswith('Performing system checks...')
++                else write(msg, *args, **kwargs)
++            )
++            try:
++                return original_inner_run(*args, **options)
++            finally:
++                self.check, self.stdout.write = check, write
++
++        self.inner_run = inner_run
+ 
+     def execute(self, *args, **options):
+         if options['no_color']:

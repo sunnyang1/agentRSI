@@ -1,0 +1,93 @@
+2026-12-04 03:53:37,969 - INFO - Creating container for astropy__astropy-8707...
+2026-12-04 03:53:38,139 - INFO - Container for astropy__astropy-8707 created: 38a4bd12590d3d16f4af5f0305fc4b805bd1e9c36e998496253c671abbdfaae8
+2026-12-04 03:53:38,348 - INFO - Container for astropy__astropy-8707 started: 38a4bd12590d3d16f4af5f0305fc4b805bd1e9c36e998496253c671abbdfaae8
+2026-12-04 03:53:38,359 - INFO - Intermediate patch for astropy__astropy-8707 written to logs\evaluation\recalib2-base-49267fab-lf\deepseek-flash\astropy__astropy-8707\patch.diff, now applying to container...
+2026-12-04 03:53:38,760 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-04 03:53:39,453 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-12-04 03:53:40,004 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-12-04 03:53:40,517 - INFO - >>>>> Applied Patch:
+(Stripping trailing CRs from patch; use --binary to disable.)
+patching file astropy/io/fits/card.py
+(Stripping trailing CRs from patch; use --binary to disable.)
+patching file astropy/io/fits/header.py
+
+2026-12-04 03:53:40,707 - INFO - Git diff before:
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+index 8c1ac5d73..f7d436527 100644
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -184,8 +184,11 @@ class Card(_Verify):
+         self._rawvalue = None
+ 
+         if not (keyword is not None and value is not None and
+-                self._check_if_rvkc(keyword, value)):
+-            # If _check_if_rvkc passes, it will handle setting the keyword and
++        if isinstance(image, bytes):
++            image = image.decode('ascii')
++
++        if len(image) < len(BLANK_CARD):
++            image = image.ljust(len(BLANK_CARD))
+             # value
+             if keyword is not None:
+                 self.keyword = keyword
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+index ad07e6d52..05f45b5c4 100644
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -248,8 +248,11 @@ class Header:
+             indices.remove(idx)
+             if not indices:
+                 del self._rvkc_indices[card.rawkeyword]
++        if isinstance(data, bytes):
++            data = data.decode('ascii')
+ 
+-        # We also need to update all other indices
++        # If the string is padded with spaces, strip them off
++        data = data.rstrip()
+         self._updateindices(idx, increment=False)
+         self._modified = True
+2026-12-04 03:53:40,710 - INFO - Eval script for astropy__astropy-8707 written to logs\evaluation\recalib2-base-49267fab-lf\deepseek-flash\astropy__astropy-8707\eval.sh; copying to container...
+2026-12-04 03:55:06,767 - INFO - Test runtime: 85.82 seconds
+2026-12-04 03:55:06,770 - INFO - Test output for astropy__astropy-8707 written to logs\evaluation\recalib2-base-49267fab-lf\deepseek-flash\astropy__astropy-8707\test_output.txt
+2026-12-04 03:55:06,884 - INFO - Git diff after:
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+index 8c1ac5d73..f7d436527 100644
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -184,8 +184,11 @@ class Card(_Verify):
+         self._rawvalue = None
+ 
+         if not (keyword is not None and value is not None and
+-                self._check_if_rvkc(keyword, value)):
+-            # If _check_if_rvkc passes, it will handle setting the keyword and
++        if isinstance(image, bytes):
++            image = image.decode('ascii')
++
++        if len(image) < len(BLANK_CARD):
++            image = image.ljust(len(BLANK_CARD))
+             # value
+             if keyword is not None:
+                 self.keyword = keyword
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+index ad07e6d52..05f45b5c4 100644
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -248,8 +248,11 @@ class Header:
+             indices.remove(idx)
+             if not indices:
+                 del self._rvkc_indices[card.rawkeyword]
++        if isinstance(data, bytes):
++            data = data.decode('ascii')
+ 
+-        # We also need to update all other indices
++        # If the string is padded with spaces, strip them off
++        data = data.rstrip()
+         self._updateindices(idx, increment=False)
+         self._modified = True
+2026-12-04 03:55:06,884 - INFO - Grading answer for astropy__astropy-8707...
+2026-12-04 03:55:06,889 - INFO - report: {'astropy__astropy-8707': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_card_from_bytes']}, 'PASS_TO_PASS': {'success': [], 'failure': ['astropy/io/fits/tests/test_header.py::test_shallow_copy', 'astropy/io/fits/tests/test_header.py::test_init_with_header', 'astropy/io/fits/tests/test_header.py::test_init_with_dict', 'astropy/io/fits/tests/test_header.py::test_init_with_ordereddict', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_rename_keyword', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_card_constructor_default_args', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_string_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_boolean_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_long_integer_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_floating_point_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_complex_value_card']}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for astropy__astropy-8707: resolved: False
+2026-12-04 03:55:06,891 - INFO - Attempting to stop container sweb.eval.astropy__astropy-8707.recalib2-base-49267fab-lf...
+2026-12-04 03:55:22,278 - INFO - Container sweb.eval.astropy__astropy-8707.recalib2-base-49267fab-lf stopped successfully.
+2026-12-04 03:55:22,278 - INFO - Attempting to remove container sweb.eval.astropy__astropy-8707.recalib2-base-49267fab-lf...
+2026-12-04 03:55:22,502 - INFO - Container sweb.eval.astropy__astropy-8707.recalib2-base-49267fab-lf removed successfully.

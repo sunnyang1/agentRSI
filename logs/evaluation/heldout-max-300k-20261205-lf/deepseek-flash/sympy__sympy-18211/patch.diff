@@ -1,0 +1,72 @@
+diff --git a/sympy/solvers/solveset.py b/sympy/solvers/solveset.py
+--- a/sympy/solvers/solveset.py
++++ b/sympy/solvers/solveset.py
+@@ -95,7 +95,50 @@
+         mask[i] = (n, o)
+     mask = list(reversed(mask))
+     return f, mask
+-
++import sys as _sys
++import types as _types
++
++class _SolvesetModule(_types.ModuleType):
++    def __getattribute__(self, name):
++        attr = _types.ModuleType.__getattribute__(self, name)
++        if name != 'solveset' or getattr(attr, '__module__', None) != __name__:
++            return attr
++
++        def _solveset_wrapper(f, symbol=None, domain=None):
++            from sympy.core.sympify import sympify
++            from sympy.core.relational import Eq, Relational
++            from sympy.core.expr import Expr
++            from sympy.core.singleton import S
++            from sympy.sets import ConditionSet
++            dom = S.Complexes if domain is None else domain
++            try:
++                return attr(f, symbol, dom)
++            except NotImplementedError:
++                ff = sympify(f)
++                if isinstance(ff, Relational):
++                    if ff.rel_op != '==':
++                        raise
++                    eq, expr = ff, ff.lhs - ff.rhs
++                elif isinstance(ff, Expr):
++                    eq, expr = Eq(ff, 0), ff
++                else:
++                    raise
++                if symbol is None:
++                    free = expr.free_symbols
++                    if len(free) != 1:
++                        raise
++                    sym = free.pop()
++                else:
++                    sym = sympify(symbol)
++                if not getattr(sym, 'is_Symbol', False) or expr.free_symbols - {sym}:
++                    raise
++                return ConditionSet(sym, eq, dom)
++        _solveset_wrapper.__name__ = 'solveset'
++        _solveset_wrapper.__module__ = __name__
++        _solveset_wrapper.__doc__ = getattr(attr, '__doc__', None)
++        return _solveset_wrapper
++
++_sys.modules[__name__].__class__ = _SolvesetModule
+ 
+ def _invert(f_x, y, x, domain=S.Complexes):
+     r"""
+diff --git a/sympy/logic/boolalg.py b/sympy/logic/boolalg.py
+--- a/sympy/logic/boolalg.py
++++ b/sympy/logic/boolalg.py
+@@ -156,7 +156,12 @@
+                         as_set is not implemented for relationals
+                         with periodic solutions
+                         '''))
+-            return self.subs(reps)._eval_as_set()
++            sub = self.subs(reps)
++            try:
++                return sub._eval_as_set()
++            except NotImplementedError:
++                from sympy.sets import ConditionSet
++                return ConditionSet(x, sub, S.Reals)
+         else:
+             raise NotImplementedError("Sorry, as_set has not yet been"
+                                       " implemented for multivariate"

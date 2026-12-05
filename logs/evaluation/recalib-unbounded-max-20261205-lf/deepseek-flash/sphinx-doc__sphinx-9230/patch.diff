@@ -1,0 +1,47 @@
+diff --git a/sphinx/application.py b/sphinx/application.py
+--- a/sphinx/application.py
++++ b/sphinx/application.py
+@@ -50,8 +50,43 @@
+ from sphinx.util.logging import prefixed_warnings
+ from sphinx.util.osutil import abspath, ensuredir, relpath
+ from sphinx.util.tags import Tags
++from sphinx.util.tags import Tags
+ from sphinx.util.typing import RoleFunction, TitleGetter
+ 
++
++def _install_docfields_workaround() -> None:
++    from sphinx.util import docfields
++
++    original_transform = docfields.DocFieldTransformer.transform
++
++    def transform(self, node):
++        for field in node:
++            if len(field[0]) != 1 or not isinstance(field[0][0], nodes.Text):
++                continue
++            parts = field[0].astext().split(None, 1)
++            if len(parts) != 2:
++                continue
++            type_and_arg = parts[1].rsplit(None, 1)
++            if len(type_and_arg) == 2 and ' ' in type_and_arg[0]:
++                masked_type = type_and_arg[0].replace(' ', '\ue000')
++                field[0].children[0] = nodes.Text('%s %s %s' % (parts[0], masked_type,
++                                                                type_and_arg[1]))
++        result = original_transform(self, node)
++        target = result or node
++        for text in list(target.findall(nodes.Text)):
++            value = text.astext()
++            if '\ue000' in value:
++                text.parent.replace(text, nodes.Text(value.replace('\ue000', ' ')))
++        for element in list(target.findall(nodes.Element)):
++            for key, value in element.attributes.items():
++                if isinstance(value, str) and '\ue000' in value:
++                    element.attributes[key] = value.replace('\ue000', ' ')
++        return result
++
++    docfields.DocFieldTransformer.transform = transform
++
++
++_install_docfields_workaround()
+ if TYPE_CHECKING:
+     from docutils.nodes import Node  # NOQA
+ 

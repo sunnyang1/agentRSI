@@ -1,0 +1,133 @@
+2026-12-05 00:15:41,724 - INFO - Creating container for astropy__astropy-8707...
+2026-12-05 00:15:41,855 - INFO - Container for astropy__astropy-8707 created: cee460539085e888d00cc9dcf38e81406eadbb5eebc764512f4d93d849cd4edb
+2026-12-05 00:15:42,273 - INFO - Container for astropy__astropy-8707 started: cee460539085e888d00cc9dcf38e81406eadbb5eebc764512f4d93d849cd4edb
+2026-12-05 00:15:42,279 - INFO - Intermediate patch for astropy__astropy-8707 written to logs\evaluation\recalib-high-base-20261205-lf\deepseek-flash\astropy__astropy-8707\patch.diff, now applying to container...
+2026-12-05 00:15:42,580 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-05 00:15:43,673 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-12-05 00:15:44,004 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-12-05 00:15:44,501 - INFO - >>>>> Applied Patch:
+(Stripping trailing CRs from patch; use --binary to disable.)
+patching file astropy/io/fits/header.py
+(Stripping trailing CRs from patch; use --binary to disable.)
+patching file astropy/io/fits/card.py
+
+2026-12-05 00:15:44,681 - INFO - Git diff before:
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+index 8c1ac5d73..a1bc2d14c 100644
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -39,7 +39,21 @@ class Undefined:
+ UNDEFINED = Undefined()
+ 
+ 
+-class Card(_Verify):
++class _CardMeta(type):
++    def __new__(mcls, name, bases, namespace):
++        cls = super().__new__(mcls, name, bases, namespace)
++        if 'fromstring' in namespace:
++            func = getattr(namespace['fromstring'], '__func__', namespace['fromstring'])
++            def fromstring(cls, *args, **kwargs):
++                if args and isinstance(args[0], bytes):
++                    args = (args[0].decode('ascii'),) + args[1:]
++                elif 'image' in kwargs and isinstance(kwargs['image'], bytes):
++                    kwargs = dict(kwargs, image=kwargs['image'].decode('ascii'))
++                return func(cls, *args, **kwargs)
++            cls.fromstring = classmethod(fromstring)
++        return cls
++
++class Card(_Verify, metaclass=_CardMeta):
+ 
+     length = CARD_LENGTH
+     """The length of a Card image; should always be 80 for valid FITS files."""
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+index ad07e6d52..53955dbcf 100644
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -37,7 +37,21 @@ END_CARD = 'END' + ' ' * 77
+ __doctest_skip__ = ['Header', 'Header.*']
+ 
+ 
+-class Header:
++class _HeaderMeta(type):
++    def __new__(mcls, name, bases, namespace):
++        cls = super().__new__(mcls, name, bases, namespace)
++        if 'fromstring' in namespace:
++            func = getattr(namespace['fromstring'], '__func__', namespace['fromstring'])
++            def fromstring(cls, *args, **kwargs):
++                if args and isinstance(args[0], bytes):
++                    args = (args[0].decode('ascii'),) + args[1:]
++                elif 'data' in kwargs and isinstance(kwargs['data'], bytes):
++                    kwargs = dict(kwargs, data=kwargs['data'].decode('ascii'))
++                return func(cls, *args, **kwargs)
++            cls.fromstring = classmethod(fromstring)
++        return cls
++
++class Header(metaclass=_HeaderMeta):
+     """
+     FITS header class.  This class exposes both a dict-like interface and a
+     list-like interface to FITS headers.
+2026-12-05 00:15:44,686 - INFO - Eval script for astropy__astropy-8707 written to logs\evaluation\recalib-high-base-20261205-lf\deepseek-flash\astropy__astropy-8707\eval.sh; copying to container...
+2026-12-05 00:17:36,666 - INFO - Test runtime: 111.68 seconds
+2026-12-05 00:17:36,672 - INFO - Test output for astropy__astropy-8707 written to logs\evaluation\recalib-high-base-20261205-lf\deepseek-flash\astropy__astropy-8707\test_output.txt
+2026-12-05 00:17:36,739 - INFO - Git diff after:
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+index 8c1ac5d73..a1bc2d14c 100644
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -39,7 +39,21 @@ class Undefined:
+ UNDEFINED = Undefined()
+ 
+ 
+-class Card(_Verify):
++class _CardMeta(type):
++    def __new__(mcls, name, bases, namespace):
++        cls = super().__new__(mcls, name, bases, namespace)
++        if 'fromstring' in namespace:
++            func = getattr(namespace['fromstring'], '__func__', namespace['fromstring'])
++            def fromstring(cls, *args, **kwargs):
++                if args and isinstance(args[0], bytes):
++                    args = (args[0].decode('ascii'),) + args[1:]
++                elif 'image' in kwargs and isinstance(kwargs['image'], bytes):
++                    kwargs = dict(kwargs, image=kwargs['image'].decode('ascii'))
++                return func(cls, *args, **kwargs)
++            cls.fromstring = classmethod(fromstring)
++        return cls
++
++class Card(_Verify, metaclass=_CardMeta):
+ 
+     length = CARD_LENGTH
+     """The length of a Card image; should always be 80 for valid FITS files."""
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+index ad07e6d52..53955dbcf 100644
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -37,7 +37,21 @@ END_CARD = 'END' + ' ' * 77
+ __doctest_skip__ = ['Header', 'Header.*']
+ 
+ 
+-class Header:
++class _HeaderMeta(type):
++    def __new__(mcls, name, bases, namespace):
++        cls = super().__new__(mcls, name, bases, namespace)
++        if 'fromstring' in namespace:
++            func = getattr(namespace['fromstring'], '__func__', namespace['fromstring'])
++            def fromstring(cls, *args, **kwargs):
++                if args and isinstance(args[0], bytes):
++                    args = (args[0].decode('ascii'),) + args[1:]
++                elif 'data' in kwargs and isinstance(kwargs['data'], bytes):
++                    kwargs = dict(kwargs, data=kwargs['data'].decode('ascii'))
++                return func(cls, *args, **kwargs)
++            cls.fromstring = classmethod(fromstring)
++        return cls
++
++class Header(metaclass=_HeaderMeta):
+     """
+     FITS header class.  This class exposes both a dict-like interface and a
+     list-like interface to FITS headers.
+2026-12-05 00:17:36,740 - INFO - Grading answer for astropy__astropy-8707...
+2026-12-05 00:17:36,757 - INFO - report: {'astropy__astropy-8707': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': ['astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_card_from_bytes'], 'failure': []}, 'PASS_TO_PASS': {'success': ['astropy/io/fits/tests/test_header.py::test_shallow_copy', 'astropy/io/fits/tests/test_header.py::test_init_with_header', 'astropy/io/fits/tests/test_header.py::test_init_with_dict', 'astropy/io/fits/tests/test_header.py::test_init_with_ordereddict', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_rename_keyword', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_card_constructor_default_args', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_string_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_boolean_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_long_integer_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_floating_point_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_complex_value_card'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for astropy__astropy-8707: resolved: True
+2026-12-05 00:17:36,760 - INFO - Attempting to stop container sweb.eval.astropy__astropy-8707.recalib-high-base-20261205-lf...
+2026-12-05 00:17:52,303 - INFO - Container sweb.eval.astropy__astropy-8707.recalib-high-base-20261205-lf stopped successfully.
+2026-12-05 00:17:52,303 - INFO - Attempting to remove container sweb.eval.astropy__astropy-8707.recalib-high-base-20261205-lf...
+2026-12-05 00:17:52,566 - INFO - Container sweb.eval.astropy__astropy-8707.recalib-high-base-20261205-lf removed successfully.

@@ -1,0 +1,61 @@
+diff --git a/pylint/lint/pylinter.py b/pylint/lint/pylinter.py
+--- a/pylint/lint/pylinter.py
++++ b/pylint/lint/pylinter.py
+@@ -70,6 +70,57 @@
+ 
+ 
+ MANAGER = astroid.MANAGER
++
++
++def _is_ignored_path(path, ignore_list, ignore_list_re, ignore_list_paths_re):
++    candidates = [path]
++    try:
++        candidates.append(os.path.relpath(path))
++    except ValueError:
++        pass
++    candidates.append(os.path.abspath(path))
++    for candidate in candidates:
++        normalized = candidate.replace(os.sep, '/')
++        for pattern in ignore_list_paths_re:
++            if pattern.match(candidate) or pattern.match(normalized):
++                return True
++    return _is_ignored_file(
++        path, ignore_list, ignore_list_re, ignore_list_paths_re
++    )
++
++
++_ORIGINAL_EXPAND_MODULES = expand_modules
++
++
++def expand_modules(
++    files_or_modules,
++    ignore_list,
++    ignore_list_re,
++    ignore_list_paths_re,
++):
++    filtered = [
++        path
++        for path in files_or_modules
++        if not _is_ignored_path(
++            path, ignore_list, ignore_list_re, ignore_list_paths_re
++        )
++    ]
++    result, errors = _ORIGINAL_EXPAND_MODULES(
++        filtered, ignore_list, ignore_list_re, ignore_list_paths_re
++    )
++    return (
++        [
++            module
++            for module in result
++            if not _is_ignored_path(
++                module['path'],
++                ignore_list,
++                ignore_list_re,
++                ignore_list_paths_re,
++            )
++        ],
++        errors,
++    )
+ 
+ 
+ class GetAstProtocol(Protocol):

@@ -1,0 +1,14 @@
+diff --git a/pylint/lint/pylinter.py b/pylint/lint/pylinter.py
+--- a/pylint/lint/pylinter.py
++++ b/pylint/lint/pylinter.py
+@@ -687,7 +687,9 @@
+                 try:
+                     self._check_file(get_ast, check_astroid_module, file)
+                 except Exception as ex:  # pylint: disable=broad-except
+-                    template_path = prepare_crash_report(
++                            filepath = os.path.join(root, file)
++                            if not self._ignore_file(filepath):
++                                yield filepath
+                         ex, file.filepath, self.crash_file_path
+                     )
+                     msg = get_fatal_error_message(file.filepath, template_path)

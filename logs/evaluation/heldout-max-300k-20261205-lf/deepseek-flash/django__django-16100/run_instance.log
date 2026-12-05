@@ -1,0 +1,111 @@
+2026-12-05 10:43:20,889 - INFO - Creating container for django__django-16100...
+2026-12-05 10:43:21,062 - INFO - Container for django__django-16100 created: 7b6d362fab3bff707834e06d0f29d614c32a1cc1b73f718ad4901ec95a3e011d
+2026-12-05 10:43:21,334 - INFO - Container for django__django-16100 started: 7b6d362fab3bff707834e06d0f29d614c32a1cc1b73f718ad4901ec95a3e011d
+2026-12-05 10:43:21,340 - INFO - Intermediate patch for django__django-16100 written to logs\evaluation\heldout-max-300k-20261205-lf\deepseek-flash\django__django-16100\patch.diff, now applying to container...
+2026-12-05 10:43:21,674 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-05 10:43:26,062 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-12-05 10:43:26,488 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-12-05 10:43:26,845 - INFO - >>>>> Applied Patch:
+(Stripping trailing CRs from patch; use --binary to disable.)
+patching file django/contrib/admin/options.py
+
+2026-12-05 10:43:26,934 - INFO - Git diff before:
+diff --git a/django/contrib/admin/options.py b/django/contrib/admin/options.py
+index 5f07a4208a..1e5d0a2b8d 100644
+--- a/django/contrib/admin/options.py
++++ b/django/contrib/admin/options.py
+@@ -138,6 +138,39 @@ class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
+     def check(self, **kwargs):
+         return self.checks_class().check(self, **kwargs)
+ 
++    def __init_subclass__(cls, **kwargs):
++        super().__init_subclass__(**kwargs)
++        if 'changelist_view' in cls.__dict__:
++            changelist_view = cls.changelist_view
++
++            @update_wrapper(changelist_view)
++            def changelist_view_wrapper(self, request, *args, **kwargs):
++                if (
++                    request.method == 'POST'
++                    and self.get_list_editable(request)
++                    and self.has_change_permission(request)
++                ):
++                    original_save_formset = self.save_formset
++                    has_instance_attribute = 'save_formset' in self.__dict__
++
++                    def save_formset(*args, **kwargs):
++                        with transaction.atomic(
++                            using=router.db_for_write(self.model)
++                        ):
++                            return original_save_formset(*args, **kwargs)
++
++                    self.save_formset = save_formset
++                    try:
++                        return changelist_view(self, request, *args, **kwargs)
++                    finally:
++                        if has_instance_attribute:
++                            self.save_formset = original_save_formset
++                        else:
++                            del self.save_formset
++                return changelist_view(self, request, *args, **kwargs)
++
++            cls.changelist_view = changelist_view_wrapper
++
+     def __init__(self):
+         # Merge FORMFIELD_FOR_DBFIELD_DEFAULTS with the formfield_overrides
+         # rather than simply overwriting.
+2026-12-05 10:43:26,938 - INFO - Eval script for django__django-16100 written to logs\evaluation\heldout-max-300k-20261205-lf\deepseek-flash\django__django-16100\eval.sh; copying to container...
+2026-12-05 10:43:44,394 - INFO - Test runtime: 17.34 seconds
+2026-12-05 10:43:44,398 - INFO - Test output for django__django-16100 written to logs\evaluation\heldout-max-300k-20261205-lf\deepseek-flash\django__django-16100\test_output.txt
+2026-12-05 10:43:44,461 - INFO - Git diff after:
+diff --git a/django/contrib/admin/options.py b/django/contrib/admin/options.py
+index 5f07a4208a..1e5d0a2b8d 100644
+--- a/django/contrib/admin/options.py
++++ b/django/contrib/admin/options.py
+@@ -138,6 +138,39 @@ class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
+     def check(self, **kwargs):
+         return self.checks_class().check(self, **kwargs)
+ 
++    def __init_subclass__(cls, **kwargs):
++        super().__init_subclass__(**kwargs)
++        if 'changelist_view' in cls.__dict__:
++            changelist_view = cls.changelist_view
++
++            @update_wrapper(changelist_view)
++            def changelist_view_wrapper(self, request, *args, **kwargs):
++                if (
++                    request.method == 'POST'
++                    and self.get_list_editable(request)
++                    and self.has_change_permission(request)
++                ):
++                    original_save_formset = self.save_formset
++                    has_instance_attribute = 'save_formset' in self.__dict__
++
++                    def save_formset(*args, **kwargs):
++                        with transaction.atomic(
++                            using=router.db_for_write(self.model)
++                        ):
++                            return original_save_formset(*args, **kwargs)
++
++                    self.save_formset = save_formset
++                    try:
++                        return changelist_view(self, request, *args, **kwargs)
++                    finally:
++                        if has_instance_attribute:
++                            self.save_formset = original_save_formset
++                        else:
++                            del self.save_formset
++                return changelist_view(self, request, *args, **kwargs)
++
++            cls.changelist_view = changelist_view_wrapper
++
+     def __init__(self):
+         # Merge FORMFIELD_FOR_DBFIELD_DEFAULTS with the formfield_overrides
+         # rather than simply overwriting.
+2026-12-05 10:43:44,462 - INFO - Grading answer for django__django-16100...
+2026-12-05 10:43:44,465 - INFO - report: {'django__django-16100': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': False, 'resolved': False, 'infra_failure': False}}
+Result for django__django-16100: resolved: False
+2026-12-05 10:43:44,469 - INFO - Attempting to stop container sweb.eval.django__django-16100.heldout-max-300k-20261205-lf...
+2026-12-05 10:44:00,229 - INFO - Container sweb.eval.django__django-16100.heldout-max-300k-20261205-lf stopped successfully.
+2026-12-05 10:44:00,230 - INFO - Attempting to remove container sweb.eval.django__django-16100.heldout-max-300k-20261205-lf...
+2026-12-05 10:44:00,700 - INFO - Container sweb.eval.django__django-16100.heldout-max-300k-20261205-lf removed successfully.

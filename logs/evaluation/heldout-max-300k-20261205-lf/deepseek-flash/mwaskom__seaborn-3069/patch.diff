@@ -1,0 +1,41 @@
+diff --git a/seaborn/_core/plot.py b/seaborn/_core/plot.py
+--- a/seaborn/_core/plot.py
++++ b/seaborn/_core/plot.py
+@@ -138,6 +138,37 @@
+ 
+     if cls.__doc__ is not None:  # support python -OO mode
+         cls.__doc__ = cls.__doc__.format(known_properties=known_properties)
++
++    if hasattr(cls, "_finalize_figure"):
++
++        original_finalize_figure = cls._finalize_figure
++
++        def _finalize_figure(self, p, *args, **kwargs):
++            original_finalize_figure(self, p, *args, **kwargs)
++
++            from seaborn._core.scales import Nominal
++
++            scales = getattr(p, "_scales", {})
++            for ax in p._figure.axes:
++                for axis in ["x", "y"]:
++                    scale = scales.get(axis)
++                    if not isinstance(scale, Nominal):
++                        continue
++                    axis_obj = getattr(ax, f"{axis}axis")
++                    axis_obj.grid(False)
++                    ticks = axis_obj.get_majorticklocs()
++                    if len(ticks):
++                        lo = min(ticks) - .5
++                        hi = max(ticks) + .5
++                    else:
++                        order = getattr(scale, "_order", [])
++                        lo, hi = -.5, len(order) - .5
++                    if axis == "x":
++                        ax.set_xlim(lo, hi)
++                    else:
++                        ax.set_ylim(hi, lo)
++
++        cls._finalize_figure = _finalize_figure
+ 
+     return cls
+ 

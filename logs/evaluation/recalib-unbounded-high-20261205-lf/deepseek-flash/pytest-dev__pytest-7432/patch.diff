@@ -1,0 +1,17 @@
+diff --git a/src/_pytest/skipping.py b/src/_pytest/skipping.py
+--- a/src/_pytest/skipping.py
++++ b/src/_pytest/skipping.py
+@@ -253,8 +253,11 @@
+     if not item.config.option.runxfail:
+         if xfailed and not xfailed.run:
+             xfail("[NOTRUN] " + xfailed.reason)
+-
+-    yield
++    elif item.config.option.runxfail:
++        if rep.skipped and type(rep.longrepr) is tuple:
++            _, _, reason = rep.longrepr
++            filename, line = item.location[:2]
++            rep.longrepr = filename, line + 1, reason
+ 
+ 
+ @hookimpl(hookwrapper=True)

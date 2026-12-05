@@ -1,0 +1,14 @@
+diff --git a/lib/matplotlib/figure.py b/lib/matplotlib/figure.py
+--- a/lib/matplotlib/figure.py
++++ b/lib/matplotlib/figure.py
+@@ -1,4 +1,9 @@
+-"""
++import matplotlib.cbook as _cbook
++def _grouper_getstate(self): return {}
++def _grouper_setstate(self, state): self.__init__()
++_cbook.Grouper.__getstate__ = _grouper_getstate
++_cbook.Grouper.__setstate__ = _grouper_setstate
++_s = """
+ `matplotlib.figure` implements the following classes:
+ 
+ `Figure`

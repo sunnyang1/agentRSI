@@ -1,0 +1,32 @@
+diff --git a/lib/matplotlib/cbook.py b/lib/matplotlib/cbook.py
+--- a/lib/matplotlib/cbook.py
++++ b/lib/matplotlib/cbook.py
+@@ -19,7 +19,28 @@
+ import time
+ import traceback
+ import types
++import copyreg
+ import weakref
++
++
++def _pickle_weakref(ref):
++    obj = ref()
++    if obj is None:
++        raise TypeError("cannot pickle dead weakref")
++    return weakref.ref, (obj,)
++
++
++def _pickle_weakkeydict(wkd):
++    return weakref.WeakKeyDictionary, (dict(wkd),)
++
++
++def _pickle_weakset(ws):
++    return weakref.WeakSet, (list(ws),)
++
++
++copyreg.pickle(weakref.ReferenceType, _pickle_weakref)
++copyreg.pickle(weakref.WeakKeyDictionary, _pickle_weakkeydict)
++copyreg.pickle(weakref.WeakSet, _pickle_weakset)
+ 
+ import numpy as np
+ 

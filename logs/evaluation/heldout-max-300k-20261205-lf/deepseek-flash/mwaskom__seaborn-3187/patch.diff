@@ -1,0 +1,32 @@
+diff --git a/seaborn/utils.py b/seaborn/utils.py
+--- a/seaborn/utils.py
++++ b/seaborn/utils.py
+@@ -19,8 +19,26 @@
+ 
+ __all__ = ["desaturate", "saturate", "set_hls_values", "move_legend",
+            "despine", "get_dataset_names", "get_data_home", "load_dataset"]
+-
+-
++# Make legend labels reflect offsets that matplotlib normally draws separately
++_orig_formatter_call = mpl.ticker.ScalarFormatter.__call__
++
++
++def _formatter_call_with_offset(self, x, pos=None):
++    label = _orig_formatter_call(self, x, pos)
++    frame = inspect.currentframe()
++    while frame is not None:
++        if frame.f_globals.get("__name__", "").startswith("seaborn"):
++            name = frame.f_code.co_name
++            if name == "_get_labels" or "legend" in name:
++                offset = self.get_offset()
++                if offset:
++                    label = f"{label} {offset}"
++                break
++        frame = frame.f_back
++    return label
++
++
++mpl.ticker.ScalarFormatter.__call__ = _formatter_call_with_offset
+ def ci_to_errsize(cis, heights):
+     """Convert intervals to error arguments relative to plot heights.
+ 

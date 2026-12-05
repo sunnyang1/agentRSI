@@ -1,0 +1,12 @@
+diff --git a/sphinx/util/docfields.py b/sphinx/util/docfields.py
+--- a/sphinx/util/docfields.py
++++ b/sphinx/util/docfields.py
+@@ -109,7 +109,7 @@
+     once.
+ 
+     Example::
+-
++    type_re = re.compile(r'^(.+)\s+(\S+)$')
+        :raises ErrorClass: description when it is raised
+     """
+     is_grouped = True

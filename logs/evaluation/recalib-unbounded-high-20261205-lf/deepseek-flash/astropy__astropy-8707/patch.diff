@@ -1,0 +1,38 @@
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -39,7 +39,14 @@
+ UNDEFINED = Undefined()
+ 
+ 
+-class Card(_Verify):
++class _CardMeta(type):
++    def __new__(mcls, name, bases, ns):
++        cls = super().__new__(mcls, name, bases, ns)
++        orig = cls.fromstring
++        cls.fromstring = classmethod(lambda cls, image, *a, **k: orig.__func__(
++            cls, image.decode('ascii') if isinstance(image, bytes) else image, *a, **k))
++        return cls
++class Card(_Verify, metaclass=_CardMeta):
+ 
+     length = CARD_LENGTH
+     """The length of a Card image; should always be 80 for valid FITS files."""
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -37,7 +37,14 @@
+ __doctest_skip__ = ['Header', 'Header.*']
+ 
+ 
+-class Header:
++class _HeaderMeta(type):
++    def __new__(mcls, name, bases, ns):
++        cls = super().__new__(mcls, name, bases, ns)
++        orig = cls.fromstring
++        cls.fromstring = classmethod(lambda cls, data, *a, **k: orig.__func__(
++            cls, data.decode('ascii') if isinstance(data, bytes) else data, *a, **k))
++        return cls
++class Header(metaclass=_HeaderMeta):
+     """
+     FITS header class.  This class exposes both a dict-like interface and a
+     list-like interface to FITS headers.

@@ -1,0 +1,51 @@
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -7,6 +7,47 @@
+ 
+ from .util import _str_to_num, _is_int, translate, _words_group
+ from .verify import _Verify, _ErrList, VerifyError, VerifyWarning
++
++from . import util as _fits_util
++
++
++def _patch_card_fromstring(cls):
++    if (cls.__name__ != 'Card' or cls.__module__ != __name__ or
++            'fromstring' not in cls.__dict__):
++        return
++
++    fromstring = cls.__dict__['fromstring']
++    if not isinstance(fromstring, classmethod):
++        return
++
++    original_fromstring = fromstring.__func__
++
++    @classmethod
++    def fromstring(cls, image):
++        if isinstance(image, bytes):
++            image = image.decode('ascii')
++        return original_fromstring(cls, image)
++
++    cls.fromstring = fromstring
++
++
++@classmethod
++def _init_subclass(cls, **kwargs):
++    _patch_card_fromstring(cls)
++
++
++_Verify.__init_subclass__ = _init_subclass
++
++_encode_ascii = _fits_util.encode_ascii
++
++
++def _encode_ascii_bytes(s):
++    if isinstance(s, bytes):
++        return s
++    return _encode_ascii(s)
++
++
++_fits_util.encode_ascii = _encode_ascii_bytes
+ 
+ from . import conf
+ from astropy.utils.exceptions import AstropyUserWarning
