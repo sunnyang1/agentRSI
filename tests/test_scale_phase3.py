@@ -124,18 +124,27 @@ class TestIncrementalVerify:
         t1 = time.perf_counter()
         initial_ms = (t1 - t0) * 1000
 
-        chain.append(
-            Event(
-                concept_id="incremental",
-                event_type=EventType.EVIDENCE,
-                actor="check",
-                payload={"marker": True},
+        # One verify of a single new event is sub-millisecond, but a lone
+        # scheduling hiccup on a loaded runner can spike one sample past
+        # 5 ms, so assert on the median of five runs, each verifying exactly
+        # one newly appended event. If the incremental cache broke, every
+        # sample would re-verify the whole chain and both asserts would fail.
+        samples = []
+        for i in range(5):
+            chain.append(
+                Event(
+                    concept_id="incremental",
+                    event_type=EventType.EVIDENCE,
+                    actor="check",
+                    payload={"marker": i},
+                )
             )
-        )
-        t0 = time.perf_counter()
-        assert chain.verify_integrity()
-        t1 = time.perf_counter()
-        incremental_ms = (t1 - t0) * 1000
+            t0 = time.perf_counter()
+            assert chain.verify_integrity()
+            t1 = time.perf_counter()
+            samples.append((t1 - t0) * 1000)
+        samples.sort()
+        incremental_ms = samples[len(samples) // 2]
 
         assert incremental_ms < initial_ms / 5
         assert incremental_ms < 5.0
