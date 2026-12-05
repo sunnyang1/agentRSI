@@ -27,10 +27,13 @@ records the evaluation as inconclusive.
 
 from __future__ import annotations
 
+import base64
 import json
 import re
+import shlex
 import shutil
 import subprocess
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path, PurePosixPath
@@ -41,7 +44,7 @@ from unidiff import PatchSet
 from experiments.realfix_patch import PatchFormatError, protected_paths
 from experiments.realfix_search import Evaluation
 
-SMOKE_VERSION = "realfix-smoke-check-v2"
+SMOKE_VERSION = "realfix-smoke-check-v3"
 # A patch must not trigger a whole-suite run: at most this many test files
 # are run per candidate in stage 2.
 MAX_TEST_FILES = 4
@@ -57,7 +60,7 @@ _MODULE_NAME_PART = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _IMPORT_SNIPPET = (
     "import importlib, sys, traceback\n"
     "failed = []\n"
-    "for name in sys.argv[1:]:\n"
+    "for name in cfg['targets']:\n"
     "    try:\n"
     "        importlib.import_module(name)\n"
     "    except Exception:\n"
@@ -65,6 +68,39 @@ _IMPORT_SNIPPET = (
     "        failed.append(name)\n"
     "print('SMOKE_FAILED_MODULES=' + ','.join(failed))\n"
     "sys.exit(1 if failed else 0)\n"
+)
+
+# The container driver runs inside the official SWE-bench image, where the
+# project is installed into the ``testbed`` conda environment at /testbed with
+# all build artifacts present (e.g. pytest's generated _version.py). Mounting a
+# host-side clone over /testbed hides those artifacts, so instead each check
+# runs in a fresh container against the image's own /testbed. It resets to the
+# task's base commit (WITHOUT ``git clean -fdx``, which would delete build
+# artifacts), optionally applies the candidate patch, and runs either the
+# import snippet or the affected pytest files. Config is passed as base64 JSON
+# in one env var so Windows hosts never fight shell quoting of multiline code.
+_SMOKE_DRIVER = (
+    "import base64, json, os, subprocess, sys\n"
+    "cfg = json.loads(base64.b64decode(os.environ['SMOKE_CFG']))\n"
+    "repo = '/testbed'\n"
+    "reset = subprocess.run(['git', '-C', repo, 'reset', '--hard', cfg['base_commit'], '-q'],\n"
+    "                       capture_output=True, text=True)\n"
+    "if reset.returncode != 0:\n"
+    "    print('SMOKE_INFRA=' + (reset.stderr or reset.stdout)[-500:], file=sys.stderr)\n"
+    "    sys.exit(3)\n"
+    "if cfg.get('patch'):\n"
+    "    apply = subprocess.run(['git', '-C', repo, 'apply', '--whitespace=nowarn', '-'],\n"
+    "                           input=cfg['patch'], capture_output=True, text=True)\n"
+    "    if apply.returncode != 0:\n"
+    "        print('SMOKE_APPLY_FAILED=' + (apply.stderr or apply.stdout)[-800:], file=sys.stderr)\n"
+    "        sys.exit(2)\n"
+    "action = cfg['action']\n"
+    "if action == 'import':\n"
+    "    " + _IMPORT_SNIPPET.replace("\n", "\n    ").rstrip() + "\n"
+    "else:\n"
+    "    proc = subprocess.run([sys.executable, '-m', 'pytest', *cfg['targets'],\n"
+    "                           '-v', '--tb=no', '-p', 'no:cacheprovider'], cwd=repo)\n"
+    "    sys.exit(proc.returncode)\n"
 )
 
 
@@ -86,8 +122,14 @@ class SmokeStats:
     test_passed: int = 0
     test_rejected: int = 0
     test_inconclusive: int = 0
+    # Cumulative wall time in seconds. total_seconds is the whole check
+    # (server-reported when available, else the client round trip);
+    # import_seconds/test_seconds are the server-reported stage times.
+    total_seconds: float = 0.0
+    import_seconds: float = 0.0
+    test_seconds: float = 0.0
 
-    def as_dict(self) -> dict[str, int]:
+    def as_dict(self) -> dict[str, int | float]:
         return asdict(self)
 
 
@@ -157,15 +199,26 @@ def touched_py_paths(patch: str) -> list[str]:
     return sorted(paths)
 
 
+_TEST_FILE_NAME = re.compile(r"^(test_.+|.+_test|test)\.py$", re.IGNORECASE)
+
+
 def _is_test_path(path: str) -> bool:
-    return any(part.lower() in {"test", "tests"} for part in PurePosixPath(path).parts[:-1])
+    """Whether *path* names a test module, independent of its parent directory.
+
+    Directory-based matching (``test``/``tests`` only) misses pytest's own
+    ``testing/test_*.py`` layout, which left stage 2 without any test file.
+    Matching the basename keeps helper modules such as
+    ``testing/python/fixtures.py`` out even though ``git grep -- '*test*.py'``
+    matches their path (``*test*`` matches the ``testing`` directory too).
+    """
+    return bool(_TEST_FILE_NAME.fullmatch(PurePosixPath(path).name))
 
 
 def _test_file_candidates(module_path: str) -> list[str]:
     """Conventional test files for a touched source file."""
     parts = list(PurePosixPath(module_path).parts)
     stem = PurePosixPath(module_path).stem
-    candidates = [f"tests/test_{stem}.py", f"test/test_{stem}.py"]
+    candidates = [f"{root}/test_{stem}.py" for root in ("tests", "test", "testing")]
     for index in range(1, len(parts)):
         candidates.append("/".join([*parts[:index], "tests", f"test_{stem}.py"]))
     return candidates
@@ -195,25 +248,36 @@ def find_test_files_for_patch(
 ) -> list[str]:
     """Test files covering the modules a patch touches, at the base commit.
 
-    Conventional paths (``tests/test_<stem>.py`` and sibling ``tests/``
-    directories) plus test files that reference the touched module by dotted
-    name or by a distinctive stem. The list is capped at ``max_files`` so one
-    patch cannot trigger a whole-suite run; an empty list means no test file
-    was found and stage 2 is inconclusive, never a rejection.
+    Conventional paths (``tests/``, ``test/`` and pytest-style ``testing/``
+    directories, including sibling ``tests/`` directories) are preferred, then
+    test files whose basename is exactly ``test_<stem>.py`` and reference the
+    touched module; broad dotted-name/stem grep hits are a fallback. The list
+    is capped at ``max_files`` so one patch cannot trigger a whole-suite run;
+    an empty list means no test file was found and stage 2 is inconclusive,
+    never a rejection.
     """
-    found: set[str] = set()
+    conventional: set[str] = set()
+    matched: set[str] = set()
+    exact_stem: set[str] = set()
     for path in touched_py_paths(patch):
+        stem = PurePosixPath(path).stem
         for candidate in _test_file_candidates(path):
             if (repo_dir / candidate).is_file():
-                found.add(candidate)
+                conventional.add(candidate)
         module = module_name_for_path(path)
         terms = {module} if module else set()
-        stem = PurePosixPath(path).stem
         if len(stem) >= 6:
             terms.add(stem)
         for term in sorted(terms):
-            found |= _grep_test_files(repo_dir, term, timeout)
-    return sorted(found)[:max_files]
+            hits = _grep_test_files(repo_dir, term, timeout)
+            matched |= hits
+            exact_stem |= {hit for hit in hits if PurePosixPath(hit).stem == f"test_{stem}"}
+    focused = conventional | exact_stem
+    # Broad grep hits are a fallback only: for a module like "skipping" they
+    # pull in unrelated suites (pytest's example_scripts/), which waste the
+    # per-candidate test budget and add flaky base failures.
+    ranked = sorted(focused) or sorted(matched)
+    return ranked[:max_files]
 
 
 # One line per test item from ``pytest -v``: ``path::test_name PASSED [100%]``.
@@ -259,28 +323,46 @@ def _failed_modules(stdout: str) -> list[str] | None:
     return None
 
 
-def _default_container_runner(
+def _run_smoke_driver(
     *,
     image: str,
-    modules: list[str],
-    repo_dir: Path,
+    action: str,
+    targets: list[str],
+    base_commit: str,
+    patch: str,
     timeout: float,
 ) -> tuple[int, str, str]:
-    """Run the import snippet in the image with the repo mounted at /testbed."""
+    """Run _SMOKE_DRIVER inside a fresh container against the image's /testbed.
+
+    ``bash -lc`` activates the image's ``testbed`` conda env (where pytest and
+    the project are installed); the driver resets /testbed to base_commit
+    without cleaning build artifacts, applies ``patch`` when present, and runs
+    the import or pytest action. Nothing is mounted from the host.
+    """
+    cfg = {
+        "action": action,
+        "targets": list(targets),
+        "base_commit": base_commit,
+        "patch": normalize_patch_line_endings(patch),
+    }
+    cfg_b64 = base64.b64encode(json.dumps(cfg).encode("utf-8")).decode("ascii")
+    driver_b64 = base64.b64encode(_SMOKE_DRIVER.encode("utf-8")).decode("ascii")
+    bootstrap = "exec(__import__('base64').b64decode(__import__('os').environ['SMOKE_DRIVER']))"
     completed = subprocess.run(
         [
             "docker",
             "run",
             "--rm",
-            "-v",
-            f"{repo_dir}:/testbed",
+            "-e",
+            f"SMOKE_DRIVER={driver_b64}",
+            "-e",
+            f"SMOKE_CFG={cfg_b64}",
             "-w",
             "/testbed",
             image,
-            "python",
-            "-c",
-            _IMPORT_SNIPPET,
-            *modules,
+            "bash",
+            "-lc",
+            "python -c " + shlex.quote(bootstrap),
         ],
         capture_output=True,
         text=True,
@@ -290,6 +372,26 @@ def _default_container_runner(
         check=False,
     )
     return completed.returncode, completed.stdout, completed.stderr
+
+
+def _default_container_runner(
+    *,
+    image: str,
+    modules: list[str],
+    repo_dir: Path,
+    timeout: float,
+    base_commit: str = "",
+    patch: str = "",
+) -> tuple[int, str, str]:
+    """Run the import stage via the in-image driver at the base commit."""
+    return _run_smoke_driver(
+        image=image,
+        action="import",
+        targets=list(modules),
+        base_commit=base_commit,
+        patch=patch,
+        timeout=timeout,
+    )
 
 
 def _git(repo_dir: Path, *args: str, timeout: float, input_text: str | None = None):
@@ -391,6 +493,8 @@ def _run_imports(
     modules: list[str],
     repo_dir: Path,
     timeout: float,
+    base_commit: str = "",
+    patch: str = "",
 ) -> tuple[list[str], str]:
     """Run the import snippet; return (failed modules, stderr tail).
 
@@ -399,7 +503,12 @@ def _run_imports(
     """
     try:
         returncode, stdout, stderr = runner(
-            image=image, modules=list(modules), repo_dir=Path(repo_dir), timeout=timeout
+            image=image,
+            modules=list(modules),
+            repo_dir=Path(repo_dir),
+            timeout=timeout,
+            base_commit=base_commit,
+            patch=patch,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise SmokeInfraError(f"smoke container run failed: {exc}") from exc
@@ -418,40 +527,23 @@ def _default_test_runner(
     test_files: list[str],
     repo_dir: Path,
     timeout: float,
+    base_commit: str = "",
+    patch: str = "",
 ) -> tuple[int, str, str]:
-    """Run the affected test files in the image with the repo mounted at /testbed.
+    """Run the affected test files via the in-image driver at the base commit.
 
     ``-v`` prints one outcome line per test item (parsed by
     :func:`parse_pytest_results`); ``--tb=no`` keeps failure output small and
     ``-p no:cacheprovider`` avoids writing ``.pytest_cache`` into the repo.
     """
-    completed = subprocess.run(
-        [
-            "docker",
-            "run",
-            "--rm",
-            "-v",
-            f"{repo_dir}:/testbed",
-            "-w",
-            "/testbed",
-            image,
-            "python",
-            "-m",
-            "pytest",
-            *test_files,
-            "-v",
-            "--tb=no",
-            "-p",
-            "no:cacheprovider",
-        ],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
+    return _run_smoke_driver(
+        image=image,
+        action="test",
+        targets=list(test_files),
+        base_commit=base_commit,
+        patch=patch,
         timeout=timeout,
-        check=False,
     )
-    return completed.returncode, completed.stdout, completed.stderr
 
 
 def _run_pytest(
@@ -461,6 +553,8 @@ def _run_pytest(
     test_files: list[str],
     repo_dir: Path,
     timeout: float,
+    base_commit: str = "",
+    patch: str = "",
 ) -> tuple[dict[str, str], list[str], str]:
     """Run pytest once in the container; return (results, collection errors, stderr).
 
@@ -469,7 +563,12 @@ def _run_pytest(
     """
     try:
         returncode, stdout, stderr = runner(
-            image=image, test_files=list(test_files), repo_dir=Path(repo_dir), timeout=timeout
+            image=image,
+            test_files=list(test_files),
+            repo_dir=Path(repo_dir),
+            timeout=timeout,
+            base_commit=base_commit,
+            patch=patch,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise SmokeInfraError(f"smoke test run failed: {exc}") from exc
@@ -516,6 +615,8 @@ def _run_test_stage(
             test_files=test_files,
             repo_dir=repo_dir,
             timeout=test_timeout,
+            base_commit=base_commit,
+            patch="",
         )
     except SmokeInfraError as exc:
         return "inconclusive", {
@@ -524,15 +625,6 @@ def _run_test_stage(
             "inconclusive_tests": [],
             "reason": f"base test run failed: {exc}",
         }
-    if not _apply_patch(repo_dir, patch, timeout):
-        # Stage 1 already applied this patch, so this should not happen; if it
-        # does, the test stage has no patched tree to compare against.
-        return "inconclusive", {
-            "test_files": test_files,
-            "new_failures": [],
-            "inconclusive_tests": [],
-            "reason": "patch does not apply for the test run",
-        }
     try:
         patched_results, patched_errors, patched_stderr = _run_pytest(
             test_runner,
@@ -540,6 +632,8 @@ def _run_test_stage(
             test_files=test_files,
             repo_dir=repo_dir,
             timeout=test_timeout,
+            base_commit=base_commit,
+            patch=patch,
         )
     except SmokeInfraError as exc:
         return "inconclusive", {
@@ -548,8 +642,6 @@ def _run_test_stage(
             "inconclusive_tests": [],
             "reason": f"patched test run failed: {exc}",
         }
-    finally:
-        _reset_repo(repo_dir, base_commit, timeout)
     new_failures = sorted(
         nodeid
         for nodeid, outcome in patched_results.items()
@@ -614,6 +706,8 @@ def _smoke_response(
     test_files: list[str] | None = None,
     new_failures: list[str] | None = None,
     inconclusive_tests: list[str] | None = None,
+    import_seconds: float | None = None,
+    test_seconds: float | None = None,
 ) -> dict[str, Any]:
     inconclusive = list(inconclusive_modules or [])
     overall_inconclusive = admissible and (
@@ -636,6 +730,10 @@ def _smoke_response(
             "test_files": sorted(test_files or []),
             "new_failures": sorted(new_failures or []),
             "inconclusive_tests": sorted(inconclusive_tests or []),
+            # Per-stage wall time when the stage ran; None when it did not.
+            # The whole-check duration_seconds is added by evaluate_smoke_request.
+            "import_seconds": import_seconds,
+            "test_seconds": test_seconds,
         },
     }
 
@@ -659,7 +757,43 @@ def evaluate_smoke_request(
     once per instance under ``work_root/smoke/<instance_id>/repo`` and reused
     across candidates; it is always left pristine for the next candidate.
     Each container test run in stage 2 gets ``test_timeout`` seconds.
+
+    The returned ``smoke`` block records ``duration_seconds`` for the whole
+    check plus per-stage ``import_seconds``/``test_seconds`` when the stage
+    ran, so the cost of the check is measurable from the trace instead of by
+    a manual re-run.
     """
+    started = time.perf_counter()
+    result = _evaluate_smoke_request(
+        task,
+        patch,
+        dataset=dataset,
+        work_root=work_root,
+        timeout=timeout,
+        test_timeout=test_timeout,
+        container_runner=container_runner,
+        test_runner=test_runner,
+        prepare_repo=prepare_repo,
+    )
+    smoke = result.get("smoke")
+    if isinstance(smoke, dict):
+        smoke["duration_seconds"] = round(time.perf_counter() - started, 3)
+    return result
+
+
+def _evaluate_smoke_request(
+    task: Mapping[str, str],
+    patch: str,
+    *,
+    dataset: str | Path,
+    work_root: str | Path,
+    timeout: float = 1800,
+    test_timeout: float = DEFAULT_TEST_TIMEOUT_SECONDS,
+    container_runner: ContainerRunner | None = None,
+    test_runner: TestRunner | None = None,
+    prepare_repo: PrepareRepo | None = None,
+) -> dict[str, Any]:
+    """Two-stage smoke check without the timing wrapper (see above)."""
     if not isinstance(patch, str):
         raise SmokeInfraError("patch must be a string")
     patch = normalize_patch_line_endings(patch)
@@ -704,8 +838,15 @@ def evaluate_smoke_request(
     prepare = prepare_repo or _prepare_repo
     prepare(task, repo_dir, timeout)
     runner = container_runner or _default_container_runner
+    import_started = time.perf_counter()
     base_failed, _ = _run_imports(
-        runner, image=image, modules=modules, repo_dir=repo_dir, timeout=timeout
+        runner,
+        image=image,
+        modules=modules,
+        repo_dir=repo_dir,
+        timeout=timeout,
+        base_commit=task["base_commit"],
+        patch="",
     )
     if not _apply_patch(repo_dir, patch, timeout):
         # The official harness retries with fuzz/3way, so a plain-apply miss
@@ -722,13 +863,21 @@ def evaluate_smoke_request(
             modules=modules,
             inconclusive_modules=modules,
             import_stage="inconclusive",
+            import_seconds=round(time.perf_counter() - import_started, 3),
         )
     try:
         patched_failed, patched_stderr = _run_imports(
-            runner, image=image, modules=modules, repo_dir=repo_dir, timeout=timeout
+            runner,
+            image=image,
+            modules=modules,
+            repo_dir=repo_dir,
+            timeout=timeout,
+            base_commit=task["base_commit"],
+            patch=patch,
         )
     finally:
         _reset_repo(repo_dir, task["base_commit"], timeout)
+    import_seconds = round(time.perf_counter() - import_started, 3)
     broken = [name for name in patched_failed if name not in base_failed]
     if broken:
         return _smoke_response(
@@ -746,12 +895,14 @@ def evaluate_smoke_request(
             inconclusive_modules=base_failed,
             broken_modules=broken,
             import_stage="rejected",
+            import_seconds=import_seconds,
         )
     import_stage = "inconclusive" if base_failed else "passed"
     # Stage 2 runs whenever stage 1 did not reject: even when an import is
     # inconclusive at base, tests covering other touched modules can still
     # catch a regression.
     test_run = test_runner or _default_test_runner
+    test_started = time.perf_counter()
     test_outcome, test_detail = _run_test_stage(
         test_run,
         image=image,
@@ -761,6 +912,7 @@ def evaluate_smoke_request(
         timeout=timeout,
         test_timeout=test_timeout,
     )
+    test_seconds = round(time.perf_counter() - test_started, 3)
     if test_outcome == "rejected":
         return _smoke_response(
             admissible=False,
@@ -779,6 +931,8 @@ def evaluate_smoke_request(
             test_files=test_detail["test_files"],
             new_failures=test_detail["new_failures"],
             inconclusive_tests=test_detail["inconclusive_tests"],
+            import_seconds=import_seconds,
+            test_seconds=test_seconds,
         )
     if test_outcome == "inconclusive":
         return _smoke_response(
@@ -797,6 +951,8 @@ def evaluate_smoke_request(
             test_files=test_detail["test_files"],
             new_failures=test_detail["new_failures"],
             inconclusive_tests=test_detail["inconclusive_tests"],
+            import_seconds=import_seconds,
+            test_seconds=test_seconds,
         )
     if base_failed:
         passed_feedback = (
@@ -825,6 +981,8 @@ def evaluate_smoke_request(
         test_files=test_detail["test_files"],
         new_failures=test_detail["new_failures"],
         inconclusive_tests=test_detail["inconclusive_tests"],
+        import_seconds=import_seconds,
+        test_seconds=test_seconds,
     )
 
 
@@ -844,6 +1002,10 @@ def _validate_task(task: Mapping[str, Any]) -> dict[str, str]:
     if not _SAFE_INSTANCE_ID.fullmatch(result["instance_id"]):
         raise ValueError("instance_id contains unsafe path characters")
     return result
+
+
+def _is_non_negative_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0
 
 
 class SmokeCheckEvaluator:
@@ -883,6 +1045,7 @@ class SmokeCheckEvaluator:
                 else "existing-base-tests-only"
             ),
         }
+        client_started = time.perf_counter()
         try:
             completed = subprocess.run(
                 self.command,
@@ -896,14 +1059,17 @@ class SmokeCheckEvaluator:
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
             self.stats.inconclusive += 1
+            self.stats.total_seconds += round(time.perf_counter() - client_started, 3)
             return Evaluation(
                 admissible=True,
                 failed_tests=0,
                 error_tests=0,
                 feedback=f"Smoke check unavailable (infrastructure): {exc}; patch passed through.",
             )
+        client_elapsed = time.perf_counter() - client_started
         if completed.returncode != 0:
             self.stats.inconclusive += 1
+            self.stats.total_seconds += round(client_elapsed, 3)
             detail = completed.stderr.strip()[-1000:]
             return Evaluation(
                 admissible=True,
@@ -932,6 +1098,7 @@ class SmokeCheckEvaluator:
             )
         except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
             self.stats.inconclusive += 1
+            self.stats.total_seconds += round(client_elapsed, 3)
             return Evaluation(
                 admissible=True,
                 failed_tests=0,
@@ -943,6 +1110,7 @@ class SmokeCheckEvaluator:
             detail = {}
         self._record_stage(detail, "import_stage", "import")
         self._record_stage(detail, "test_stage", "test")
+        self._record_seconds(detail, client_elapsed)
         if result.admissible and detail.get("inconclusive"):
             self.stats.inconclusive += 1
         elif result.admissible:
@@ -950,6 +1118,25 @@ class SmokeCheckEvaluator:
         else:
             self.stats.rejected += 1
         return result
+
+    def _record_seconds(self, detail: dict[str, Any], client_elapsed: float) -> None:
+        """Accumulate smoke wall time from the server's report, or the client
+        round trip when the server did not report it.
+
+        Stage times come from the server only: the client cannot split its
+        round trip into stages. Non-numeric or negative values are ignored.
+        """
+        duration = detail.get("duration_seconds")
+        if not _is_non_negative_number(duration):
+            duration = client_elapsed
+        self.stats.total_seconds += round(float(duration), 3)
+        for key, field in (
+            ("import_seconds", "import_seconds"),
+            ("test_seconds", "test_seconds"),
+        ):
+            seconds = detail.get(key)
+            if _is_non_negative_number(seconds):
+                setattr(self.stats, field, getattr(self.stats, field) + round(float(seconds), 3))
 
     def _record_stage(self, detail: dict[str, Any], key: str, prefix: str) -> None:
         """Count one stage outcome (passed/rejected/inconclusive) in the stats.

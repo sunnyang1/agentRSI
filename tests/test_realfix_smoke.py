@@ -86,7 +86,7 @@ class _FakeContainer:
         self.results = list(results)
         self.calls: list[dict] = []
 
-    def __call__(self, *, image, modules, repo_dir, timeout):
+    def __call__(self, *, image, modules, repo_dir, timeout, **kwargs):
         self.calls.append({"image": image, "modules": list(modules), "repo_dir": Path(repo_dir)})
         return self.results.pop(0)
 
@@ -110,7 +110,7 @@ class _FakeTestRunner:
         self.results = list(results)
         self.calls: list[dict] = []
 
-    def __call__(self, *, image, test_files, repo_dir, timeout):
+    def __call__(self, *, image, test_files, repo_dir, timeout, **kwargs):
         self.calls.append(
             {
                 "image": image,
@@ -400,24 +400,28 @@ def test_smoke_empty_patch_is_not_sent_to_the_container(tmp_path):
         _fake_prepare(repository),
     )
 
-    assert result == {
-        "admissible": True,
-        "failed_tests": 1,
-        "error_tests": 0,
-        "feedback": "Empty patch; smoke check skipped.",
-        "protected_paths": [],
-        "smoke": {
-            "version": SMOKE_VERSION,
-            "modules": [],
-            "inconclusive_modules": [],
-            "broken_modules": [],
-            "inconclusive": False,
-            "import_stage": "skipped",
-            "test_stage": "skipped",
-            "test_files": [],
-            "new_failures": [],
-            "inconclusive_tests": [],
-        },
+    assert result["admissible"] is True
+    assert result["failed_tests"] == 1
+    assert result["error_tests"] == 0
+    assert result["feedback"] == "Empty patch; smoke check skipped."
+    assert result["protected_paths"] == []
+    smoke = result["smoke"]
+    duration_seconds = smoke.pop("duration_seconds")
+    assert isinstance(duration_seconds, float)
+    assert duration_seconds >= 0
+    assert smoke.pop("import_seconds") is None
+    assert smoke.pop("test_seconds") is None
+    assert smoke == {
+        "version": SMOKE_VERSION,
+        "modules": [],
+        "inconclusive_modules": [],
+        "broken_modules": [],
+        "inconclusive": False,
+        "import_stage": "skipped",
+        "test_stage": "skipped",
+        "test_files": [],
+        "new_failures": [],
+        "inconclusive_tests": [],
     }
     assert container.calls == []
 
@@ -454,10 +458,11 @@ _PROBE = (
     "import json, sys\n"
     "req = json.load(sys.stdin)\n"
     "patch = req.get('patch', '')\n"
-    "smoke = {'version': 'realfix-smoke-check-v2', 'modules': ['parser'], "
+    "smoke = {'version': 'realfix-smoke-check-v3', 'modules': ['parser'], "
     "'inconclusive_modules': [], 'broken_modules': [], 'inconclusive': False, "
     "'import_stage': 'passed', 'test_stage': 'passed', 'test_files': [], "
-    "'new_failures': [], 'inconclusive_tests': []}\n"
+    "'new_failures': [], 'inconclusive_tests': [], 'duration_seconds': 1.5, "
+    "'import_seconds': 0.5, 'test_seconds': 1.0}\n"
     "resp = {'admissible': True, 'failed_tests': 0, 'error_tests': 0, "
     "'feedback': 'probe pass', 'protected_paths': [], 'smoke': smoke}\n"
     "if 'BROKEN' in patch:\n"
@@ -496,6 +501,11 @@ def test_smoke_evaluator_records_pass_reject_and_inconclusive(tmp_path):
         "test_passed": 1,
         "test_rejected": 0,
         "test_inconclusive": 0,
+        # The probe reports fixed durations, so the client accumulates the
+        # server values: 3 x (1.5 total, 0.5 import, 1.0 test).
+        "total_seconds": 4.5,
+        "import_seconds": 1.5,
+        "test_seconds": 3.0,
     }
 
 
@@ -510,7 +520,15 @@ def test_smoke_evaluator_fails_open_on_infrastructure_error(tmp_path):
 
     assert result.admissible is True
     assert "unavailable" in result.feedback
-    assert evaluator.stats.as_dict() == {
+    stats = evaluator.stats.as_dict()
+    # The probe never answered, so the client falls back to its own round
+    # trip for total_seconds (non-deterministic) and records no stage times.
+    total_seconds = stats.pop("total_seconds")
+    assert isinstance(total_seconds, float)
+    assert total_seconds >= 0
+    assert stats.pop("import_seconds") == 0.0
+    assert stats.pop("test_seconds") == 0.0
+    assert stats == {
         "checked": 1,
         "passed": 0,
         "rejected": 0,
@@ -586,6 +604,36 @@ def test_test_files_for_patch_finds_conventional_test_file(tmp_path):
         "tests/test_parser.py"
     ]
     assert find_test_files_for_patch(repository, _NON_PY_PATCH, timeout=30) == []
+
+
+def test_test_files_for_patch_finds_testing_layout_and_skips_helpers(tmp_path):
+    """pytest keeps tests under testing/; helper modules there are not tests."""
+    repository = tmp_path / "repo-testing"
+    (repository / "src").mkdir(parents=True)
+    (repository / "testing" / "python").mkdir(parents=True)
+    (repository / "src" / "parser.py").write_text(
+        'VALUE = "old"\n\ndef parse(text):\n    return text\n', encoding="utf-8"
+    )
+    (repository / "testing" / "test_parser.py").write_text(
+        "from src.parser import parse\n\ndef test_ok():\n    assert True\n", encoding="utf-8"
+    )
+    (repository / "testing" / "python" / "fixtures.py").write_text(
+        "from src.parser import parse\n", encoding="utf-8"
+    )
+    subprocess.run(
+        ["git", "init", "-q", "-b", "main", str(repository)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    git(repository, "config", "user.email", "realfix@example.invalid")
+    git(repository, "config", "user.name", "RealFix Test")
+    git(repository, "add", "-A")
+    git(repository, "commit", "-q", "-m", "base")
+
+    assert find_test_files_for_patch(repository, VALID_PATCH, timeout=30) == [
+        "testing/test_parser.py"
+    ]
 
 
 def test_smoke_stage2_rejects_new_test_failure(tmp_path):
@@ -750,3 +798,28 @@ def test_smoke_applies_crlf_patch(tmp_path):
     assert result["smoke"]["test_stage"] == "passed"
     assert len(container.calls) == 2
     assert len(test_runner.calls) == 2
+
+
+def test_smoke_response_records_duration(tmp_path):
+    repository, commit = make_repository(tmp_path)
+    container = _FakeContainer([_pass_result(), _pass_result()])
+    test_runner = _FakeTestRunner([_pytest_pass(), _pytest_pass()])
+
+    result = _smoke(
+        _task(commit),
+        VALID_PATCH,
+        _dataset(tmp_path),
+        tmp_path / "work",
+        container,
+        _fake_prepare(repository),
+        test_runner,
+    )
+
+    assert result["admissible"] is True
+    smoke = result["smoke"]
+    assert isinstance(smoke["duration_seconds"], float)
+    assert smoke["duration_seconds"] >= 0
+    assert isinstance(smoke["import_seconds"], float)
+    assert smoke["import_seconds"] >= 0
+    assert isinstance(smoke["test_seconds"], float)
+    assert smoke["test_seconds"] >= 0

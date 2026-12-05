@@ -249,7 +249,7 @@ _PROBE = (
     "req = json.load(sys.stdin)\n"
     "print(json.dumps({'admissible': True, 'failed_tests': 0, 'error_tests': 0, "
     "'feedback': 'probe ok', 'protected_paths': [], "
-    "'smoke': {'version': 'realfix-smoke-check-v2', 'modules': [], "
+    "'smoke': {'version': 'realfix-smoke-check-v3', 'modules': [], "
     "'inconclusive_modules': [], 'broken_modules': [], 'inconclusive': False, "
     "'import_stage': 'passed', 'test_stage': 'passed', 'test_files': [], "
     "'new_failures': [], 'inconclusive_tests': []}}))\n"
@@ -274,7 +274,15 @@ def test_cli_builds_smoke_evaluator_from_sandbox_command(tmp_path, monkeypatch):
     assert result["prediction_count"] == 1
     pipeline = _trace(tmp_path, args)["patch_pipeline"]
     assert pipeline["smoke_check"] == SMOKE_VERSION
-    assert pipeline["smoke_stats"] == {
+    stats = pipeline["smoke_stats"]
+    # The probe reports no durations, so the client falls back to its own
+    # round trip for total_seconds (non-deterministic) and no stage times.
+    total_seconds = stats.pop("total_seconds")
+    assert isinstance(total_seconds, float)
+    assert total_seconds >= 0
+    assert stats.pop("import_seconds") == 0.0
+    assert stats.pop("test_seconds") == 0.0
+    assert stats == {
         "checked": 1,
         "passed": 1,
         "rejected": 0,
@@ -316,4 +324,7 @@ def test_cli_no_smoke_check_flag_skips_the_smoke_check(tmp_path, monkeypatch):
         "test_passed": 0,
         "test_rejected": 0,
         "test_inconclusive": 0,
+        "total_seconds": 0.0,
+        "import_seconds": 0.0,
+        "test_seconds": 0.0,
     }
