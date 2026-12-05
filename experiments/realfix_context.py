@@ -8,16 +8,42 @@ so a caller can supply either an ordinary repository or a blobless partial clone
 
 from __future__ import annotations
 
+import math
 import os
 import re
 import shutil
 import subprocess
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 MAX_SOURCE_FILE_BYTES = 256 * 1024
 PARTIAL_CLONE_TIMEOUT_SECONDS = 1800
 CLONE_ATTEMPTS = 3
+# Project metadata is useful orientation, but it must never consume the whole
+# file budget: code-edit tasks need the remaining slots for editable sources.
+MAX_METADATA_FILES = 2
+# Relevance ranking: surface files the problem statement actually talks about
+# instead of relying on lexical order (which puts CI scripts and Makefiles
+# ahead of the library code a code-edit task must change).
+_RELEVANCE_TOKEN = re.compile(r"[a-z_][a-z0-9_]{3,}")
+_BACKTICK = re.compile(r"`([^`\n]{1,120})`")
+_RELEVANCE_STOP_WORDS = frozenset(
+    """the and for with this that from are was were has have not but you its our their
+    been would should could there here when what which about after before into than
+    then also only some any all can will use using used does did how why get got one
+    two more most very out up down over under code line file files version information
+    following please want need like make made way work works working issue problem
+    expected actual outcome behavior example examples impossible unable error errors
+    exception traceback python shell http https www com org net github docs doc
+    documentation result results return returns value values type types name names
+    test tests case cases both each other same such while because during since until
+    against among between within without upon onto does successful success response
+    answer align aligned fig plot axes label labels figure figsize""".split()
+)
+_BACKTICK_WEIGHT = 3.0
+_PATH_BONUS_WEIGHT = 2.0
+_MAX_RELEVANCE_DF_RATIO = 0.5  # tokens in >50% of files are too generic to help
 
 _DIFF_START = "diff --git "
 _HUNK_HEADER = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
@@ -331,6 +357,15 @@ def _is_prose_path(path: str) -> bool:
 
 
 def _documentation_rank(path: str) -> tuple[int, str] | None:
+    """Rank project-level metadata files that orient a code-edit task.
+
+    Only files at the repository root count as project metadata. Nested files
+    (e.g. ``doc/devel/README.rst``) are documentation that belongs in the prose
+    tier; classifying them as rank-0 metadata would let dozens of nested
+    READMEs consume the whole file budget before any editable code is seen.
+    """
+    if "/" in path:
+        return None
     name = PurePosixPath(path).name.lower()
     if name == "readme" or name.startswith("readme."):
         rank = 0
@@ -356,6 +391,99 @@ def _mentioned_blobs(problem_statement: str, blobs: dict[str, _Blob]) -> list[_B
             mentioned.append(blobs[token])
             seen.add(token)
     return mentioned
+
+
+def _relevance_terms(problem_statement: str) -> tuple[set[str], set[str]]:
+    """Return (all identifier tokens, backtick-emphasised tokens).
+
+    Backticks in an issue usually name a specific symbol, method or file the
+    reporter is referring to, so they are stronger relevance signals than the
+    surrounding prose.
+    """
+    lowered = problem_statement.lower()
+    all_tokens = {
+        token
+        for token in _RELEVANCE_TOKEN.findall(lowered)
+        if token not in _RELEVANCE_STOP_WORDS
+    }
+    emphasised: set[str] = set()
+    for span in _BACKTICK.findall(problem_statement):
+        for token in _RELEVANCE_TOKEN.findall(span.lower()):
+            if token not in _RELEVANCE_STOP_WORDS:
+                emphasised.add(token)
+    return all_tokens, emphasised
+
+
+def _grep_files_with_term(
+    repository: Path, revision: str, term: str, suffix: str, timeout: float
+) -> set[str]:
+    """List source paths whose blob at ``revision`` contains ``term``.
+
+    Uses a narrow ``*.suffix`` pathspec so the command line stays short even for
+    very large repositories and no blob contents are read into Python.
+    """
+    result = _run_git(
+        ["grep", "-l", "-i", "-F", term, revision, "--", f"*{suffix}"],
+        repository=repository,
+        timeout=timeout,
+    )
+    if result.returncode != 0:
+        return set()
+    paths: set[str] = set()
+    for raw_line in result.stdout.splitlines():
+        line = raw_line.decode("utf-8", errors="replace")
+        # git grep -l on a tree prints "<tree>:<path>"; a worktree grep prints
+        # just "<path>". Accept both forms.
+        path = line.split(":", 1)[-1] if ":" in line else line
+        paths.add(path)
+    return paths
+
+
+def _rank_code_by_relevance(
+    blobs: list[_Blob],
+    problem_statement: str,
+    *,
+    repository: Path,
+    revision: str,
+    timeout: float = 120,
+    suffixes: tuple[str, ...] = (".py",),
+) -> list[_Blob]:
+    """Order code blobs by how strongly their contents relate to the issue.
+
+    Score is the sum of IDF-weighted term hits; a term inside backticks counts
+    more, and a term appearing in the file path counts more as well. Terms that
+    occur in more than ``_MAX_RELEVANCE_DF_RATIO`` of the candidate files are
+    discarded as too generic. Ties break on path so the result is deterministic.
+    Files with no signal keep their original (lexical) order at the end.
+    """
+    if not blobs:
+        return blobs
+    all_terms, emphasised = _relevance_terms(problem_statement)
+    terms = all_terms | emphasised
+    if not terms:
+        return blobs
+
+    scores: Counter[str] = Counter()
+    for suffix in suffixes:
+        candidates = [blob for blob in blobs if blob.path.lower().endswith(suffix)]
+        if not candidates:
+            continue
+        by_path = {blob.path for blob in candidates}
+        total = len(candidates)
+        for term in sorted(terms):
+            matched = _grep_files_with_term(repository, revision, term, suffix, timeout) & by_path
+            if not matched or len(matched) > total * _MAX_RELEVANCE_DF_RATIO:
+                continue
+            idf = math.log((total + 1) / (len(matched) + 1)) + 1.0
+            weight = idf * (_BACKTICK_WEIGHT if term in emphasised else 1.0)
+            for path in matched:
+                scores[path] += weight
+                normalised = path.lower().replace("_", "").replace("/", "")
+                if term in normalised:
+                    scores[path] += weight * _PATH_BONUS_WEIGHT
+
+    ranked = sorted(blobs, key=lambda blob: (-scores.get(blob.path, 0.0), blob.path))
+    return ranked
 
 
 def _decode_text(data: bytes) -> str | None:
@@ -424,14 +552,25 @@ class GitRepositoryReader:
         max_chars: int = 60000,
         *,
         numbered: bool = False,
+        relevance: bool = True,
     ) -> str:
         """Build a bounded prompt containing the issue and base-version source files.
 
-        Explicitly mentioned repository paths come first, then project metadata,
-        then code files, then other source files (config/data formats), then
-        prose documentation, each group lexically sorted. Code ranks above
-        prose so documentation directories cannot crowd the files a code-edit
-        task needs out of the file and character budgets. Test directories,
+        Explicitly mentioned repository paths come first, then up to
+        ``MAX_METADATA_FILES`` root-level project metadata files, then code
+        files, then other source files (config/data formats), then prose
+        documentation. Only root-level files count as metadata and the metadata
+        bucket is capped, so neither dozens of nested READMEs nor a large set of
+        root config files can crowd the editable code a code-edit task needs
+        out of the file and character budgets.
+
+        Within the code tier, files are ordered by relevance to the problem
+        statement (IDF-weighted term hits, with backticked identifiers and
+        path matches weighted higher) instead of purely lexically. This keeps
+        the source file the issue actually discusses inside the budget on large
+        repositories where CI scripts and Makefiles sort ahead of library code.
+        Ranking is deterministic (path breaks ties), needs no network access,
+        and can be disabled with ``relevance=False``. Test directories,
         symlinks, binary or non-UTF-8 data, and oversized blobs are excluded.
         """
         revision = _validate_revision(base_commit)
@@ -461,12 +600,17 @@ class GitRepositoryReader:
         documentation = sorted(
             (blob for blob in tree if _documentation_rank(blob.path) is not None),
             key=lambda blob: _documentation_rank(blob.path) or (0, ""),
-        )
+        )[:MAX_METADATA_FILES]
+        metadata_paths = {blob.path for blob in documentation}
         code: list[_Blob] = []
         other: list[_Blob] = []
         prose: list[_Blob] = []
         for blob in tree:
             if not _is_source_path(blob.path):
+                continue
+            # Selected metadata is already in the capped ``documentation`` bucket;
+            # do not add it a second time through its suffix-based tier.
+            if blob.path in metadata_paths:
                 continue
             if _is_code_path(blob.path):
                 code.append(blob)
@@ -474,6 +618,15 @@ class GitRepositoryReader:
                 prose.append(blob)
             else:
                 other.append(blob)
+        if relevance:
+            suffixes = tuple(sorted({PurePosixPath(b.path).suffix.lower() for b in code}))
+            code = _rank_code_by_relevance(
+                code,
+                problem_statement,
+                repository=self.repository,
+                revision=revision,
+                suffixes=suffixes,
+            )
         candidates: list[_Blob] = []
         seen: set[str] = set()
         for blob in [*mentioned, *documentation, *code, *other, *prose]:
@@ -483,6 +636,12 @@ class GitRepositoryReader:
 
         output = prefix
         included = 0
+        # Give every candidate a fair slice of the budget. Without this, the
+        # first large file consumes the whole budget, is marked truncated, and
+        # forces an early break, so later (often more relevant) files never
+        # reach the model at all. The prefix is reserved up front so the total
+        # still fits within max_chars.
+        allowance = (max_chars - len(prefix)) // max_files
         for blob in candidates:
             if included >= max_files:
                 break
@@ -494,21 +653,37 @@ class GitRepositoryReader:
             remaining = max_chars - len(output)
             if remaining <= len(header) + len(footer):
                 break
-            body_budget = remaining - len(header) - len(footer)
-            truncated = len(content) > body_budget
-            body = content[:body_budget]
-            if truncated:
-                marker = "\n[file truncated]\n"
-                body = content[: max(0, body_budget - len(marker))] + marker[:body_budget]
+            body_budget = min(allowance, remaining) - len(header) - len(footer)
+            if body_budget <= 0:
+                break
+            truncated = False
             if numbered:
-                body = "".join(
-                    f"{line_number:6d} | {line}\n"
-                    for line_number, line in enumerate(body.splitlines(), 1)
-                )
+                # Line-numbering expands each line by a fixed prefix; budget the
+                # rendered form, not the raw source, so a numbered file respects
+                # its slice exactly.
+                rendered: list[str] = []
+                used = 0
+                for line_number, line in enumerate(content.splitlines(), 1):
+                    numbered_line = f"{line_number:6d} | {line}\n"
+                    if used + len(numbered_line) > body_budget:
+                        truncated = True
+                        break
+                    rendered.append(numbered_line)
+                    used += len(numbered_line)
+                body = "".join(rendered)
+            else:
+                truncated = len(content) > body_budget
+                if truncated:
+                    marker = "\n[file truncated]\n"
+                    body = (
+                        content[: max(0, body_budget - len(marker))] + marker[:body_budget]
+                    )
+                else:
+                    body = content
             output += header + body + footer
             included += 1
-            if truncated:
-                break
+            # A truncated file no longer ends the loop: the next candidate gets
+            # its own slice and can still reach the model.
         return output[:max_chars]
 
 

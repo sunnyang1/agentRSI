@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 import tempfile
 import unittest
@@ -118,6 +119,94 @@ class RealFixContextTests(unittest.TestCase):
                 base_commit, statement, numbered=True
             )
             self.assertIn("     1 | def align_labels():", numbered)
+
+    def test_context_nested_readmes_cannot_crowd_out_code(self):
+        """Regression for the real matplotlib-25332 shape the upstream test missed.
+
+        ``_documentation_rank`` used to rank any ``README.*`` basename as
+        rank-0 project metadata regardless of directory depth. A large repo has
+        dozens of nested READMEs, which then consumed the whole file budget
+        before any editable code was included. Only root-level metadata should
+        be promoted, and the metadata bucket must be capped.
+        """
+        with tempfile.TemporaryDirectory() as temporary:
+            repository = Path(temporary) / "nested-readmes"
+            repository.mkdir()
+            _git(repository, "init", "--quiet")
+            _git(repository, "config", "user.name", "RealFix Test")
+            _git(repository, "config", "user.email", "realfix@example.invalid")
+
+            files = {"README.md": "Root project documentation.\n"}
+            for index in range(12):
+                files[f"doc/sub-{index:02d}/README.rst"] = f"Nested guide {index}.\n"
+                files[f"examples/example-{index:02d}/README.txt"] = f"Example {index}.\n"
+            files["setup.py"] = "from setuptools import setup\n"
+            files["tox.ini"] = "[tox]\n"
+            files["lib/cbook.py"] = 'def align_labels():\n    return "aligned"\n'
+            for name, content in files.items():
+                path = repository / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content, encoding="utf-8")
+            _git(repository, "add", ".")
+            _git(repository, "commit", "--quiet", "-m", "base")
+
+            statement = "Pickling a figure after align_labels fails with weakref.ReferenceType."
+            context = GitRepositoryReader(repository).context(
+                _git(repository, "rev-parse", "HEAD"), statement, max_files=6
+            )
+            paths = re.findall(r"--- BEGIN FILE: (.*?) ---", context)
+
+            self.assertIn("lib/cbook.py", paths)
+            code_index = paths.index("lib/cbook.py")
+            nested_indices = [i for i, path in enumerate(paths) if "/README." in path]
+            self.assertTrue(nested_indices, "fixture should contain nested READMEs")
+            self.assertLess(
+                code_index, min(nested_indices), f"nested READMEs crowded out code: {paths}"
+            )
+            # Only a small, capped number of root metadata files may be promoted
+            # ahead of code; the rest must be demoted behind it.
+            self.assertIn("README.md", paths)
+            self.assertLess(paths.index("README.md"), code_index)
+
+    def test_context_budgets_each_file_and_ranks_mentioned_code_first(self):
+        """A large code file must not consume the whole character budget.
+
+        Regression for the shape that starved real tasks: an oversized source
+        file sorts first, is truncated, and used to break the loop so the file
+        the issue actually names never reached the model.
+        """
+        with tempfile.TemporaryDirectory() as temporary:
+            repository = Path(temporary) / "budget-rank"
+            repository.mkdir()
+            _git(repository, "init", "--quiet")
+            _git(repository, "config", "user.name", "RealFix Test")
+            _git(repository, "config", "user.email", "realfix@example.invalid")
+            files = {
+                "lib/a_huge.py": "PAD = " + repr("z" * 4000) + "\n",
+                "lib/cbook.py": "def align_labels():\n    return 'aligned'\n",
+            }
+            for name, content in files.items():
+                path = repository / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content, encoding="utf-8")
+            _git(repository, "add", ".")
+            _git(repository, "commit", "--quiet", "-m", "base")
+            base_commit = _git(repository, "rev-parse", "HEAD")
+
+            statement = "align_labels() fails; see `cbook.py`."
+            context = GitRepositoryReader(repository).context(
+                base_commit, statement, max_files=4, max_chars=1500
+            )
+            paths = re.findall(r"--- BEGIN FILE: (.*?) ---", context)
+
+            self.assertIn("lib/a_huge.py", paths)
+            self.assertIn("lib/cbook.py", paths, "a large first file starved the rest")
+            self.assertLess(
+                paths.index("lib/cbook.py"),
+                paths.index("lib/a_huge.py"),
+                "the backticked source should rank ahead of the unmentioned one",
+            )
+            self.assertLessEqual(len(context), 1500)
 
     def test_extract_fenced_diff_ignores_surrounding_explanation(self):
         response = """I found the issue.
