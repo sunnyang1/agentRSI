@@ -139,6 +139,14 @@
       "infra_failures": 0,
       "resolved": "n/a (probe, not scored)",
       "run_id": "recalib-seed2-20261205"
+    },
+    {
+      "admissible": "27/30",
+      "config": "flash/v3/thinking max/65536/300k, held-out extension 30 tasks",
+      "evidence": "logs/evaluation/extension30-max-300k-20261205-lf/results.json + artifacts/predictions/extension30-max-300k-20261205/base.jsonl",
+      "infra_failures": 0,
+      "resolved": "10/30",
+      "run_id": "extension30-max-300k-20261205"
     }
   ],
   "claims_allowed": [
@@ -146,16 +154,19 @@
     "On the same post-fix code version, recommended-config dev runs: 1/6, 2/6, 1/6 (mean 1.33/6), admissible 6/6, 5/6, 6/6 (mean 94.4%); single held-out run 11/24 (45.8%) is a calibration-external baseline.",
     "The old 50k/32768 output budget truncated 4 of 6 dev tasks (reasoning tokens count toward the cap); max/300k runs remove truncation but do not stabilize resolved.",
     "DeepSeek seed does not provide reproducible outputs in this scaffold (seed=2 matched 0/6 patches of the earlier seed=1 runs).",
-    "Frozen-config base dev: two runs 2/6 and 1/6 (mean 1.5/6); not stable."
+    "Frozen-config base dev: two runs 2/6 and 1/6 (mean 1.5/6); not stable.",
+    "Held-out extension (30 more tasks, recommended config): 10/30 resolved; 7 ambiguous classified per-task - 6 model-caused semantic breakage (sklearn metaclass conflict, astropy duplicate transform, xarray __slots__, pytest-10356/5787 and pylint-8898 FAIL_TO_PASS failures), 1 env-side (pylint-4661, missing appdirs); decidable 10/26 (38.5%). Combined held-out decidable 21/49 (42.9%).",
+    "The ast.parse patch gate blocks syntax errors only; all extension-set breakage was semantic (see recalibration report section 4.3)."
   ],
   "claims_forbidden": [
-    "Any single-run resolved number (1/6, 4/6, 11/24) as a capability point estimate.",
+    "Any single-run resolved number (1/6, 4/6, 11/24, 10/30) as a capability point estimate.",
     "G1 met under the recommended config on the post-fix code (three-run mean 1.33/6 < 2/6).",
     "G1 is fully met under the frozen v3 config.",
     "G2 or G3 met (five-arm comparison at the recommended config has not run).",
     "Governed search outperforms greedy/iterative search.",
     "Seed-based reproducibility or multi-seed results from the seed parameter.",
-    "Any held-out or significance claim under plan v3 (frozen boundary); held-out results are calibration-external baseline data."
+    "Any held-out or significance claim under plan v3 (frozen boundary); held-out results are calibration-external baseline data.",
+    "Extension ambiguous cases as eval-side noise (6 of 7 are model-caused; only pylint-4661 is env-side)."
   ],
   "coverage_under_active_plan": {
     "comparison_or_significance": "not run; single-run numbers are not stable measures (see recalibration report section 5.5)",
@@ -190,7 +201,7 @@
       "status": "not_started"
     },
     "G3": {
-      "criterion": "The same governed-arm advantage replicates on the 24 held-out tasks: the governed arm's mean resolved across >=3 independent runs exceeds the best control arm's mean by >=1 task, with no held-out tuning; held-out is scoring only, never tuning or candidate search. The existing single held-out run (11/24, heldout-max-300k-20261205-lf) is one sample, not a G3 verdict.",
+      "criterion": "The same governed-arm advantage replicates on the held-out tasks (24 + 30 extension): the governed arm's mean resolved across >=3 independent runs exceeds the best control arm's mean by >=1 task, with no held-out tuning; held-out is scoring only, never tuning or candidate search. The existing held-out runs (11/24 heldout-max-300k-20261205-lf and 10/30 extension30-max-300k-20261205-lf, one sample each) are baselines, not a G3 verdict.",
       "defined_at": "2026-12-05T15:25:00+08:00",
       "defined_by": "M2 revision of the Dec 3 RSI completion path (mean-based). Full definition in docs/fides_eval_v0_1.md (Gates G2 and G3).",
       "status": "not_started"
@@ -200,7 +211,9 @@
     "Do not proceed to G2 until G1 is re-established on the current code: improve the config or collect >=3 post-fix runs with mean resolved >=2/6.",
     "Keep all future gate samples on one code version; record the commit hash with every run.",
     "Run the five-arm comparison at the recommended config with >=3 repeats per arm on dev (M3) only after G1 is met; judge against the revised G2 criterion.",
-    "Re-run held-out max+300k twice more for a distribution before any G3 claim; held-out stays scoring-only."
+    "Re-run held-out max+300k twice more for a distribution before any G3 claim; held-out stays scoring-only.",
+    "Add a pre-submit smoke check (import the touched module / run its affected tests) - the ast.parse gate blocks syntax errors only; all extension-set breakage was semantic.",
+    "Diagnose the one genuine env ambiguous (pylint-4661: appdirs missing from the container) before re-scoring it; the other 6 ambiguous are model failures, not re-score candidates."
   ],
   "recommended_config": {
     "budget_caps_per_task": {
@@ -219,15 +232,15 @@
     "branch": "main",
     "clean_at_update": true,
     "clean_note": "head records the code version used by the evidence runs; this status file is committed separately",
-    "head": "6bbd3bb",
+    "head": "190d3185",
     "recent_commits": [
+      "190d3185 experiment(realfix): commit extension30 held-out scoring and run logs",
+      "5e580bbf experiment(realfix): add post-fix third sample and correct G1 verdict",
       "6bbd3bb fix: drop absolute 5ms bound in incremental-verify test; fix ruff lint in new realfix tests",
       "1dee1ab docs(realfix): revise G1/G2/G3 to mean-based criteria and refresh status (M2 revision + M0)",
       "0a9f8b1 test: assert incremental-verify timing on the median of five runs",
       "13be036 docs(realfix): record seed determinism probe (DeepSeek seed not reproducible)",
-      "bd8a3d1 docs(realfix): record three-run resolved distribution and revise headline claim",
-      "94e772e docs(realfix): recommended config, extension cohort, and non-reproducibility finding",
-      "8387dc2 fix(realfix): harden batch generation against observed held-out failures"
+      "bd8a3d1 docs(realfix): record three-run resolved distribution and revise headline claim"
     ]
   },
   "schema_version": "fides-realfix-status-v1",
@@ -237,5 +250,5 @@
     "command": ".venv/Scripts/python.exe -m pytest tests/test_realfix_edits.py tests/test_realfix_runner.py tests/test_realfix_run_cli.py -q",
     "result": "25 passed at 2026-12-02 16:45"
   },
-  "updated_at": "2026-12-05T18:25:53+08:00"
+  "updated_at": "2026-12-05T20:36:00+08:00"
 }

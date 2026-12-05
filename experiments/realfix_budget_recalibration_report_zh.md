@@ -7,7 +7,7 @@
 
 ## 0. 一句话结论
 
-把每任务 token 预算从 **50k → 300k**、单次输出上限 **32768 → 65536** 并将推理档位提到 **max** 后，50k 下的输出截断基本消除；但在**全部工程修复后的同一代码版本**上，三次独立 dev 采样为 **1/6、2/6、1/6（均值 1.33/6≈22.2%）**，仅 astropy 3/3 稳定。此前单次 **4/6**、held-out **11/24** 属校准外基线，不能作为能力点估计。按均值口径 G1（≥2/6 且 admissible ≥90%）在当前修复后代码上**未达标**；当前主要瓶颈已从输出截断转为**采样方差**。
+把每任务 token 预算从 **50k → 300k**、单次输出上限 **32768 → 65536** 并将推理档位提到 **max** 后，50k 下的输出截断基本消除；但在**全部工程修复后的同一代码版本**上，三次独立 dev 采样为 **1/6、2/6、1/6（均值 1.33/6≈22.2%）**，仅 astropy 3/3 稳定。此前单次 **4/6**、held-out **11/24** 属校准外基线，不能作为能力点估计。按均值口径 G1（≥2/6 且 admissible ≥90%）在当前修复后代码上**未达标**；当前主要瓶颈已从输出截断转为**采样方差**。扩样 30 个 held-out 任务解出 10 个（可判定 10/26）；7 个 ambiguous 里 6 个是模型补丁的语义破坏，仅 1 个是环境问题。
 
 ---
 
@@ -99,10 +99,11 @@ resolved 的任务：astropy-13453、astropy-7671、django-11880、django-13809�
 | 数据集 | resolved | 比率 |
 |---|---:|---:|
 | dev（6） | 4/6（单次采样） | 66.7%；修复后三次均值 1.33/6，见 §5.5c |
-| held-out（24） | 11/24 | 45.8%（更可信） |
-| 合并（30） | 15/30 | 50.0% |
+| held-out（24） | 11/24 | 45.8%（单次采样） |
+| held-out 扩样（30） | 10/30 | 33.3%（单次采样）；可判定 10/26 = 38.5%，见 §4.3 |
+| 合并 held-out（54） | 21/54 | 38.9%；可判定 21/49 = 42.9% |
 
-该 4/6 与 11/24 都是单次采样；修复后同代码三次采样均值仅 **1.33/6**，不能据此声称稳定泛化或 G1 达标（见 §5.5c）。
+该 4/6、11/24 与 10/30 都是单次采样；修复后同代码三次采样均值仅 **1.33/6**，不能据此声称稳定泛化或 G1 达标（见 §5.5c）。"更可信"的 45.8% 在扩样后回落到 33.3%，两批合并可判定 42.9%，不支持"稳定泛化 46–50%"的旧说法。
 
 ### 4.2 held-out 生成中的工程障碍（均已排除，非模型/评分问题）
 
@@ -110,6 +111,31 @@ resolved 的任务：astropy-13453、astropy-7671、django-11880、django-13809�
 2. django-11880 首次 `git grep` 偶发超时 120s（实测仅 5s，负载争用）→ 重跑即过。
 3. psf/requests lazy-fetch 502 → `git fetch` 补齐 blob 后通过。
 4. runner 不支持续跑（每次覆盖 partial）→ 分 3 批生成后合并，校验 24 条无重复无遗漏。
+
+### 4.3 扩样 30 任务与 ambiguous 逐个分类（2026-12-05）
+
+- results：`logs/evaluation/extension30-max-300k-20261205-lf/results.json`
+- predictions：`artifacts/predictions/extension30-max-300k-20261205/base.jsonl`（30 条）
+- 运行日志：`logs/extension30/`（`generate.log`、`eval.log`）
+- **resolved 10/30 = 33.3%**，empty 3（psf__requests-1724、psf__requests-6028、sympy__sympy-20916），infra 0，ambiguous 7
+
+resolved 的任务：astropy-7166、django-13112、django-13820、django-16032、matplotlib-24149、pylint-6903、pytest-5809、scikit-learn-10844、scikit-learn-14141、sympy-20801。
+
+7 个 ambiguous 按 `test_output.txt` + `patch.diff` 逐个分类（证据在 `logs/evaluation/extension30-max-300k-20261205-lf/deepseek-flash/<instance>/`）：
+
+| 任务 | harness 标签 | 实际原因 | 归类 |
+|---|---|---|---|
+| sklearn-26323 | no_tests_collected | 补丁给 `ColumnTransformer` 加 `metaclass=_Fix`，import 即 metaclass 冲突 | 模型导致 |
+| astropy-13398 | no_tests_collected | 补丁重复注册 ITRS→ITRS transform（`already exists`） | 模型导致 |
+| xarray-3305 | no_tests_collected | 补丁新增 `DataWithCoords` 子类未定义 `__slots__`，收集测试即报错 | 模型导致 |
+| pytest-10356 | no_tests_collected | FAIL_TO_PASS `test_mark_mro` 断言失败 | 模型导致 |
+| pytest-5787 | no_tests_collected | FAIL_TO_PASS `test_chained_exceptions`（两变体）断言失败 | 模型导致 |
+| pylint-8898 | missing_module | FAIL_TO_PASS `test_csv_regex_error` 断言失败（`_distutils_hack` 只是启动噪音） | 模型导致 |
+| pylint-4661 | missing_module | 测试模块 import 的 `appdirs` 容器里没有，测试无法收集 | 环境问题 |
+
+- **可判定样本**：30 − 3 空补丁 − 1 环境问题 = **26**，可判定通过率 **10/26 = 38.5%**（不是 10/23）。两批 held-out 合并可判定 **21/49 = 42.9%**。
+- 第一批 held-out 的 2 个 ambiguous 同样是模型导致：psf__requests-1142（补丁 `IndentationError`）、scikit-learn__scikit-learn-11578（补丁 `SyntaxError`），均在 `ast.parse` 门禁合入之前生成。
+- **门禁缺口**：`ast.parse` 门禁只拦得住语法错误；扩样这批的破坏全是语义层面的（metaclass 冲突、重复注册、缺 `__slots__`、逻辑错误）。后续应在提交前加冒烟检查（import 改动模块 / 跑受影响测试文件），否则语义破环的补丁仍会照常进入评分。
 
 ---
 
@@ -175,7 +201,7 @@ runner 向 DeepSeek 传 `seed`（plan `common.seed`，生成时 `seed + generati
 1. plan v3 的 boundary 明确排除 held-out 与比较/显著性结果；本次放开预算变体与 held-out 复核均为用户单独授权的**校准外实验**。
 2. 本报告结果**不可**与冻结 plan 的 calibration 混为一谈；正式报告须分列"dev 校准（冻结配置）"与"独立泛化验证（放开预算配置）"。
 3. 历史 86/150 coverage、0/30 属于更早的 3B/v2 基线，与本配置不具可比性（plan boundary 原文约束）。
-4. 30 任务样本下估计不确定度大：合并 15/30（50%）的 Wilson 95% CI 约 33–67%，held-out 11/24（45.8%）约 28–65%。本报告**不做显著性声称**；扩样任务已列入后续计划。
+4. 样本下估计不确定度大：两批 held-out 合并 21/54（38.9%）的 Wilson 95% CI 约 27–52%，可判定 21/49（42.9%）约 30–57%。本报告**不做显著性声称**；扩样已完成，见 §4.3。
 5. 工程修复（commit `8387dc2`）在原始结果产出之后合入：续跑、CRLF、超时、lazy-fetch 重试、截断编辑语法门禁。引用 §3/§4 的历史数字时须注明"修复前"；修复后的对照重跑见 `recalib-hardened-20261205`。
 6. 所有校准外产物已分批提交（commit `9f1381e`→rebase 后 `c3c50d0`，tier context 修复 `c3ee01a`→rebase 后 `180a585`，工程修复 `8387dc2`）。引用结果时固定到 run-id 与文件路径，而非仅引用 HEAD commit。
 
