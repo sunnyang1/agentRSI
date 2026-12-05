@@ -1,0 +1,38 @@
+diff --git a/sphinx/application.py b/sphinx/application.py
+--- a/sphinx/application.py
++++ b/sphinx/application.py
+@@ -52,6 +52,34 @@
+ from sphinx.util.osutil import abspath, ensuredir, relpath
+ from sphinx.util.tags import Tags
+ from sphinx.util.typing import RoleFunction, TitleGetter
++
++import sphinx.domains.std as _std
++
++
++_original_note_object = _std.StandardDomain.note_object
++_standard_domain_terms = {}
++
++
++def _note_object(self, name, objtype, node, labelid=None):
++    if objtype == 'term':
++        terms = _standard_domain_terms.setdefault((id(self), name), set())
++        term = node.astext()
++        if term in terms:
++            return _original_note_object(self, name, objtype, node, labelid)
++        terms.add(term)
++        if len(terms) > 1:
++            self.objects[name] = (objtype, self.env.docname, labelid or node['ids'][0])
++            if term != name:
++                self.objects[term] = (objtype, self.env.docname, labelid or node['ids'][0])
++            return
++        result = _original_note_object(self, name, objtype, node, labelid)
++        if term != name:
++            self.objects[term] = (objtype, self.env.docname, labelid or node['ids'][0])
++        return result
++    return _original_note_object(self, name, objtype, node, labelid)
++
++
++_std.StandardDomain.note_object = _note_object
+ 
+ if False:
+     # For type annotation

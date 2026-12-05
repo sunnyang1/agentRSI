@@ -1,0 +1,81 @@
+2026-12-05 19:51:08,145 - INFO - Creating container for sphinx-doc__sphinx-9673...
+2026-12-05 19:51:08,234 - INFO - Container for sphinx-doc__sphinx-9673 created: f3062a70c983cb63b9eda34dfda7de6bde9998c84cdd78877fb73d49784f85df
+2026-12-05 19:51:08,499 - INFO - Container for sphinx-doc__sphinx-9673 started: f3062a70c983cb63b9eda34dfda7de6bde9998c84cdd78877fb73d49784f85df
+2026-12-05 19:51:08,507 - INFO - Intermediate patch for sphinx-doc__sphinx-9673 written to logs\evaluation\extension30-max-300k-20261205-lf\deepseek-flash\sphinx-doc__sphinx-9673\patch.diff, now applying to container...
+2026-12-05 19:51:08,738 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-05 19:51:09,702 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-12-05 19:51:10,085 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-12-05 19:51:10,439 - INFO - >>>>> Applied Patch:
+(Stripping trailing CRs from patch; use --binary to disable.)
+patching file sphinx/ext/autodoc/__init__.py
+
+2026-12-05 19:51:10,525 - INFO - Git diff before:
+diff --git a/sphinx/ext/autodoc/__init__.py b/sphinx/ext/autodoc/__init__.py
+index a255c0691..42472c4e2 100644
+--- a/sphinx/ext/autodoc/__init__.py
++++ b/sphinx/ext/autodoc/__init__.py
+@@ -36,6 +36,25 @@ from sphinx.util.inspect import (evaluate_signature, getdoc, object_description,
+ from sphinx.util.typing import OptionSpec, get_type_hints, restify
+ from sphinx.util.typing import stringify as stringify_typehint
+ 
++from docutils import nodes as _nodes
++from sphinx.ext.autodoc import typehints as _typehints
++
++_original_modify_field_list = _typehints.modify_field_list
++
++
++def _modify_field_list(node, annotations, *args, **kwargs):
++    _original_modify_field_list(node, annotations, *args, **kwargs)
++    fields = [field for field in node if isinstance(field, _nodes.field)]
++    names = [field[0].astext() for field in fields]
++    if ('return' in annotations and 'rtype' not in names and
++            any(name in ('return', 'returns') for name in names)):
++        field = _nodes.field('', _nodes.field_name('', 'rtype'),
++                             _nodes.field_body('', _nodes.paragraph('', annotations['return'])))
++        node += field
++
++
++_typehints.modify_field_list = _modify_field_list
++
+ if TYPE_CHECKING:
+     from sphinx.ext.autodoc.directive import DocumenterBridge
+2026-12-05 19:51:10,553 - INFO - Eval script for sphinx-doc__sphinx-9673 written to logs\evaluation\extension30-max-300k-20261205-lf\deepseek-flash\sphinx-doc__sphinx-9673\eval.sh; copying to container...
+2026-12-05 19:51:20,236 - INFO - Test runtime: 9.54 seconds
+2026-12-05 19:51:20,255 - INFO - Test output for sphinx-doc__sphinx-9673 written to logs\evaluation\extension30-max-300k-20261205-lf\deepseek-flash\sphinx-doc__sphinx-9673\test_output.txt
+2026-12-05 19:51:20,343 - INFO - Git diff after:
+diff --git a/sphinx/ext/autodoc/__init__.py b/sphinx/ext/autodoc/__init__.py
+index a255c0691..42472c4e2 100644
+--- a/sphinx/ext/autodoc/__init__.py
++++ b/sphinx/ext/autodoc/__init__.py
+@@ -36,6 +36,25 @@ from sphinx.util.inspect import (evaluate_signature, getdoc, object_description,
+ from sphinx.util.typing import OptionSpec, get_type_hints, restify
+ from sphinx.util.typing import stringify as stringify_typehint
+ 
++from docutils import nodes as _nodes
++from sphinx.ext.autodoc import typehints as _typehints
++
++_original_modify_field_list = _typehints.modify_field_list
++
++
++def _modify_field_list(node, annotations, *args, **kwargs):
++    _original_modify_field_list(node, annotations, *args, **kwargs)
++    fields = [field for field in node if isinstance(field, _nodes.field)]
++    names = [field[0].astext() for field in fields]
++    if ('return' in annotations and 'rtype' not in names and
++            any(name in ('return', 'returns') for name in names)):
++        field = _nodes.field('', _nodes.field_name('', 'rtype'),
++                             _nodes.field_body('', _nodes.paragraph('', annotations['return'])))
++        node += field
++
++
++_typehints.modify_field_list = _modify_field_list
++
+ if TYPE_CHECKING:
+     from sphinx.ext.autodoc.directive import DocumenterBridge
+2026-12-05 19:51:20,343 - INFO - Grading answer for sphinx-doc__sphinx-9673...
+2026-12-05 19:51:20,370 - INFO - report: {'sphinx-doc__sphinx-9673': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['tests/test_ext_autodoc_configs.py::test_autodoc_typehints_description_no_undoc']}, 'PASS_TO_PASS': {'success': ['tests/test_ext_autodoc_configs.py::test_autoclass_content_class', 'tests/test_ext_autodoc_configs.py::test_autoclass_content_init', 'tests/test_ext_autodoc_configs.py::test_autodoc_class_signature_mixed', 'tests/test_ext_autodoc_configs.py::test_autodoc_class_signature_separated_init', 'tests/test_ext_autodoc_configs.py::test_autodoc_class_signature_separated_new', 'tests/test_ext_autodoc_configs.py::test_autoclass_content_both', 'tests/test_ext_autodoc_configs.py::test_autodoc_inherit_docstrings', 'tests/test_ext_autodoc_configs.py::test_autodoc_docstring_signature', 'tests/test_ext_autodoc_configs.py::test_autoclass_content_and_docstring_signature_class', 'tests/test_ext_autodoc_configs.py::test_autoclass_content_and_docstring_signature_init', 'tests/test_ext_autodoc_configs.py::test_autoclass_content_and_docstring_signature_both', 'tests/test_ext_autodoc_configs.py::test_mocked_module_imports', 'tests/test_ext_autodoc_configs.py::test_autodoc_typehints_signature', 'tests/test_ext_autodoc_configs.py::test_autodoc_typehints_none', 'tests/test_ext_autodoc_configs.py::test_autodoc_typehints_none_for_overload', 'tests/test_ext_autodoc_configs.py::test_autodoc_typehints_description', 'tests/test_ext_autodoc_configs.py::test_autodoc_typehints_description_with_documented_init', 'tests/test_ext_autodoc_configs.py::test_autodoc_typehints_description_with_documented_init_no_undoc', 'tests/test_ext_autodoc_configs.py::test_autodoc_typehints_description_for_invalid_node', 'tests/test_ext_autodoc_configs.py::test_autodoc_typehints_both', 'tests/test_ext_autodoc_configs.py::test_autodoc_type_aliases', 'tests/test_ext_autodoc_configs.py::test_autodoc_typehints_description_and_type_aliases', 'tests/test_ext_autodoc_configs.py::test_autodoc_default_options', 'tests/test_ext_autodoc_configs.py::test_autodoc_default_options_with_values'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for sphinx-doc__sphinx-9673: resolved: False
+2026-12-05 19:51:20,376 - INFO - Attempting to stop container sweb.eval.sphinx-doc__sphinx-9673.extension30-max-300k-20261205-lf...
+2026-12-05 19:51:36,124 - INFO - Container sweb.eval.sphinx-doc__sphinx-9673.extension30-max-300k-20261205-lf stopped successfully.
+2026-12-05 19:51:36,124 - INFO - Attempting to remove container sweb.eval.sphinx-doc__sphinx-9673.extension30-max-300k-20261205-lf...
+2026-12-05 19:51:36,457 - INFO - Container sweb.eval.sphinx-doc__sphinx-9673.extension30-max-300k-20261205-lf removed successfully.

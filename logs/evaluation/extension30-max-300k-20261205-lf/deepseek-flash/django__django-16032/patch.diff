@@ -1,0 +1,18 @@
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -155,7 +155,13 @@
+ ExplainInfo = namedtuple("ExplainInfo", ("format", "options"))
+ 
+ 
+-class Query(BaseExpression):
++class _QueryMeta(type):
++    def __new__(mcls, name, bases, namespace, **kwargs):
++        cls = super().__new__(mcls, name, bases, namespace, **kwargs)
++        cls.has_select_fields = property(lambda self: bool(self.select or self.values_select))
++        return cls
++
++class Query(BaseExpression, metaclass=_QueryMeta):
+     """A single SQL query."""
+ 
+     alias_prefix = "T"

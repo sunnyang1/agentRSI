@@ -1,0 +1,49 @@
+2026-12-05 19:45:15,875 - INFO - Creating container for scikit-learn__scikit-learn-10844...
+2026-12-05 19:45:15,954 - INFO - Container for scikit-learn__scikit-learn-10844 created: 70648c090cac260526ea60b60b0a47ceaaf8dba977632708fe2ab2447937ac46
+2026-12-05 19:45:16,229 - INFO - Container for scikit-learn__scikit-learn-10844 started: 70648c090cac260526ea60b60b0a47ceaaf8dba977632708fe2ab2447937ac46
+2026-12-05 19:45:16,235 - INFO - Intermediate patch for scikit-learn__scikit-learn-10844 written to logs\evaluation\extension30-max-300k-20261205-lf\deepseek-flash\scikit-learn__scikit-learn-10844\patch.diff, now applying to container...
+2026-12-05 19:45:16,445 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-05 19:45:17,073 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-12-05 19:45:17,400 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-12-05 19:45:17,577 - INFO - >>>>> Applied Patch:
+(Stripping trailing CRs from patch; use --binary to disable.)
+patching file sklearn/metrics/cluster/supervised.py
+
+2026-12-05 19:45:17,659 - INFO - Git diff before:
+diff --git a/sklearn/metrics/cluster/supervised.py b/sklearn/metrics/cluster/supervised.py
+index a987778ae..420c359a7 100644
+--- a/sklearn/metrics/cluster/supervised.py
++++ b/sklearn/metrics/cluster/supervised.py
+@@ -856,7 +856,7 @@ def fowlkes_mallows_score(labels_true, labels_pred, sparse=False):
+     tk = np.dot(c.data, c.data) - n_samples
+     pk = np.sum(np.asarray(c.sum(axis=0)).ravel() ** 2) - n_samples
+     qk = np.sum(np.asarray(c.sum(axis=1)).ravel() ** 2) - n_samples
+-    return tk / np.sqrt(pk * qk) if tk != 0. else 0.
++    return tk / np.sqrt(pk) / np.sqrt(qk) if tk != 0. else 0.
+ 
+ 
+ def entropy(labels):
+2026-12-05 19:45:17,691 - INFO - Eval script for scikit-learn__scikit-learn-10844 written to logs\evaluation\extension30-max-300k-20261205-lf\deepseek-flash\scikit-learn__scikit-learn-10844\eval.sh; copying to container...
+2026-12-05 19:49:56,298 - INFO - Test runtime: 278.48 seconds
+2026-12-05 19:49:56,344 - INFO - Test output for scikit-learn__scikit-learn-10844 written to logs\evaluation\extension30-max-300k-20261205-lf\deepseek-flash\scikit-learn__scikit-learn-10844\test_output.txt
+2026-12-05 19:49:56,557 - INFO - Git diff after:
+diff --git a/sklearn/metrics/cluster/supervised.py b/sklearn/metrics/cluster/supervised.py
+index a987778ae..420c359a7 100644
+--- a/sklearn/metrics/cluster/supervised.py
++++ b/sklearn/metrics/cluster/supervised.py
+@@ -856,7 +856,7 @@ def fowlkes_mallows_score(labels_true, labels_pred, sparse=False):
+     tk = np.dot(c.data, c.data) - n_samples
+     pk = np.sum(np.asarray(c.sum(axis=0)).ravel() ** 2) - n_samples
+     qk = np.sum(np.asarray(c.sum(axis=1)).ravel() ** 2) - n_samples
+-    return tk / np.sqrt(pk * qk) if tk != 0. else 0.
++    return tk / np.sqrt(pk) / np.sqrt(qk) if tk != 0. else 0.
+ 
+ 
+ def entropy(labels):
+2026-12-05 19:49:56,557 - INFO - Grading answer for scikit-learn__scikit-learn-10844...
+2026-12-05 19:49:56,567 - INFO - report: {'scikit-learn__scikit-learn-10844': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': ['sklearn/metrics/cluster/tests/test_supervised.py::test_int_overflow_mutual_info_fowlkes_mallows_score'], 'failure': []}, 'PASS_TO_PASS': {'success': ['sklearn/metrics/cluster/tests/test_supervised.py::test_error_messages_on_wrong_input', 'sklearn/metrics/cluster/tests/test_supervised.py::test_perfect_matches', 'sklearn/metrics/cluster/tests/test_supervised.py::test_homogeneous_but_not_complete_labeling', 'sklearn/metrics/cluster/tests/test_supervised.py::test_complete_but_not_homogeneous_labeling', 'sklearn/metrics/cluster/tests/test_supervised.py::test_not_complete_and_not_homogeneous_labeling', 'sklearn/metrics/cluster/tests/test_supervised.py::test_non_consicutive_labels', 'sklearn/metrics/cluster/tests/test_supervised.py::test_adjustment_for_chance', 'sklearn/metrics/cluster/tests/test_supervised.py::test_adjusted_mutual_info_score', 'sklearn/metrics/cluster/tests/test_supervised.py::test_expected_mutual_info_overflow', 'sklearn/metrics/cluster/tests/test_supervised.py::test_entropy', 'sklearn/metrics/cluster/tests/test_supervised.py::test_contingency_matrix', 'sklearn/metrics/cluster/tests/test_supervised.py::test_contingency_matrix_sparse', 'sklearn/metrics/cluster/tests/test_supervised.py::test_exactly_zero_info_score', 'sklearn/metrics/cluster/tests/test_supervised.py::test_v_measure_and_mutual_information', 'sklearn/metrics/cluster/tests/test_supervised.py::test_fowlkes_mallows_score', 'sklearn/metrics/cluster/tests/test_supervised.py::test_fowlkes_mallows_score_properties'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for scikit-learn__scikit-learn-10844: resolved: True
+2026-12-05 19:49:56,576 - INFO - Attempting to stop container sweb.eval.scikit-learn__scikit-learn-10844.extension30-max-300k-20261205-lf...
+2026-12-05 19:50:12,311 - INFO - Container sweb.eval.scikit-learn__scikit-learn-10844.extension30-max-300k-20261205-lf stopped successfully.
+2026-12-05 19:50:12,311 - INFO - Attempting to remove container sweb.eval.scikit-learn__scikit-learn-10844.extension30-max-300k-20261205-lf...
+2026-12-05 19:50:12,663 - INFO - Container sweb.eval.scikit-learn__scikit-learn-10844.extension30-max-300k-20261205-lf removed successfully.

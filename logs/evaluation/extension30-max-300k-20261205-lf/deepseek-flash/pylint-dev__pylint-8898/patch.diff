@@ -1,0 +1,65 @@
+diff --git a/pylint/config/arguments_manager.py b/pylint/config/arguments_manager.py
+--- a/pylint/config/arguments_manager.py
++++ b/pylint/config/arguments_manager.py
+@@ -39,7 +39,60 @@
+     import tomllib
+ else:
+     import tomli as tomllib
+-
++_argument_module = sys.modules["pylint.config.argument"]
++_config_utils = sys.modules["pylint.config.utils"]
++
++
++def _regexp_csv_transfomer_with_commas(value: str) -> list[re.Pattern[str]]:
++    """Transform a comma-separated list of regular expressions."""
++    patterns: list[str] = []
++    current: list[str] = []
++    depth = 0
++    escaped = False
++    quote: str | None = None
++
++    def add_pattern() -> None:
++        candidate = "".join(current).strip()
++        if (
++            len(candidate) > 1
++            and candidate[0] == candidate[-1]
++            and candidate[0] in "\"'"
++        ):
++            candidate = candidate[1:-1]
++        if candidate:
++            patterns.append(candidate)
++
++    for char in value:
++        if escaped:
++            current.append(char)
++            escaped = False
++        elif char == "\\":
++            current.append(char)
++            escaped = True
++        elif quote:
++            current.append(char)
++            if char == quote:
++                quote = None
++        elif char in "\"'":
++            quote = char
++            current.append(char)
++        elif char in "([{":
++            depth += 1
++            current.append(char)
++        elif char in ")]}":
++            depth = max(0, depth - 1)
++            current.append(char)
++        elif char == "," and depth == 0:
++            add_pattern()
++            current = []
++        else:
++            current.append(char)
++    add_pattern()
++    return [re.compile(pattern) for pattern in patterns]
++
++
++_argument_module._regexp_csv_transfomer = _regexp_csv_transfomer_with_commas
++_config_utils._regexp_csv_transfomer = _regexp_csv_transfomer_with_commas
+ 
+ if TYPE_CHECKING:
+     from pylint.config.arguments_provider import _ArgumentsProvider

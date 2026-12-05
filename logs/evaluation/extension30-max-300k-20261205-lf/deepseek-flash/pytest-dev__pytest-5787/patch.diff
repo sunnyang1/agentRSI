@@ -1,0 +1,108 @@
+diff --git a/src/_pytest/_code/code.py b/src/_pytest/_code/code.py
+--- a/src/_pytest/_code/code.py
++++ b/src/_pytest/_code/code.py
+@@ -170,6 +170,104 @@
+         self._excinfo = excinfo
+         self._rawentry = rawentry
+         self.lineno = rawentry.tb_lineno - 1
++        import sys
++
++        module = sys.modules[__name__]
++        if not getattr(module, "_pytest_chain_serialization_patched", False):
++            exception_repr = getattr(module, "ExceptionRepr", None)
++            exception_chain_repr = getattr(module, "ExceptionChainRepr", None)
++            repr_traceback = getattr(module, "ReprTraceback", None)
++            repr_crash = getattr(module, "ReprFileLocation", None)
++            if (
++                exception_repr is not None
++                and exception_chain_repr is not None
++                and repr_traceback is not None
++                and repr_crash is not None
++            ):
++                module._pytest_chain_serialization_patched = True
++
++                def to_json_value(value):
++                    if value is None or isinstance(value, (str, int, float, bool)):
++                        return value
++                    if isinstance(value, (list, tuple)):
++                        return [to_json_value(item) for item in value]
++                    if isinstance(value, dict):
++                        return {
++                            key: to_json_value(item) for key, item in value.items()
++                        }
++                    method = getattr(value, "_to_json", None)
++                    if method is not None:
++                        return method()
++                    data = getattr(value, "__dict__", None)
++                    if data is None:
++                        return value
++                    return {key: to_json_value(item) for key, item in data.items()}
++
++                def to_json(self):
++                    data = self.__dict__.copy()
++                    for key, value in list(data.items()):
++                        if key == "sections":
++                            data[key] = [list(item) for item in value]
++                        elif key == "chain":
++                            data[key] = [
++                                (
++                                    to_json_value(traceback),
++                                    to_json_value(crash),
++                                    description,
++                                )
++                                for traceback, crash, description in value
++                            ]
++                        else:
++                            data[key] = to_json_value(value)
++                    return data
++
++                def crash_from_json(data):
++                    if data is None or isinstance(data, repr_crash):
++                        return data
++                    if hasattr(repr_crash, "_from_json"):
++                        return repr_crash._from_json(data)
++                    result = repr_crash.__new__(repr_crash)
++                    result.__dict__.update(data)
++                    return result
++
++                def traceback_from_json(data):
++                    if data is None or isinstance(data, repr_traceback):
++                        return data
++                    if hasattr(repr_traceback, "_from_json"):
++                        return repr_traceback._from_json(data)
++                    result = repr_traceback.__new__(repr_traceback)
++                    result.__dict__.update(data)
++                    return result
++
++                def from_json(cls, data):
++                    data = data.copy()
++                    if "chain" in data and cls is exception_repr:
++                        cls = exception_chain_repr
++                    if "chain" in data:
++                        data["chain"] = [
++                            (
++                                traceback_from_json(traceback),
++                                crash_from_json(crash),
++                                description,
++                            )
++                            for traceback, crash, description in data["chain"]
++                        ]
++                    if "reprtraceback" in data:
++                        data["reprtraceback"] = traceback_from_json(
++                            data["reprtraceback"]
++                        )
++                    if "reprcrash" in data:
++                        data["reprcrash"] = crash_from_json(data["reprcrash"])
++                    if "sections" in data:
++                        data["sections"] = [tuple(item) for item in data["sections"]]
++                    result = cls.__new__(cls)
++                    result.__dict__.update(data)
++                    return result
++
++                exception_repr._to_json = to_json
++                exception_repr._from_json = classmethod(from_json)
++                exception_chain_repr._to_json = to_json
++                exception_chain_repr._from_json = classmethod(from_json)
+ 
+     def set_repr_style(self, mode):
+         assert mode in ("short", "long")

@@ -1,0 +1,53 @@
+diff --git a/lib/matplotlib/colorbar.py b/lib/matplotlib/colorbar.py
+--- a/lib/matplotlib/colorbar.py
++++ b/lib/matplotlib/colorbar.py
+@@ -25,6 +25,49 @@
+ import matplotlib.spines as mspines
+ import matplotlib.transforms as mtransforms
+ from matplotlib import _docstring
++import sys as _sys
++exec('''
++def _fides_patch_colorbar(cls):
++    if getattr(cls, '_fides_fixed', False):
++        return cls
++    cls._fides_fixed = True
++    _orig = cls._add_solids
++    def _add_solids(self, *args, **kwargs):
++        _orig(self, *args, **kwargs)
++        if not getattr(self, 'drawedges', False) or not hasattr(self, '_solids'):
++            return
++        solid = self._solids
++        coords = getattr(solid, 'get_coordinates', lambda: solid._coordinates)()
++        coords = np.asarray(coords).reshape(-1, 2)
++        old = getattr(self, '_edges', None)
++        if old is not None:
++            old.remove()
++        if self.orientation == 'horizontal':
++            xs = np.unique(np.round(coords[:, 0], 12))
++            self._edges = self.ax.vlines(
++                xs, coords[:, 1].min(), coords[:, 1].max(),
++                transform=solid.get_transform(), zorder=3)
++        else:
++            ys = np.unique(np.round(coords[:, 1], 12))
++            self._edges = self.ax.hlines(
++                ys, coords[:, 0].min(), coords[:, 0].max(),
++                transform=solid.get_transform(), zorder=3)
++    cls._add_solids = _add_solids
++    return cls
++class _FidesModule(_sys.modules[__name__].__class__):
++    def __getattribute__(self, name):
++        val = super().__getattribute__(name)
++        if name in ('Colorbar', 'ColorbarBase'):
++            if isinstance(val, type):
++                _fides_patch_colorbar(val)
++            else:
++                try:
++                    _fides_patch_colorbar(super().__getattribute__('Colorbar'))
++                except AttributeError:
++                    pass
++        return val
++_sys.modules[__name__].__class__ = _FidesModule
++''')
+ 
+ _log = logging.getLogger(__name__)
+ 

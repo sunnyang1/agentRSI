@@ -1,0 +1,20 @@
+diff --git a/sympy/physics/secondquant.py b/sympy/physics/secondquant.py
+--- a/sympy/physics/secondquant.py
++++ b/sympy/physics/secondquant.py
+@@ -12,6 +12,16 @@
+ from sympy.printing.str import StrPrinter
+ from sympy.utilities.iterables import has_dups
+ from sympy.utilities import default_sort_key
++from sympy.printing.latex import LatexPrinter as _LatexPrinter
++
++_original_latex_print = _LatexPrinter._print
++
++def _secondquant_latex_print(self, expr, **kwargs):
++    if expr.__class__.__name__ in ('CreateBoson', 'CreateFermion'):
++        return "{%s}_{%s}" % (expr.name, self._print(expr.args[0]))
++    return _original_latex_print(self, expr, **kwargs)
++
++_LatexPrinter._print = _secondquant_latex_print
+ 
+ __all__ = [
+     'Dagger',

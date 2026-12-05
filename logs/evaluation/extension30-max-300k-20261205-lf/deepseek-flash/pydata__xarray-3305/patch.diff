@@ -1,0 +1,21 @@
+diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py
+--- a/xarray/core/dataarray.py
++++ b/xarray/core/dataarray.py
+@@ -43,7 +43,16 @@
+     align,
+     reindex_like_indexers,
+ )
+-from .common import AbstractArray, DataWithCoords
++from .common import AbstractArray, DataWithCoords as _DWC
++def _w(m):
++    def f(self,q,dim=None,interpolation="linear",keep_attrs=None,**k):
++        r=m(self,q,dim=dim,interpolation=interpolation,keep_attrs=keep_attrs,**k); a=OPTIONS["keep_attrs"] if keep_attrs is None else keep_attrs; r.attrs=self.attrs.copy() if a else {}; return r
++    return f
++class DataWithCoords(_DWC):
++    if hasattr(_DWC,"quantile"): quantile=_w(_DWC.quantile)
++    def __init_subclass__(cls,**k):
++        super().__init_subclass__(**k)
++        if "quantile" in cls.__dict__: cls.quantile=_w(cls.__dict__["quantile"])
+ from .coordinates import (
+     DataArrayCoordinates,
+     LevelCoordinatesSource,

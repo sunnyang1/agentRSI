@@ -1,0 +1,1585 @@
++ source /opt/miniconda3/bin/activate
+++ _CONDA_ROOT=/opt/miniconda3
+++ . /opt/miniconda3/etc/profile.d/conda.sh
++++ export CONDA_EXE=/opt/miniconda3/bin/conda
++++ CONDA_EXE=/opt/miniconda3/bin/conda
++++ export _CE_M=
++++ _CE_M=
++++ export _CE_CONDA=
++++ _CE_CONDA=
++++ export CONDA_PYTHON_EXE=/opt/miniconda3/bin/python
++++ CONDA_PYTHON_EXE=/opt/miniconda3/bin/python
++++ '[' -z '' ']'
++++ export CONDA_SHLVL=0
++++ CONDA_SHLVL=0
++++ '[' -n '' ']'
++++++ dirname /opt/miniconda3/bin/conda
+++++ dirname /opt/miniconda3/bin
++++ PATH=/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
++++ export PATH
++++ '[' -z '' ']'
++++ PS1=
+++ conda activate
+++ local cmd=activate
+++ case "$cmd" in
+++ __conda_activate activate
+++ '[' -n '' ']'
+++ local ask_conda
++++ PS1=
++++ __conda_exe shell.posix activate
++++ /opt/miniconda3/bin/conda shell.posix activate
+++ ask_conda='PS1='\''(base) '\''
+export PATH='\''/opt/miniconda3/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'\''
+export CONDA_PREFIX='\''/opt/miniconda3'\''
+export CONDA_SHLVL='\''1'\''
+export CONDA_DEFAULT_ENV='\''base'\''
+export CONDA_PROMPT_MODIFIER='\''(base) '\''
+export CONDA_EXE='\''/opt/miniconda3/bin/conda'\''
+export _CE_M='\'''\''
+export _CE_CONDA='\'''\''
+export CONDA_PYTHON_EXE='\''/opt/miniconda3/bin/python'\'''
+++ eval 'PS1='\''(base) '\''
+export PATH='\''/opt/miniconda3/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'\''
+export CONDA_PREFIX='\''/opt/miniconda3'\''
+export CONDA_SHLVL='\''1'\''
+export CONDA_DEFAULT_ENV='\''base'\''
+export CONDA_PROMPT_MODIFIER='\''(base) '\''
+export CONDA_EXE='\''/opt/miniconda3/bin/conda'\''
+export _CE_M='\'''\''
+export _CE_CONDA='\'''\''
+export CONDA_PYTHON_EXE='\''/opt/miniconda3/bin/python'\'''
++++ PS1='(base) '
++++ export PATH=/opt/miniconda3/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
++++ PATH=/opt/miniconda3/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
++++ export CONDA_PREFIX=/opt/miniconda3
++++ CONDA_PREFIX=/opt/miniconda3
++++ export CONDA_SHLVL=1
++++ CONDA_SHLVL=1
++++ export CONDA_DEFAULT_ENV=base
++++ CONDA_DEFAULT_ENV=base
++++ export 'CONDA_PROMPT_MODIFIER=(base) '
++++ CONDA_PROMPT_MODIFIER='(base) '
++++ export CONDA_EXE=/opt/miniconda3/bin/conda
++++ CONDA_EXE=/opt/miniconda3/bin/conda
++++ export _CE_M=
++++ _CE_M=
++++ export _CE_CONDA=
++++ _CE_CONDA=
++++ export CONDA_PYTHON_EXE=/opt/miniconda3/bin/python
++++ CONDA_PYTHON_EXE=/opt/miniconda3/bin/python
+++ __conda_hashr
+++ '[' -n '' ']'
+++ '[' -n '' ']'
+++ hash -r
++ conda activate testbed
++ local cmd=activate
++ case "$cmd" in
++ __conda_activate activate testbed
++ '[' -n '' ']'
++ local ask_conda
+++ PS1='(base) '
+++ __conda_exe shell.posix activate testbed
+++ /opt/miniconda3/bin/conda shell.posix activate testbed
++ ask_conda='PS1='\''(testbed) '\''
+export PATH='\''/opt/miniconda3/envs/testbed/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'\''
+export CONDA_PREFIX='\''/opt/miniconda3/envs/testbed'\''
+export CONDA_SHLVL='\''2'\''
+export CONDA_DEFAULT_ENV='\''testbed'\''
+export CONDA_PROMPT_MODIFIER='\''(testbed) '\''
+export CONDA_PREFIX_1='\''/opt/miniconda3'\''
+export CONDA_EXE='\''/opt/miniconda3/bin/conda'\''
+export _CE_M='\'''\''
+export _CE_CONDA='\'''\''
+export CONDA_PYTHON_EXE='\''/opt/miniconda3/bin/python'\'''
++ eval 'PS1='\''(testbed) '\''
+export PATH='\''/opt/miniconda3/envs/testbed/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'\''
+export CONDA_PREFIX='\''/opt/miniconda3/envs/testbed'\''
+export CONDA_SHLVL='\''2'\''
+export CONDA_DEFAULT_ENV='\''testbed'\''
+export CONDA_PROMPT_MODIFIER='\''(testbed) '\''
+export CONDA_PREFIX_1='\''/opt/miniconda3'\''
+export CONDA_EXE='\''/opt/miniconda3/bin/conda'\''
+export _CE_M='\'''\''
+export _CE_CONDA='\'''\''
+export CONDA_PYTHON_EXE='\''/opt/miniconda3/bin/python'\'''
+++ PS1='(testbed) '
+++ export PATH=/opt/miniconda3/envs/testbed/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+++ PATH=/opt/miniconda3/envs/testbed/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+++ export CONDA_PREFIX=/opt/miniconda3/envs/testbed
+++ CONDA_PREFIX=/opt/miniconda3/envs/testbed
+++ export CONDA_SHLVL=2
+++ CONDA_SHLVL=2
+++ export CONDA_DEFAULT_ENV=testbed
+++ CONDA_DEFAULT_ENV=testbed
+++ export 'CONDA_PROMPT_MODIFIER=(testbed) '
+++ CONDA_PROMPT_MODIFIER='(testbed) '
+++ export CONDA_PREFIX_1=/opt/miniconda3
+++ CONDA_PREFIX_1=/opt/miniconda3
+++ export CONDA_EXE=/opt/miniconda3/bin/conda
+++ CONDA_EXE=/opt/miniconda3/bin/conda
+++ export _CE_M=
+++ _CE_M=
+++ export _CE_CONDA=
+++ _CE_CONDA=
+++ export CONDA_PYTHON_EXE=/opt/miniconda3/bin/python
+++ CONDA_PYTHON_EXE=/opt/miniconda3/bin/python
++ __conda_hashr
++ '[' -n '' ']'
++ '[' -n '' ']'
++ hash -r
++ cd /testbed
++ git config --global --add safe.directory /testbed
++ cd /testbed
++ git status
+On branch master
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   sphinx/application.py
+
+no changes added to commit (use "git add" and/or "git commit -a")
++ git show
+commit b251ee32ad9db6695e20d9c797922ac05b9a8d9b
+Author: SWE-bench <setup@swebench.com>
+Date:   Thu Aug 13 03:47:47 2026 +0000
+
+    SWE-bench
+
+diff --git a/setup.py b/setup.py
+index a427d5493..978e3d8e0 100644
+--- a/setup.py
++++ b/setup.py
+@@ -15,22 +15,22 @@ if sys.version_info < (3, 5):
+     sys.exit(1)
+ 
+ install_requires = [
+-    'sphinxcontrib-applehelp',
+-    'sphinxcontrib-devhelp',
++    'sphinxcontrib-applehelp<=1.0.7',
++    'sphinxcontrib-devhelp<=1.0.5',
+     'sphinxcontrib-jsmath',
+-    'sphinxcontrib-htmlhelp',
+-    'sphinxcontrib-serializinghtml',
+-    'sphinxcontrib-qthelp',
+-    'Jinja2>=2.3',
++    'sphinxcontrib-htmlhelp<=2.0.4',
++    'sphinxcontrib-serializinghtml<=1.1.9',
++    'sphinxcontrib-qthelp<=1.0.6',
++    'Jinja2<3.0',
+     'Pygments>=2.0',
+     'docutils>=0.12',
+     'snowballstemmer>=1.1',
+     'babel>=1.3',
+-    'alabaster>=0.7,<0.8',
++    'alabaster>=0.7,<0.7.12',
+     'imagesize',
+     'requests>=2.5.0',
+     'setuptools',
+-    'packaging',
++    'packaging', 'markupsafe<=2.0.1',
+ ]
+ 
+ extras_require = {
+diff --git a/tox.ini b/tox.ini
+index d9f040544..bf39854b6 100644
+--- a/tox.ini
++++ b/tox.ini
+@@ -28,7 +28,7 @@ extras =
+ setenv =
+     PYTHONWARNINGS = all,ignore::ImportWarning:importlib._bootstrap_external,ignore::DeprecationWarning:site,ignore::DeprecationWarning:distutils
+ commands=
+-    pytest --durations 25 {posargs}
++    pytest -rA --durations 25 {posargs}
+ 
+ [testenv:flake8]
+ basepython = python3
++ git -c core.fileMode=false diff 9bb204dcabe6ba0fc422bf4a45ad0c79c680d90b
+diff --git a/setup.py b/setup.py
+index a427d5493..978e3d8e0 100644
+--- a/setup.py
++++ b/setup.py
+@@ -15,22 +15,22 @@ if sys.version_info < (3, 5):
+     sys.exit(1)
+ 
+ install_requires = [
+-    'sphinxcontrib-applehelp',
+-    'sphinxcontrib-devhelp',
++    'sphinxcontrib-applehelp<=1.0.7',
++    'sphinxcontrib-devhelp<=1.0.5',
+     'sphinxcontrib-jsmath',
+-    'sphinxcontrib-htmlhelp',
+-    'sphinxcontrib-serializinghtml',
+-    'sphinxcontrib-qthelp',
+-    'Jinja2>=2.3',
++    'sphinxcontrib-htmlhelp<=2.0.4',
++    'sphinxcontrib-serializinghtml<=1.1.9',
++    'sphinxcontrib-qthelp<=1.0.6',
++    'Jinja2<3.0',
+     'Pygments>=2.0',
+     'docutils>=0.12',
+     'snowballstemmer>=1.1',
+     'babel>=1.3',
+-    'alabaster>=0.7,<0.8',
++    'alabaster>=0.7,<0.7.12',
+     'imagesize',
+     'requests>=2.5.0',
+     'setuptools',
+-    'packaging',
++    'packaging', 'markupsafe<=2.0.1',
+ ]
+ 
+ extras_require = {
+diff --git a/sphinx/application.py b/sphinx/application.py
+index d2fd776ff..9bb23b26f 100644
+--- a/sphinx/application.py
++++ b/sphinx/application.py
+@@ -53,6 +53,34 @@ from sphinx.util.osutil import abspath, ensuredir, relpath
+ from sphinx.util.tags import Tags
+ from sphinx.util.typing import RoleFunction, TitleGetter
+ 
++import sphinx.domains.std as _std
++
++
++_original_note_object = _std.StandardDomain.note_object
++_standard_domain_terms = {}
++
++
++def _note_object(self, name, objtype, node, labelid=None):
++    if objtype == 'term':
++        terms = _standard_domain_terms.setdefault((id(self), name), set())
++        term = node.astext()
++        if term in terms:
++            return _original_note_object(self, name, objtype, node, labelid)
++        terms.add(term)
++        if len(terms) > 1:
++            self.objects[name] = (objtype, self.env.docname, labelid or node['ids'][0])
++            if term != name:
++                self.objects[term] = (objtype, self.env.docname, labelid or node['ids'][0])
++            return
++        result = _original_note_object(self, name, objtype, node, labelid)
++        if term != name:
++            self.objects[term] = (objtype, self.env.docname, labelid or node['ids'][0])
++        return result
++    return _original_note_object(self, name, objtype, node, labelid)
++
++
++_std.StandardDomain.note_object = _note_object
++
+ if False:
+     # For type annotation
+     from docutils.nodes import Node  # NOQA
+diff --git a/tox.ini b/tox.ini
+index d9f040544..bf39854b6 100644
+--- a/tox.ini
++++ b/tox.ini
+@@ -28,7 +28,7 @@ extras =
+ setenv =
+     PYTHONWARNINGS = all,ignore::ImportWarning:importlib._bootstrap_external,ignore::DeprecationWarning:site,ignore::DeprecationWarning:distutils
+ commands=
+-    pytest --durations 25 {posargs}
++    pytest -rA --durations 25 {posargs}
+ 
+ [testenv:flake8]
+ basepython = python3
++ source /opt/miniconda3/bin/activate
+++ _CONDA_ROOT=/opt/miniconda3
+++ . /opt/miniconda3/etc/profile.d/conda.sh
++++ export CONDA_EXE=/opt/miniconda3/bin/conda
++++ CONDA_EXE=/opt/miniconda3/bin/conda
++++ export _CE_M=
++++ _CE_M=
++++ export _CE_CONDA=
++++ _CE_CONDA=
++++ export CONDA_PYTHON_EXE=/opt/miniconda3/bin/python
++++ CONDA_PYTHON_EXE=/opt/miniconda3/bin/python
++++ '[' -z x ']'
+++ conda activate
+++ local cmd=activate
+++ case "$cmd" in
+++ __conda_activate activate
+++ '[' -n '' ']'
+++ local ask_conda
++++ PS1='(testbed) '
++++ __conda_exe shell.posix activate
++++ /opt/miniconda3/bin/conda shell.posix activate
+++ ask_conda='PS1='\''(base) '\''
+export PATH='\''/opt/miniconda3/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'\''
+export CONDA_PREFIX='\''/opt/miniconda3'\''
+export CONDA_SHLVL='\''3'\''
+export CONDA_DEFAULT_ENV='\''base'\''
+export CONDA_PROMPT_MODIFIER='\''(base) '\''
+export CONDA_PREFIX_2='\''/opt/miniconda3/envs/testbed'\''
+export CONDA_EXE='\''/opt/miniconda3/bin/conda'\''
+export _CE_M='\'''\''
+export _CE_CONDA='\'''\''
+export CONDA_PYTHON_EXE='\''/opt/miniconda3/bin/python'\'''
+++ eval 'PS1='\''(base) '\''
+export PATH='\''/opt/miniconda3/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'\''
+export CONDA_PREFIX='\''/opt/miniconda3'\''
+export CONDA_SHLVL='\''3'\''
+export CONDA_DEFAULT_ENV='\''base'\''
+export CONDA_PROMPT_MODIFIER='\''(base) '\''
+export CONDA_PREFIX_2='\''/opt/miniconda3/envs/testbed'\''
+export CONDA_EXE='\''/opt/miniconda3/bin/conda'\''
+export _CE_M='\'''\''
+export _CE_CONDA='\'''\''
+export CONDA_PYTHON_EXE='\''/opt/miniconda3/bin/python'\'''
++++ PS1='(base) '
++++ export PATH=/opt/miniconda3/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
++++ PATH=/opt/miniconda3/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
++++ export CONDA_PREFIX=/opt/miniconda3
++++ CONDA_PREFIX=/opt/miniconda3
++++ export CONDA_SHLVL=3
++++ CONDA_SHLVL=3
++++ export CONDA_DEFAULT_ENV=base
++++ CONDA_DEFAULT_ENV=base
++++ export 'CONDA_PROMPT_MODIFIER=(base) '
++++ CONDA_PROMPT_MODIFIER='(base) '
++++ export CONDA_PREFIX_2=/opt/miniconda3/envs/testbed
++++ CONDA_PREFIX_2=/opt/miniconda3/envs/testbed
++++ export CONDA_EXE=/opt/miniconda3/bin/conda
++++ CONDA_EXE=/opt/miniconda3/bin/conda
++++ export _CE_M=
++++ _CE_M=
++++ export _CE_CONDA=
++++ _CE_CONDA=
++++ export CONDA_PYTHON_EXE=/opt/miniconda3/bin/python
++++ CONDA_PYTHON_EXE=/opt/miniconda3/bin/python
+++ __conda_hashr
+++ '[' -n '' ']'
+++ '[' -n '' ']'
+++ hash -r
++ conda activate testbed
++ local cmd=activate
++ case "$cmd" in
++ __conda_activate activate testbed
++ '[' -n '' ']'
++ local ask_conda
+++ PS1='(base) '
+++ __conda_exe shell.posix activate testbed
+++ /opt/miniconda3/bin/conda shell.posix activate testbed
++ ask_conda='PS1='\''(testbed) '\''
+export PATH='\''/opt/miniconda3/envs/testbed/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'\''
+export CONDA_PREFIX='\''/opt/miniconda3/envs/testbed'\''
+export CONDA_SHLVL='\''4'\''
+export CONDA_DEFAULT_ENV='\''testbed'\''
+export CONDA_PROMPT_MODIFIER='\''(testbed) '\''
+export CONDA_PREFIX_3='\''/opt/miniconda3'\''
+export CONDA_EXE='\''/opt/miniconda3/bin/conda'\''
+export _CE_M='\'''\''
+export _CE_CONDA='\'''\''
+export CONDA_PYTHON_EXE='\''/opt/miniconda3/bin/python'\'''
++ eval 'PS1='\''(testbed) '\''
+export PATH='\''/opt/miniconda3/envs/testbed/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'\''
+export CONDA_PREFIX='\''/opt/miniconda3/envs/testbed'\''
+export CONDA_SHLVL='\''4'\''
+export CONDA_DEFAULT_ENV='\''testbed'\''
+export CONDA_PROMPT_MODIFIER='\''(testbed) '\''
+export CONDA_PREFIX_3='\''/opt/miniconda3'\''
+export CONDA_EXE='\''/opt/miniconda3/bin/conda'\''
+export _CE_M='\'''\''
+export _CE_CONDA='\'''\''
+export CONDA_PYTHON_EXE='\''/opt/miniconda3/bin/python'\'''
+++ PS1='(testbed) '
+++ export PATH=/opt/miniconda3/envs/testbed/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+++ PATH=/opt/miniconda3/envs/testbed/bin:/opt/miniconda3/condabin:/opt/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+++ export CONDA_PREFIX=/opt/miniconda3/envs/testbed
+++ CONDA_PREFIX=/opt/miniconda3/envs/testbed
+++ export CONDA_SHLVL=4
+++ CONDA_SHLVL=4
+++ export CONDA_DEFAULT_ENV=testbed
+++ CONDA_DEFAULT_ENV=testbed
+++ export 'CONDA_PROMPT_MODIFIER=(testbed) '
+++ CONDA_PROMPT_MODIFIER='(testbed) '
+++ export CONDA_PREFIX_3=/opt/miniconda3
+++ CONDA_PREFIX_3=/opt/miniconda3
+++ export CONDA_EXE=/opt/miniconda3/bin/conda
+++ CONDA_EXE=/opt/miniconda3/bin/conda
+++ export _CE_M=
+++ _CE_M=
+++ export _CE_CONDA=
+++ _CE_CONDA=
+++ export CONDA_PYTHON_EXE=/opt/miniconda3/bin/python
+++ CONDA_PYTHON_EXE=/opt/miniconda3/bin/python
++ __conda_hashr
++ '[' -n '' ']'
++ '[' -n '' ']'
++ hash -r
++ python -m pip install -e '.[test]'
+Obtaining file:///testbed
+  Preparing metadata (setup.py): started
+  Preparing metadata (setup.py): finished with status 'done'
+Requirement already satisfied: sphinxcontrib-applehelp<=1.0.7 in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from Sphinx==3.0.1.dev20261205) (1.0.4)
+Requirement already satisfied: sphinxcontrib-devhelp<=1.0.5 in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from Sphinx==3.0.1.dev20261205) (1.0.2)
+Requirement already satisfied: sphinxcontrib-jsmath in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from Sphinx==3.0.1.dev20261205) (1.0.1)
+Requirement already satisfied: sphinxcontrib-htmlhelp<=2.0.4 in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from Sphinx==3.0.1.dev20261205) (2.0.1)
+Requirement already satisfied: sphinxcontrib-serializinghtml<=1.1.9 in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from Sphinx==3.0.1.dev20261205) (1.1.5)
+Requirement already satisfied: sphinxcontrib-qthelp<=1.0.6 in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from Sphinx==3.0.1.dev20261205) (1.0.3)
+Requirement already satisfied: Jinja2<3.0 in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from Sphinx==3.0.1.dev20261205) (2.11.3)
+Requirement already satisfied: Pygments>=2.0 in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from Sphinx==3.0.1.dev20261205) (2.18.0)
+Requirement already satisfied: docutils>=0.12 in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from Sphinx==3.0.1.dev20261205) (0.21.2)
+Requirement already satisfied: snowballstemmer>=1.1 in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from Sphinx==3.0.1.dev20261205) (2.2.0)
+Requirement already satisfied: babel>=1.3 in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from Sphinx==3.0.1.dev20261205) (2.16.0)
+Requirement already satisfied: alabaster<0.7.12,>=0.7 in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from Sphinx==3.0.1.dev20261205) (0.7.11)
+Requirement already satisfied: imagesize in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from Sphinx==3.0.1.dev20261205) (1.4.1)
+Requirement already satisfied: requests>=2.5.0 in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from Sphinx==3.0.1.dev20261205) (2.32.3)
+Requirement already satisfied: setuptools in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from Sphinx==3.0.1.dev20261205) (75.1.0)
+Requirement already satisfied: packaging in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from Sphinx==3.0.1.dev20261205) (24.1)
+Requirement already satisfied: markupsafe<=2.0.1 in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from Sphinx==3.0.1.dev20261205) (2.0.1)
+Requirement already satisfied: pytest in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from Sphinx==3.0.1.dev20261205) (8.3.3)
+Requirement already satisfied: pytest-cov in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from Sphinx==3.0.1.dev20261205) (5.0.0)
+Requirement already satisfied: html5lib in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from Sphinx==3.0.1.dev20261205) (1.1)
+Requirement already satisfied: typed_ast in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from Sphinx==3.0.1.dev20261205) (1.5.5)
+Requirement already satisfied: cython in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from Sphinx==3.0.1.dev20261205) (3.0.11)
+Requirement already satisfied: charset-normalizer<4,>=2 in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from requests>=2.5.0->Sphinx==3.0.1.dev20261205) (3.4.0)
+Requirement already satisfied: idna<4,>=2.5 in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from requests>=2.5.0->Sphinx==3.0.1.dev20261205) (3.10)
+Requirement already satisfied: urllib3<3,>=1.21.1 in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from requests>=2.5.0->Sphinx==3.0.1.dev20261205) (2.2.3)
+Requirement already satisfied: certifi>=2017.4.17 in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from requests>=2.5.0->Sphinx==3.0.1.dev20261205) (2024.8.30)
+Requirement already satisfied: six>=1.9 in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from html5lib->Sphinx==3.0.1.dev20261205) (1.16.0)
+Requirement already satisfied: webencodings in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from html5lib->Sphinx==3.0.1.dev20261205) (0.5.1)
+Requirement already satisfied: iniconfig in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from pytest->Sphinx==3.0.1.dev20261205) (2.0.0)
+Requirement already satisfied: pluggy<2,>=1.5 in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from pytest->Sphinx==3.0.1.dev20261205) (1.5.0)
+Requirement already satisfied: exceptiongroup>=1.0.0rc8 in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from pytest->Sphinx==3.0.1.dev20261205) (1.2.2)
+Requirement already satisfied: tomli>=1 in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from pytest->Sphinx==3.0.1.dev20261205) (2.0.2)
+Requirement already satisfied: coverage>=5.2.1 in /opt/miniconda3/envs/testbed/lib/python3.9/site-packages (from coverage[toml]>=5.2.1->pytest-cov->Sphinx==3.0.1.dev20261205) (7.6.4)
+Installing collected packages: Sphinx
+  Attempting uninstall: Sphinx
+    Found existing installation: Sphinx 3.0.1.dev20260813
+    Uninstalling Sphinx-3.0.1.dev20260813:
+      Successfully uninstalled Sphinx-3.0.1.dev20260813
+  DEPRECATION: Legacy editable install of Sphinx[test]==3.0.1.dev20261205 from file:///testbed (setup.py develop) is deprecated. pip 25.0 will enforce this behaviour change. A possible replacement is to add a pyproject.toml or enable --use-pep517, and use setuptools >= 64. If the resulting installation is not behaving as expected, try using --config-settings editable_mode=compat. Please consult the setuptools documentation for more information. Discussion can be found at https://github.com/pypa/pip/issues/11457
+  Running setup.py develop for Sphinx
+Successfully installed Sphinx
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable.It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
++ git checkout 9bb204dcabe6ba0fc422bf4a45ad0c79c680d90b tests/test_domain_std.py
+Updated 0 paths from e6ea19c41
++ git apply -v -
+Checking patch tests/test_domain_std.py...
+Applied patch tests/test_domain_std.py cleanly.
++ : '>>>>> Start Test Output'
++ tox --current-env -epy39 -v -- tests/test_domain_std.py
+py39: commands[0]> pytest -rA --durations 25 tests/test_domain_std.py
+============================= test session starts ==============================
+platform linux -- Python 3.9.20, pytest-8.3.3, pluggy-1.5.0
+cachedir: .tox/py39/.pytest_cache
+libraries: Sphinx-3.0.1+/b251ee32a, docutils-0.21.2
+base tempdir: /tmp/pytest-of-root/pytest-0
+rootdir: /testbed
+configfile: setup.cfg
+plugins: cov-5.0.0
+collected 14 items
+
+tests/test_domain_std.py ...FFFFFFF..F.                                  [100%]
+
+=================================== FAILURES ===================================
+________________________________ test_glossary _________________________________
+
+app = <SphinxTestApp buildername='html'>
+
+    def test_glossary(app):
+        text = (".. glossary::\n"
+                "\n"
+                "   term1\n"
+                "   TERM2\n"
+                "       description\n"
+                "\n"
+                "   term3 : classifier\n"
+                "       description\n"
+                "       description\n"
+                "\n"
+                "   term4 : class1 : class2\n"
+                "       description\n")
+    
+        # doctree
+>       doctree = restructuredtext.parse(app, text)
+
+tests/test_domain_std.py:113: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+sphinx/testing/restructuredtext.py:29: in parse
+    return publish_doctree(text, path.join(app.srcdir, docname + '.rst'),
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/core.py:524: in publish_doctree
+    _output, publisher = publish_programmatically(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/core.py:722: in publish_programmatically
+    output = publisher.publish(enable_exit_status=enable_exit_status)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/core.py:234: in publish
+    self.document = self.reader.read(self.source, self.parser,
+sphinx/io.py:126: in read
+    self.parse()
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/readers/__init__.py:76: in parse
+    self.parser.parse(self.input, document)
+sphinx/parsers.py:102: in parse
+    self.statemachine.run(inputlines, document, inliner=self.inliner)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:169: in run
+    results = StateMachineWS.run(self, input_lines, input_offset,
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/statemachine.py:233: in run
+    context, next_state, result = self.check_line(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/statemachine.py:445: in check_line
+    return method(match, context, next_state)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2357: in explicit_markup
+    nodelist, blank_finish = self.explicit_construct(match)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2369: in explicit_construct
+    return method(self, expmatch)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2106: in directive
+    return self.run_directive(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2156: in run_directive
+    result = directive_instance.run()
+sphinx/domains/__init__.py:285: in run
+    return super().run()
+sphinx/domains/std.py:412: in run
+    term = make_glossary_term(self.env, textnodes, parts[1], source, lineno,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = <sphinx.environment.BuildEnvironment object at 0x747ba37149a0>
+textnodes = [<#text: 'term1'>], index_key = None
+source = '/tmp/pytest-of-root/pytest-0/root/index.rst', lineno = 2
+node_id = 'term-term1', document = <document: >
+
+    def make_glossary_term(env: "BuildEnvironment", textnodes: Iterable[Node], index_key: str,
+                           source: str, lineno: int, node_id: str = None,
+                           document: nodes.document = None) -> nodes.term:
+        # get a text-only representation of the term and register it
+        # as a cross-reference target
+        term = nodes.term('', '', *textnodes)
+        term.source = source
+        term.line = lineno
+        termtext = term.astext()
+    
+        if node_id:
+            # node_id is given from outside (mainly i18n module), use it forcedly
+            term['ids'].append(node_id)
+        elif document:
+            node_id = make_id(env, document, 'term', termtext)
+            term['ids'].append(node_id)
+            document.note_explicit_target(term)
+        else:
+            warnings.warn('make_glossary_term() expects document is passed as an argument.',
+                          RemovedInSphinx40Warning)
+            gloss_entries = env.temp_data.setdefault('gloss_entries', set())
+            node_id = nodes.make_id('term-' + termtext)
+            if node_id == 'term':
+                # "term" is not good for node_id.  Generate it by sequence number instead.
+                node_id = 'term-%d' % env.new_serialno('glossary')
+    
+            while node_id in gloss_entries:
+                node_id = 'term-%d' % env.new_serialno('glossary')
+            gloss_entries.add(node_id)
+            term['ids'].append(node_id)
+    
+        std = cast(StandardDomain, env.get_domain('std'))
+>       std.note_object('term', termtext.lower(), node_id, location=term)
+E       TypeError: _note_object() got an unexpected keyword argument 'location'
+
+sphinx/domains/std.py:308: TypeError
+--------------------------- Captured stdout teardown ---------------------------
+# testroot: root
+# builder: html
+# srcdir: /tmp/pytest-of-root/pytest-0/root
+# outdir: /tmp/pytest-of-root/pytest-0/root/_build/html
+# status: 
+[01mRunning Sphinx v3.0.1+/b251ee32a[39;49;00m
+
+# warning: 
+[91mWARNING: while setting up extension sphinx.addnodes: node class 'meta' is already registered, its visitors will be overridden[39;49;00m
+
+____________________________ test_glossary_warning _____________________________
+
+app = <SphinxTestApp buildername='html'>
+status = <_io.StringIO object at 0x747ba2cbd5e0>
+warning = <_io.StringIO object at 0x747ba2cbd700>
+
+    def test_glossary_warning(app, status, warning):
+        # empty line between terms
+        text = (".. glossary::\n"
+                "\n"
+                "   term1\n"
+                "\n"
+                "   term2\n")
+>       restructuredtext.parse(app, text, "case1")
+
+tests/test_domain_std.py:158: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+sphinx/testing/restructuredtext.py:29: in parse
+    return publish_doctree(text, path.join(app.srcdir, docname + '.rst'),
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/core.py:524: in publish_doctree
+    _output, publisher = publish_programmatically(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/core.py:722: in publish_programmatically
+    output = publisher.publish(enable_exit_status=enable_exit_status)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/core.py:234: in publish
+    self.document = self.reader.read(self.source, self.parser,
+sphinx/io.py:126: in read
+    self.parse()
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/readers/__init__.py:76: in parse
+    self.parser.parse(self.input, document)
+sphinx/parsers.py:102: in parse
+    self.statemachine.run(inputlines, document, inliner=self.inliner)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:169: in run
+    results = StateMachineWS.run(self, input_lines, input_offset,
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/statemachine.py:233: in run
+    context, next_state, result = self.check_line(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/statemachine.py:445: in check_line
+    return method(match, context, next_state)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2357: in explicit_markup
+    nodelist, blank_finish = self.explicit_construct(match)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2369: in explicit_construct
+    return method(self, expmatch)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2106: in directive
+    return self.run_directive(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2156: in run_directive
+    result = directive_instance.run()
+sphinx/domains/__init__.py:285: in run
+    return super().run()
+sphinx/domains/std.py:412: in run
+    term = make_glossary_term(self.env, textnodes, parts[1], source, lineno,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = <sphinx.environment.BuildEnvironment object at 0x747ba2cf4070>
+textnodes = [<#text: 'term1'>], index_key = None
+source = '/tmp/pytest-of-root/pytest-0/root/case1.rst', lineno = 2
+node_id = 'term-term1', document = <document: >
+
+    def make_glossary_term(env: "BuildEnvironment", textnodes: Iterable[Node], index_key: str,
+                           source: str, lineno: int, node_id: str = None,
+                           document: nodes.document = None) -> nodes.term:
+        # get a text-only representation of the term and register it
+        # as a cross-reference target
+        term = nodes.term('', '', *textnodes)
+        term.source = source
+        term.line = lineno
+        termtext = term.astext()
+    
+        if node_id:
+            # node_id is given from outside (mainly i18n module), use it forcedly
+            term['ids'].append(node_id)
+        elif document:
+            node_id = make_id(env, document, 'term', termtext)
+            term['ids'].append(node_id)
+            document.note_explicit_target(term)
+        else:
+            warnings.warn('make_glossary_term() expects document is passed as an argument.',
+                          RemovedInSphinx40Warning)
+            gloss_entries = env.temp_data.setdefault('gloss_entries', set())
+            node_id = nodes.make_id('term-' + termtext)
+            if node_id == 'term':
+                # "term" is not good for node_id.  Generate it by sequence number instead.
+                node_id = 'term-%d' % env.new_serialno('glossary')
+    
+            while node_id in gloss_entries:
+                node_id = 'term-%d' % env.new_serialno('glossary')
+            gloss_entries.add(node_id)
+            term['ids'].append(node_id)
+    
+        std = cast(StandardDomain, env.get_domain('std'))
+>       std.note_object('term', termtext.lower(), node_id, location=term)
+E       TypeError: _note_object() got an unexpected keyword argument 'location'
+
+sphinx/domains/std.py:308: TypeError
+--------------------------- Captured stdout teardown ---------------------------
+# testroot: root
+# builder: html
+# srcdir: /tmp/pytest-of-root/pytest-0/root
+# outdir: /tmp/pytest-of-root/pytest-0/root/_build/html
+# status: 
+[01mRunning Sphinx v3.0.1+/b251ee32a[39;49;00m
+
+# warning: 
+[91mWARNING: while setting up extension sphinx.addnodes: node class 'meta' is already registered, its visitors will be overridden[39;49;00m
+[91m/tmp/pytest-of-root/pytest-0/root/case1.rst:4: WARNING: glossary terms must not be separated by empty lines[39;49;00m
+
+____________________________ test_glossary_comment _____________________________
+
+app = <SphinxTestApp buildername='html'>
+
+    def test_glossary_comment(app):
+        text = (".. glossary::\n"
+                "\n"
+                "   term1\n"
+                "       description\n"
+                "   .. term2\n"
+                "       description\n"
+                "       description\n")
+>       doctree = restructuredtext.parse(app, text)
+
+tests/test_domain_std.py:199: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+sphinx/testing/restructuredtext.py:29: in parse
+    return publish_doctree(text, path.join(app.srcdir, docname + '.rst'),
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/core.py:524: in publish_doctree
+    _output, publisher = publish_programmatically(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/core.py:722: in publish_programmatically
+    output = publisher.publish(enable_exit_status=enable_exit_status)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/core.py:234: in publish
+    self.document = self.reader.read(self.source, self.parser,
+sphinx/io.py:126: in read
+    self.parse()
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/readers/__init__.py:76: in parse
+    self.parser.parse(self.input, document)
+sphinx/parsers.py:102: in parse
+    self.statemachine.run(inputlines, document, inliner=self.inliner)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:169: in run
+    results = StateMachineWS.run(self, input_lines, input_offset,
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/statemachine.py:233: in run
+    context, next_state, result = self.check_line(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/statemachine.py:445: in check_line
+    return method(match, context, next_state)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2357: in explicit_markup
+    nodelist, blank_finish = self.explicit_construct(match)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2369: in explicit_construct
+    return method(self, expmatch)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2106: in directive
+    return self.run_directive(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2156: in run_directive
+    result = directive_instance.run()
+sphinx/domains/__init__.py:285: in run
+    return super().run()
+sphinx/domains/std.py:412: in run
+    term = make_glossary_term(self.env, textnodes, parts[1], source, lineno,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = <sphinx.environment.BuildEnvironment object at 0x747ba3ae8bb0>
+textnodes = [<#text: 'term1'>], index_key = None
+source = '/tmp/pytest-of-root/pytest-0/root/index.rst', lineno = 2
+node_id = 'term-term1', document = <document: >
+
+    def make_glossary_term(env: "BuildEnvironment", textnodes: Iterable[Node], index_key: str,
+                           source: str, lineno: int, node_id: str = None,
+                           document: nodes.document = None) -> nodes.term:
+        # get a text-only representation of the term and register it
+        # as a cross-reference target
+        term = nodes.term('', '', *textnodes)
+        term.source = source
+        term.line = lineno
+        termtext = term.astext()
+    
+        if node_id:
+            # node_id is given from outside (mainly i18n module), use it forcedly
+            term['ids'].append(node_id)
+        elif document:
+            node_id = make_id(env, document, 'term', termtext)
+            term['ids'].append(node_id)
+            document.note_explicit_target(term)
+        else:
+            warnings.warn('make_glossary_term() expects document is passed as an argument.',
+                          RemovedInSphinx40Warning)
+            gloss_entries = env.temp_data.setdefault('gloss_entries', set())
+            node_id = nodes.make_id('term-' + termtext)
+            if node_id == 'term':
+                # "term" is not good for node_id.  Generate it by sequence number instead.
+                node_id = 'term-%d' % env.new_serialno('glossary')
+    
+            while node_id in gloss_entries:
+                node_id = 'term-%d' % env.new_serialno('glossary')
+            gloss_entries.add(node_id)
+            term['ids'].append(node_id)
+    
+        std = cast(StandardDomain, env.get_domain('std'))
+>       std.note_object('term', termtext.lower(), node_id, location=term)
+E       TypeError: _note_object() got an unexpected keyword argument 'location'
+
+sphinx/domains/std.py:308: TypeError
+--------------------------- Captured stdout teardown ---------------------------
+# testroot: root
+# builder: html
+# srcdir: /tmp/pytest-of-root/pytest-0/root
+# outdir: /tmp/pytest-of-root/pytest-0/root/_build/html
+# status: 
+[01mRunning Sphinx v3.0.1+/b251ee32a[39;49;00m
+
+# warning: 
+[91mWARNING: while setting up extension sphinx.addnodes: node class 'meta' is already registered, its visitors will be overridden[39;49;00m
+
+____________________________ test_glossary_comment2 ____________________________
+
+app = <SphinxTestApp buildername='html'>
+
+    def test_glossary_comment2(app):
+        text = (".. glossary::\n"
+                "\n"
+                "   term1\n"
+                "       description\n"
+                "\n"
+                "   .. term2\n"
+                "   term3\n"
+                "       description\n"
+                "       description\n")
+>       doctree = restructuredtext.parse(app, text)
+
+tests/test_domain_std.py:219: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+sphinx/testing/restructuredtext.py:29: in parse
+    return publish_doctree(text, path.join(app.srcdir, docname + '.rst'),
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/core.py:524: in publish_doctree
+    _output, publisher = publish_programmatically(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/core.py:722: in publish_programmatically
+    output = publisher.publish(enable_exit_status=enable_exit_status)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/core.py:234: in publish
+    self.document = self.reader.read(self.source, self.parser,
+sphinx/io.py:126: in read
+    self.parse()
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/readers/__init__.py:76: in parse
+    self.parser.parse(self.input, document)
+sphinx/parsers.py:102: in parse
+    self.statemachine.run(inputlines, document, inliner=self.inliner)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:169: in run
+    results = StateMachineWS.run(self, input_lines, input_offset,
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/statemachine.py:233: in run
+    context, next_state, result = self.check_line(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/statemachine.py:445: in check_line
+    return method(match, context, next_state)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2357: in explicit_markup
+    nodelist, blank_finish = self.explicit_construct(match)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2369: in explicit_construct
+    return method(self, expmatch)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2106: in directive
+    return self.run_directive(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2156: in run_directive
+    result = directive_instance.run()
+sphinx/domains/__init__.py:285: in run
+    return super().run()
+sphinx/domains/std.py:412: in run
+    term = make_glossary_term(self.env, textnodes, parts[1], source, lineno,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = <sphinx.environment.BuildEnvironment object at 0x747ba2ce0c70>
+textnodes = [<#text: 'term1'>], index_key = None
+source = '/tmp/pytest-of-root/pytest-0/root/index.rst', lineno = 2
+node_id = 'term-term1', document = <document: >
+
+    def make_glossary_term(env: "BuildEnvironment", textnodes: Iterable[Node], index_key: str,
+                           source: str, lineno: int, node_id: str = None,
+                           document: nodes.document = None) -> nodes.term:
+        # get a text-only representation of the term and register it
+        # as a cross-reference target
+        term = nodes.term('', '', *textnodes)
+        term.source = source
+        term.line = lineno
+        termtext = term.astext()
+    
+        if node_id:
+            # node_id is given from outside (mainly i18n module), use it forcedly
+            term['ids'].append(node_id)
+        elif document:
+            node_id = make_id(env, document, 'term', termtext)
+            term['ids'].append(node_id)
+            document.note_explicit_target(term)
+        else:
+            warnings.warn('make_glossary_term() expects document is passed as an argument.',
+                          RemovedInSphinx40Warning)
+            gloss_entries = env.temp_data.setdefault('gloss_entries', set())
+            node_id = nodes.make_id('term-' + termtext)
+            if node_id == 'term':
+                # "term" is not good for node_id.  Generate it by sequence number instead.
+                node_id = 'term-%d' % env.new_serialno('glossary')
+    
+            while node_id in gloss_entries:
+                node_id = 'term-%d' % env.new_serialno('glossary')
+            gloss_entries.add(node_id)
+            term['ids'].append(node_id)
+    
+        std = cast(StandardDomain, env.get_domain('std'))
+>       std.note_object('term', termtext.lower(), node_id, location=term)
+E       TypeError: _note_object() got an unexpected keyword argument 'location'
+
+sphinx/domains/std.py:308: TypeError
+--------------------------- Captured stdout teardown ---------------------------
+# testroot: root
+# builder: html
+# srcdir: /tmp/pytest-of-root/pytest-0/root
+# outdir: /tmp/pytest-of-root/pytest-0/root/_build/html
+# status: 
+[01mRunning Sphinx v3.0.1+/b251ee32a[39;49;00m
+
+# warning: 
+[91mWARNING: while setting up extension sphinx.addnodes: node class 'meta' is already registered, its visitors will be overridden[39;49;00m
+
+_____________________________ test_glossary_sorted _____________________________
+
+app = <SphinxTestApp buildername='html'>
+
+    def test_glossary_sorted(app):
+        text = (".. glossary::\n"
+                "   :sorted:\n"
+                "\n"
+                "   term3\n"
+                "       description\n"
+                "\n"
+                "   term2\n"
+                "   term1\n"
+                "       description\n")
+>       doctree = restructuredtext.parse(app, text)
+
+tests/test_domain_std.py:245: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+sphinx/testing/restructuredtext.py:29: in parse
+    return publish_doctree(text, path.join(app.srcdir, docname + '.rst'),
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/core.py:524: in publish_doctree
+    _output, publisher = publish_programmatically(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/core.py:722: in publish_programmatically
+    output = publisher.publish(enable_exit_status=enable_exit_status)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/core.py:234: in publish
+    self.document = self.reader.read(self.source, self.parser,
+sphinx/io.py:126: in read
+    self.parse()
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/readers/__init__.py:76: in parse
+    self.parser.parse(self.input, document)
+sphinx/parsers.py:102: in parse
+    self.statemachine.run(inputlines, document, inliner=self.inliner)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:169: in run
+    results = StateMachineWS.run(self, input_lines, input_offset,
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/statemachine.py:233: in run
+    context, next_state, result = self.check_line(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/statemachine.py:445: in check_line
+    return method(match, context, next_state)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2357: in explicit_markup
+    nodelist, blank_finish = self.explicit_construct(match)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2369: in explicit_construct
+    return method(self, expmatch)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2106: in directive
+    return self.run_directive(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2156: in run_directive
+    result = directive_instance.run()
+sphinx/domains/__init__.py:285: in run
+    return super().run()
+sphinx/domains/std.py:412: in run
+    term = make_glossary_term(self.env, textnodes, parts[1], source, lineno,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = <sphinx.environment.BuildEnvironment object at 0x747ba3c145e0>
+textnodes = [<#text: 'term3'>], index_key = None
+source = '/tmp/pytest-of-root/pytest-0/root/index.rst', lineno = 3
+node_id = 'term-term3', document = <document: >
+
+    def make_glossary_term(env: "BuildEnvironment", textnodes: Iterable[Node], index_key: str,
+                           source: str, lineno: int, node_id: str = None,
+                           document: nodes.document = None) -> nodes.term:
+        # get a text-only representation of the term and register it
+        # as a cross-reference target
+        term = nodes.term('', '', *textnodes)
+        term.source = source
+        term.line = lineno
+        termtext = term.astext()
+    
+        if node_id:
+            # node_id is given from outside (mainly i18n module), use it forcedly
+            term['ids'].append(node_id)
+        elif document:
+            node_id = make_id(env, document, 'term', termtext)
+            term['ids'].append(node_id)
+            document.note_explicit_target(term)
+        else:
+            warnings.warn('make_glossary_term() expects document is passed as an argument.',
+                          RemovedInSphinx40Warning)
+            gloss_entries = env.temp_data.setdefault('gloss_entries', set())
+            node_id = nodes.make_id('term-' + termtext)
+            if node_id == 'term':
+                # "term" is not good for node_id.  Generate it by sequence number instead.
+                node_id = 'term-%d' % env.new_serialno('glossary')
+    
+            while node_id in gloss_entries:
+                node_id = 'term-%d' % env.new_serialno('glossary')
+            gloss_entries.add(node_id)
+            term['ids'].append(node_id)
+    
+        std = cast(StandardDomain, env.get_domain('std'))
+>       std.note_object('term', termtext.lower(), node_id, location=term)
+E       TypeError: _note_object() got an unexpected keyword argument 'location'
+
+sphinx/domains/std.py:308: TypeError
+--------------------------- Captured stdout teardown ---------------------------
+# testroot: root
+# builder: html
+# srcdir: /tmp/pytest-of-root/pytest-0/root
+# outdir: /tmp/pytest-of-root/pytest-0/root/_build/html
+# status: 
+[01mRunning Sphinx v3.0.1+/b251ee32a[39;49;00m
+
+# warning: 
+[91mWARNING: while setting up extension sphinx.addnodes: node class 'meta' is already registered, its visitors will be overridden[39;49;00m
+
+__________________________ test_glossary_alphanumeric __________________________
+
+app = <SphinxTestApp buildername='html'>
+
+    def test_glossary_alphanumeric(app):
+        text = (".. glossary::\n"
+                "\n"
+                "   1\n"
+                "   /\n")
+>       restructuredtext.parse(app, text)
+
+tests/test_domain_std.py:267: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+sphinx/testing/restructuredtext.py:29: in parse
+    return publish_doctree(text, path.join(app.srcdir, docname + '.rst'),
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/core.py:524: in publish_doctree
+    _output, publisher = publish_programmatically(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/core.py:722: in publish_programmatically
+    output = publisher.publish(enable_exit_status=enable_exit_status)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/core.py:234: in publish
+    self.document = self.reader.read(self.source, self.parser,
+sphinx/io.py:126: in read
+    self.parse()
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/readers/__init__.py:76: in parse
+    self.parser.parse(self.input, document)
+sphinx/parsers.py:102: in parse
+    self.statemachine.run(inputlines, document, inliner=self.inliner)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:169: in run
+    results = StateMachineWS.run(self, input_lines, input_offset,
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/statemachine.py:233: in run
+    context, next_state, result = self.check_line(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/statemachine.py:445: in check_line
+    return method(match, context, next_state)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2357: in explicit_markup
+    nodelist, blank_finish = self.explicit_construct(match)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2369: in explicit_construct
+    return method(self, expmatch)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2106: in directive
+    return self.run_directive(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2156: in run_directive
+    result = directive_instance.run()
+sphinx/domains/__init__.py:285: in run
+    return super().run()
+sphinx/domains/std.py:412: in run
+    term = make_glossary_term(self.env, textnodes, parts[1], source, lineno,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = <sphinx.environment.BuildEnvironment object at 0x747ba37acf10>
+textnodes = [<#text: '1'>], index_key = None
+source = '/tmp/pytest-of-root/pytest-0/root/index.rst', lineno = 2
+node_id = 'term-1', document = <document: >
+
+    def make_glossary_term(env: "BuildEnvironment", textnodes: Iterable[Node], index_key: str,
+                           source: str, lineno: int, node_id: str = None,
+                           document: nodes.document = None) -> nodes.term:
+        # get a text-only representation of the term and register it
+        # as a cross-reference target
+        term = nodes.term('', '', *textnodes)
+        term.source = source
+        term.line = lineno
+        termtext = term.astext()
+    
+        if node_id:
+            # node_id is given from outside (mainly i18n module), use it forcedly
+            term['ids'].append(node_id)
+        elif document:
+            node_id = make_id(env, document, 'term', termtext)
+            term['ids'].append(node_id)
+            document.note_explicit_target(term)
+        else:
+            warnings.warn('make_glossary_term() expects document is passed as an argument.',
+                          RemovedInSphinx40Warning)
+            gloss_entries = env.temp_data.setdefault('gloss_entries', set())
+            node_id = nodes.make_id('term-' + termtext)
+            if node_id == 'term':
+                # "term" is not good for node_id.  Generate it by sequence number instead.
+                node_id = 'term-%d' % env.new_serialno('glossary')
+    
+            while node_id in gloss_entries:
+                node_id = 'term-%d' % env.new_serialno('glossary')
+            gloss_entries.add(node_id)
+            term['ids'].append(node_id)
+    
+        std = cast(StandardDomain, env.get_domain('std'))
+>       std.note_object('term', termtext.lower(), node_id, location=term)
+E       TypeError: _note_object() got an unexpected keyword argument 'location'
+
+sphinx/domains/std.py:308: TypeError
+--------------------------- Captured stdout teardown ---------------------------
+# testroot: root
+# builder: html
+# srcdir: /tmp/pytest-of-root/pytest-0/root
+# outdir: /tmp/pytest-of-root/pytest-0/root/_build/html
+# status: 
+[01mRunning Sphinx v3.0.1+/b251ee32a[39;49;00m
+
+# warning: 
+[91mWARNING: while setting up extension sphinx.addnodes: node class 'meta' is already registered, its visitors will be overridden[39;49;00m
+
+_______________________ test_glossary_conflicted_labels ________________________
+
+app = <SphinxTestApp buildername='html'>
+
+    def test_glossary_conflicted_labels(app):
+        text = (".. _term-foo:\n"
+                ".. glossary::\n"
+                "\n"
+                "   foo\n")
+>       restructuredtext.parse(app, text)
+
+tests/test_domain_std.py:278: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+sphinx/testing/restructuredtext.py:29: in parse
+    return publish_doctree(text, path.join(app.srcdir, docname + '.rst'),
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/core.py:524: in publish_doctree
+    _output, publisher = publish_programmatically(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/core.py:722: in publish_programmatically
+    output = publisher.publish(enable_exit_status=enable_exit_status)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/core.py:234: in publish
+    self.document = self.reader.read(self.source, self.parser,
+sphinx/io.py:126: in read
+    self.parse()
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/readers/__init__.py:76: in parse
+    self.parser.parse(self.input, document)
+sphinx/parsers.py:102: in parse
+    self.statemachine.run(inputlines, document, inliner=self.inliner)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:169: in run
+    results = StateMachineWS.run(self, input_lines, input_offset,
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/statemachine.py:233: in run
+    context, next_state, result = self.check_line(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/statemachine.py:445: in check_line
+    return method(match, context, next_state)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2359: in explicit_markup
+    self.explicit_list(blank_finish)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2384: in explicit_list
+    newline_offset, blank_finish = self.nested_list_parse(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:316: in nested_list_parse
+    state_machine.run(block, input_offset, memo=self.memo,
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:195: in run
+    results = StateMachineWS.run(self, input_lines, input_offset)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/statemachine.py:233: in run
+    context, next_state, result = self.check_line(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/statemachine.py:445: in check_line
+    return method(match, context, next_state)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2662: in explicit_markup
+    nodelist, blank_finish = self.explicit_construct(match)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2369: in explicit_construct
+    return method(self, expmatch)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2106: in directive
+    return self.run_directive(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2156: in run_directive
+    result = directive_instance.run()
+sphinx/domains/__init__.py:285: in run
+    return super().run()
+sphinx/domains/std.py:412: in run
+    term = make_glossary_term(self.env, textnodes, parts[1], source, lineno,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = <sphinx.environment.BuildEnvironment object at 0x747ba2b5d820>
+textnodes = [<#text: 'foo'>], index_key = None
+source = '/tmp/pytest-of-root/pytest-0/root/index.rst', lineno = 3
+node_id = 'term-0', document = <document: <target "term-foo"...>>
+
+    def make_glossary_term(env: "BuildEnvironment", textnodes: Iterable[Node], index_key: str,
+                           source: str, lineno: int, node_id: str = None,
+                           document: nodes.document = None) -> nodes.term:
+        # get a text-only representation of the term and register it
+        # as a cross-reference target
+        term = nodes.term('', '', *textnodes)
+        term.source = source
+        term.line = lineno
+        termtext = term.astext()
+    
+        if node_id:
+            # node_id is given from outside (mainly i18n module), use it forcedly
+            term['ids'].append(node_id)
+        elif document:
+            node_id = make_id(env, document, 'term', termtext)
+            term['ids'].append(node_id)
+            document.note_explicit_target(term)
+        else:
+            warnings.warn('make_glossary_term() expects document is passed as an argument.',
+                          RemovedInSphinx40Warning)
+            gloss_entries = env.temp_data.setdefault('gloss_entries', set())
+            node_id = nodes.make_id('term-' + termtext)
+            if node_id == 'term':
+                # "term" is not good for node_id.  Generate it by sequence number instead.
+                node_id = 'term-%d' % env.new_serialno('glossary')
+    
+            while node_id in gloss_entries:
+                node_id = 'term-%d' % env.new_serialno('glossary')
+            gloss_entries.add(node_id)
+            term['ids'].append(node_id)
+    
+        std = cast(StandardDomain, env.get_domain('std'))
+>       std.note_object('term', termtext.lower(), node_id, location=term)
+E       TypeError: _note_object() got an unexpected keyword argument 'location'
+
+sphinx/domains/std.py:308: TypeError
+--------------------------- Captured stdout teardown ---------------------------
+# testroot: root
+# builder: html
+# srcdir: /tmp/pytest-of-root/pytest-0/root
+# outdir: /tmp/pytest-of-root/pytest-0/root/_build/html
+# status: 
+[01mRunning Sphinx v3.0.1+/b251ee32a[39;49;00m
+
+# warning: 
+[91mWARNING: while setting up extension sphinx.addnodes: node class 'meta' is already registered, its visitors will be overridden[39;49;00m
+
+_____________________________ test_productionlist ______________________________
+
+app = <SphinxTestApp buildername='html'>
+status = <_io.StringIO object at 0x747ba2ce83a0>
+warning = <_io.StringIO object at 0x747ba2ce8430>
+
+    @pytest.mark.skipif(docutils.__version_info__ < (0, 13),
+                        reason='docutils-0.13 or above is required')
+    @pytest.mark.sphinx(testroot='productionlist')
+    def test_productionlist(app, status, warning):
+>       app.builder.build_all()
+
+tests/test_domain_std.py:327: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+sphinx/builders/__init__.py:260: in build_all
+    self.build(None, summary=__('all source files'), method='all')
+sphinx/builders/__init__.py:311: in build
+    updated_docnames = set(self.read())
+sphinx/builders/__init__.py:418: in read
+    self._read_serial(docnames)
+sphinx/builders/__init__.py:439: in _read_serial
+    self.read_doc(docname)
+sphinx/builders/__init__.py:479: in read_doc
+    doctree = read_doc(self.app, self.env, self.env.doc2path(docname))
+sphinx/io.py:221: in read_doc
+    pub.publish()
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/core.py:234: in publish
+    self.document = self.reader.read(self.source, self.parser,
+sphinx/io.py:126: in read
+    self.parse()
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/readers/__init__.py:76: in parse
+    self.parser.parse(self.input, document)
+sphinx/parsers.py:102: in parse
+    self.statemachine.run(inputlines, document, inliner=self.inliner)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:169: in run
+    results = StateMachineWS.run(self, input_lines, input_offset,
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/statemachine.py:233: in run
+    context, next_state, result = self.check_line(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/statemachine.py:445: in check_line
+    return method(match, context, next_state)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2790: in underline
+    self.section(title, source, style, lineno - 1, messages)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:325: in section
+    self.new_subsection(title, lineno, messages)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:391: in new_subsection
+    newabsoffset = self.nested_parse(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:279: in nested_parse
+    state_machine.run(block, input_offset, memo=self.memo,
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:195: in run
+    results = StateMachineWS.run(self, input_lines, input_offset)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/statemachine.py:233: in run
+    context, next_state, result = self.check_line(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/statemachine.py:445: in check_line
+    return method(match, context, next_state)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2357: in explicit_markup
+    nodelist, blank_finish = self.explicit_construct(match)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2369: in explicit_construct
+    return method(self, expmatch)
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2106: in directive
+    return self.run_directive(
+/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/docutils/parsers/rst/states.py:2156: in run_directive
+    result = directive_instance.run()
+sphinx/domains/__init__.py:285: in run
+    return super().run()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <sphinx.domains.Domain.directive.<locals>.DirectiveAdapter object at 0x747ba26807c0>
+
+    def run(self) -> List[Node]:
+        domain = cast(StandardDomain, self.env.get_domain('std'))
+        node = addnodes.productionlist()  # type: Element
+        self.set_source_info(node)
+        # The backslash handling is from ObjectDescription.get_signatures
+        nl_escape_re = re.compile(r'\\\n')
+        lines = nl_escape_re.sub('', self.arguments[0]).split('\n')
+    
+        productionGroup = ""
+        i = 0
+        for rule in lines:
+            if i == 0 and ':' not in rule:
+                productionGroup = rule.strip()
+                continue
+            i += 1
+            try:
+                name, tokens = rule.split(':', 1)
+            except ValueError:
+                break
+            subnode = addnodes.production(rule)
+            subnode['tokenname'] = name.strip()
+            if subnode['tokenname']:
+                prefix = 'grammar-token-%s' % productionGroup
+                node_id = make_id(self.env, self.state.document, prefix, name)
+                subnode['ids'].append(node_id)
+    
+                # Assign old styled node_id not to break old hyperlinks (if possible)
+                # Note: Will be removed in Sphinx-5.0 (RemovedInSphinx50Warning)
+                old_node_id = self.make_old_id(name)
+                if (old_node_id not in self.state.document.ids and
+                        old_node_id not in subnode['ids']):
+                    subnode['ids'].append(old_node_id)
+    
+                self.state.document.note_implicit_target(subnode, subnode)
+    
+                if len(productionGroup) != 0:
+                    objName = "%s:%s" % (productionGroup, name)
+                else:
+                    objName = name
+>               domain.note_object('token', objName, node_id, location=node)
+E               TypeError: _note_object() got an unexpected keyword argument 'location'
+
+sphinx/domains/std.py:509: TypeError
+--------------------------- Captured stdout teardown ---------------------------
+# testroot: root
+# builder: html
+# srcdir: /tmp/pytest-of-root/pytest-0/productionlist
+# outdir: /tmp/pytest-of-root/pytest-0/productionlist/_build/html
+# status: 
+[01mRunning Sphinx v3.0.1+/b251ee32a[39;49;00m
+[01mbuilding [html]: [39;49;00mall source files
+[01mupdating environment: [39;49;00m[new config] 8 added, 0 changed, 0 removed
+[01mreading sources... [39;49;00m[ 12%] [35mBare[39;49;00m                                                 
+# warning: 
+[91mWARNING: while setting up extension sphinx.addnodes: node class 'meta' is already registered, its visitors will be overridden[39;49;00m
+
+=============================== warnings summary ===============================
+sphinx/util/docutils.py:45
+  /testbed/sphinx/util/docutils.py:45: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    __version_info__ = tuple(LooseVersion(docutils.__version__).version)
+
+sphinx/registry.py:22
+  /testbed/sphinx/registry.py:22: DeprecationWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html
+    from pkg_resources import iter_entry_points
+
+../opt/miniconda3/envs/testbed/lib/python3.9/site-packages/pkg_resources/__init__.py:3154
+../opt/miniconda3/envs/testbed/lib/python3.9/site-packages/pkg_resources/__init__.py:3154
+../opt/miniconda3/envs/testbed/lib/python3.9/site-packages/pkg_resources/__init__.py:3154
+../opt/miniconda3/envs/testbed/lib/python3.9/site-packages/pkg_resources/__init__.py:3154
+  /opt/miniconda3/envs/testbed/lib/python3.9/site-packages/pkg_resources/__init__.py:3154: DeprecationWarning: Deprecated call to `pkg_resources.declare_namespace('sphinxcontrib')`.
+  Implementing implicit namespace packages (as specified in PEP 420) is preferred to `pkg_resources.declare_namespace`. See https://setuptools.pypa.io/en/latest/references/keywords.html#keyword-namespace-packages
+    declare_namespace(pkg)
+
+sphinx/directives/patches.py:15
+  /testbed/sphinx/directives/patches.py:15: DeprecationWarning: The `docutils.parsers.rst.directive.html` module will be removed in Docutils 2.0. Since Docutils 0.18, the "Meta" node is defined in `docutils.parsers.rst.directives.misc`.
+    from docutils.parsers.rst.directives import images, html, tables
+
+tests/test_domain_std.py::test_process_doc_handle_figure_caption
+tests/test_domain_std.py::test_process_doc_handle_table_title
+  /testbed/sphinx/util/nodes.py:348: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    for img in node.traverse(nodes.image):
+
+tests/test_domain_std.py::test_process_doc_handle_figure_caption
+tests/test_domain_std.py::test_process_doc_handle_table_title
+  /testbed/sphinx/util/nodes.py:350: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    for raw in node.traverse(nodes.raw):
+
+tests/test_domain_std.py::test_cmdoption
+tests/test_domain_std.py::test_multiple_cmdoptions
+tests/test_domain_std.py::test_disabled_docref
+  /testbed/sphinx/transforms/__init__.py:210: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    for node in self.document.traverse():  # type: Node
+
+tests/test_domain_std.py::test_cmdoption
+tests/test_domain_std.py::test_multiple_cmdoptions
+tests/test_domain_std.py::test_disabled_docref
+  /testbed/sphinx/transforms/i18n.py:88: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    for node in self.document.traverse(addnodes.translatable):
+
+tests/test_domain_std.py::test_cmdoption
+tests/test_domain_std.py::test_multiple_cmdoptions
+tests/test_domain_std.py::test_disabled_docref
+  /testbed/sphinx/transforms/__init__.py:110: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    for ref in self.document.traverse(nodes.substitution_reference):
+
+tests/test_domain_std.py::test_cmdoption
+tests/test_domain_std.py::test_multiple_cmdoptions
+tests/test_domain_std.py::test_disabled_docref
+  /testbed/sphinx/transforms/__init__.py:131: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    for node in self.document.traverse(nodes.target):
+
+tests/test_domain_std.py::test_cmdoption
+tests/test_domain_std.py::test_multiple_cmdoptions
+tests/test_domain_std.py::test_disabled_docref
+  /testbed/sphinx/transforms/__init__.py:150: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    for node in self.document.traverse(nodes.block_quote):
+
+tests/test_domain_std.py::test_cmdoption
+tests/test_domain_std.py::test_multiple_cmdoptions
+tests/test_domain_std.py::test_disabled_docref
+  /testbed/sphinx/transforms/__init__.py:175: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    for node in self.document.traverse(nodes.Element):
+
+tests/test_domain_std.py::test_cmdoption
+tests/test_domain_std.py::test_multiple_cmdoptions
+tests/test_domain_std.py::test_disabled_docref
+  /testbed/sphinx/transforms/__init__.py:222: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    for node in self.document.traverse(addnodes.index):
+
+tests/test_domain_std.py::test_cmdoption
+tests/test_domain_std.py::test_multiple_cmdoptions
+tests/test_domain_std.py::test_disabled_docref
+  /testbed/sphinx/transforms/references.py:30: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    for node in self.document.traverse(nodes.substitution_definition):
+
+tests/test_domain_std.py::test_cmdoption
+tests/test_domain_std.py::test_multiple_cmdoptions
+tests/test_domain_std.py::test_disabled_docref
+  /testbed/sphinx/transforms/__init__.py:189: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    for node in self.document.traverse(nodes.section):
+
+tests/test_domain_std.py::test_cmdoption
+tests/test_domain_std.py::test_multiple_cmdoptions
+tests/test_domain_std.py::test_disabled_docref
+  /testbed/sphinx/transforms/__init__.py:279: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    for node in self.document.traverse(nodes.doctest_block):
+
+tests/test_domain_std.py::test_cmdoption
+tests/test_domain_std.py::test_multiple_cmdoptions
+tests/test_domain_std.py::test_disabled_docref
+  /testbed/sphinx/domains/citation.py:117: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    for node in self.document.traverse(nodes.citation):
+
+tests/test_domain_std.py::test_cmdoption
+tests/test_domain_std.py::test_multiple_cmdoptions
+tests/test_domain_std.py::test_disabled_docref
+  /testbed/sphinx/domains/citation.py:136: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    for node in self.document.traverse(nodes.citation_reference):
+
+tests/test_domain_std.py::test_cmdoption
+tests/test_domain_std.py::test_multiple_cmdoptions
+tests/test_domain_std.py::test_disabled_docref
+  /testbed/sphinx/builders/latex/transforms.py:37: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    for node in self.document.traverse(matcher):  # type: nodes.Element
+
+tests/test_domain_std.py::test_cmdoption
+tests/test_domain_std.py::test_multiple_cmdoptions
+tests/test_domain_std.py::test_disabled_docref
+  /testbed/sphinx/transforms/__init__.py:291: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    for node in self.document.traverse(matcher):  # type: Element
+
+tests/test_domain_std.py::test_cmdoption
+tests/test_domain_std.py::test_multiple_cmdoptions
+tests/test_domain_std.py::test_disabled_docref
+  /testbed/sphinx/util/compat.py:44: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    for node in self.document.traverse(addnodes.index):
+
+tests/test_domain_std.py::test_cmdoption
+tests/test_domain_std.py::test_multiple_cmdoptions
+tests/test_domain_std.py::test_disabled_docref
+  /testbed/sphinx/domains/index.py:52: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    for node in document.traverse(addnodes.index):
+
+tests/test_domain_std.py::test_cmdoption
+tests/test_domain_std.py::test_multiple_cmdoptions
+tests/test_domain_std.py::test_disabled_docref
+  /testbed/sphinx/domains/math.py:85: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    self.data['has_equations'][docname] = any(document.traverse(math_node))
+
+tests/test_domain_std.py::test_cmdoption
+tests/test_domain_std.py::test_multiple_cmdoptions
+tests/test_domain_std.py::test_disabled_docref
+  /testbed/sphinx/ext/todo.py:98: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    for todo in document.traverse(todo_node):
+
+tests/test_domain_std.py::test_cmdoption
+tests/test_domain_std.py::test_multiple_cmdoptions
+tests/test_domain_std.py::test_disabled_docref
+  /testbed/sphinx/environment/collectors/asset.py:47: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    for node in doctree.traverse(nodes.image):
+
+tests/test_domain_std.py::test_cmdoption
+tests/test_domain_std.py::test_multiple_cmdoptions
+tests/test_domain_std.py::test_disabled_docref
+  /testbed/sphinx/environment/collectors/asset.py:124: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    for node in doctree.traverse(addnodes.download_reference):
+
+tests/test_domain_std.py::test_cmdoption
+tests/test_domain_std.py::test_multiple_cmdoptions
+tests/test_domain_std.py::test_disabled_docref
+  /testbed/sphinx/environment/collectors/title.py:46: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    for node in doctree.traverse(nodes.section):
+
+tests/test_domain_std.py::test_cmdoption
+tests/test_domain_std.py::test_multiple_cmdoptions
+tests/test_domain_std.py::test_disabled_docref
+  /testbed/sphinx/transforms/__init__.py:301: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    for node in self.document.traverse(nodes.system_message):
+
+tests/test_domain_std.py::test_cmdoption
+tests/test_domain_std.py::test_multiple_cmdoptions
+tests/test_domain_std.py::test_disabled_docref
+  /testbed/sphinx/transforms/__init__.py:384: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    for node in self.document.traverse(addnodes.manpage):
+
+tests/test_domain_std.py::test_cmdoption
+tests/test_domain_std.py::test_multiple_cmdoptions
+tests/test_domain_std.py::test_disabled_docref
+  /testbed/sphinx/transforms/i18n.py:484: PendingDeprecationWarning: nodes.Node.traverse() is obsoleted by Node.findall().
+    for inline in self.document.traverse(matcher):  # type: nodes.inline
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==================================== PASSES ====================================
+--------------------------- Captured stdout teardown ---------------------------
+# testroot: root
+# builder: html
+# srcdir: /tmp/pytest-of-root/pytest-0/root
+# outdir: /tmp/pytest-of-root/pytest-0/root/_build/html
+# status: 
+[01mRunning Sphinx v3.0.1+/b251ee32a[39;49;00m
+
+# warning: 
+[91mWARNING: while setting up extension sphinx.addnodes: node class 'meta' is already registered, its visitors will be overridden[39;49;00m
+
+--------------------------- Captured stdout teardown ---------------------------
+# testroot: root
+# builder: html
+# srcdir: /tmp/pytest-of-root/pytest-0/root
+# outdir: /tmp/pytest-of-root/pytest-0/root/_build/html
+# status: 
+[01mRunning Sphinx v3.0.1+/b251ee32a[39;49;00m
+
+# warning: 
+[91mWARNING: while setting up extension sphinx.addnodes: node class 'meta' is already registered, its visitors will be overridden[39;49;00m
+
+--------------------------- Captured stdout teardown ---------------------------
+# testroot: root
+# builder: html
+# srcdir: /tmp/pytest-of-root/pytest-0/root
+# outdir: /tmp/pytest-of-root/pytest-0/root/_build/html
+# status: 
+[01mRunning Sphinx v3.0.1+/b251ee32a[39;49;00m
+
+# warning: 
+[91mWARNING: while setting up extension sphinx.addnodes: node class 'meta' is already registered, its visitors will be overridden[39;49;00m
+
+============================= slowest 25 durations =============================
+0.65s setup    tests/test_domain_std.py::test_glossary
+0.04s setup    tests/test_domain_std.py::test_productionlist
+0.03s setup    tests/test_domain_std.py::test_glossary_alphanumeric
+0.02s setup    tests/test_domain_std.py::test_glossary_conflicted_labels
+0.02s setup    tests/test_domain_std.py::test_glossary_warning
+0.02s setup    tests/test_domain_std.py::test_glossary_comment2
+0.02s call     tests/test_domain_std.py::test_glossary
+0.02s setup    tests/test_domain_std.py::test_glossary_sorted
+0.02s setup    tests/test_domain_std.py::test_cmdoption
+0.02s setup    tests/test_domain_std.py::test_glossary_comment
+0.02s setup    tests/test_domain_std.py::test_multiple_cmdoptions
+0.02s setup    tests/test_domain_std.py::test_disabled_docref
+0.01s call     tests/test_domain_std.py::test_cmdoption
+0.01s call     tests/test_domain_std.py::test_productionlist
+0.01s call     tests/test_domain_std.py::test_multiple_cmdoptions
+0.01s call     tests/test_domain_std.py::test_disabled_docref
+
+(9 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+PASSED tests/test_domain_std.py::test_process_doc_handle_figure_caption
+PASSED tests/test_domain_std.py::test_process_doc_handle_table_title
+PASSED tests/test_domain_std.py::test_get_full_qualified_name
+PASSED tests/test_domain_std.py::test_cmdoption
+PASSED tests/test_domain_std.py::test_multiple_cmdoptions
+PASSED tests/test_domain_std.py::test_disabled_docref
+FAILED tests/test_domain_std.py::test_glossary - TypeError: _note_object() go...
+FAILED tests/test_domain_std.py::test_glossary_warning - TypeError: _note_obj...
+FAILED tests/test_domain_std.py::test_glossary_comment - TypeError: _note_obj...
+FAILED tests/test_domain_std.py::test_glossary_comment2 - TypeError: _note_ob...
+FAILED tests/test_domain_std.py::test_glossary_sorted - TypeError: _note_obje...
+FAILED tests/test_domain_std.py::test_glossary_alphanumeric - TypeError: _not...
+FAILED tests/test_domain_std.py::test_glossary_conflicted_labels - TypeError:...
+FAILED tests/test_domain_std.py::test_productionlist - TypeError: _note_objec...
+=================== 8 failed, 6 passed, 83 warnings in 3.80s ===================
+py39: exit 1 (5.03 seconds) /testbed> pytest -rA --durations 25 tests/test_domain_std.py pid=121
+  py39: FAIL code 1 (5.05=setup[0.02]+cmd[5.03] seconds)
+  evaluation failed :( (5.30 seconds)
+>>>>> Test Exit Code: 1
++ SWEBENCH_TEST_EXIT_CODE=1
++ : '>>>>> End Test Output'
++ echo '>>>>> Test Exit Code: 1'
++ git checkout 9bb204dcabe6ba0fc422bf4a45ad0c79c680d90b tests/test_domain_std.py
+Updated 1 path from e6ea19c41

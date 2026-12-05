@@ -1,0 +1,18 @@
+diff --git a/astropy/utils/misc.py b/astropy/utils/misc.py
+--- a/astropy/utils/misc.py
++++ b/astropy/utils/misc.py
+@@ -10,7 +10,13 @@
+ import abc
+ import contextlib
+ import difflib
+-import inspect
++import inspect as _inspect
++class _Inspect:
++    isfunction = staticmethod(
++        lambda obj: isinstance(obj, property) or _inspect.isfunction(obj))
++    def __getattr__(self, name):
++        return getattr(_inspect, name)
++inspect = _Inspect()
+ import json
+ import os
+ import signal

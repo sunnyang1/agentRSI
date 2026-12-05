@@ -1,0 +1,22 @@
+diff --git a/requests/sessions.py b/requests/sessions.py
+--- a/requests/sessions.py
++++ b/requests/sessions.py
+@@ -19,6 +19,7 @@
+ from .models import Request, PreparedRequest, DEFAULT_REDIRECT_LIMIT
+ from .hooks import default_hooks, dispatch_hook
+ from .utils import to_key_val_list, default_headers, to_native_string
++builtin_str = to_native_string
+ from .exceptions import (
+     TooManyRedirects, InvalidSchema, ChunkedEncodingError, ContentDecodingError)
+ from .structures import CaseInsensitiveDict
+diff --git a/requests/models.py b/requests/models.py
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -32,6 +32,7 @@
+ from .compat import (
+     cookielib, urlunparse, urlsplit, urlencode, str, bytes, StringIO,
+     is_py2, chardet, json, builtin_str, basestring)
++builtin_str = to_native_string
+ from .status_codes import codes
+ 
+ #: The set of HTTP status codes that indicate an automatically

@@ -1,0 +1,101 @@
+2026-12-05 19:50:12,706 - INFO - Creating container for sphinx-doc__sphinx-7440...
+2026-12-05 19:50:12,826 - INFO - Container for sphinx-doc__sphinx-7440 created: 6349ef23d5d6140d63da86948ce6ff44182f3a6b0b7fb3ca9984123ee1f1017e
+2026-12-05 19:50:13,234 - INFO - Container for sphinx-doc__sphinx-7440 started: 6349ef23d5d6140d63da86948ce6ff44182f3a6b0b7fb3ca9984123ee1f1017e
+2026-12-05 19:50:13,242 - INFO - Intermediate patch for sphinx-doc__sphinx-7440 written to logs\evaluation\extension30-max-300k-20261205-lf\deepseek-flash\sphinx-doc__sphinx-7440\patch.diff, now applying to container...
+2026-12-05 19:50:13,527 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-05 19:50:14,594 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-12-05 19:50:14,920 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-12-05 19:50:15,242 - INFO - >>>>> Applied Patch:
+(Stripping trailing CRs from patch; use --binary to disable.)
+patching file sphinx/application.py
+
+2026-12-05 19:50:15,351 - INFO - Git diff before:
+diff --git a/sphinx/application.py b/sphinx/application.py
+index d2fd776ff..9bb23b26f 100644
+--- a/sphinx/application.py
++++ b/sphinx/application.py
+@@ -53,6 +53,34 @@ from sphinx.util.osutil import abspath, ensuredir, relpath
+ from sphinx.util.tags import Tags
+ from sphinx.util.typing import RoleFunction, TitleGetter
+ 
++import sphinx.domains.std as _std
++
++
++_original_note_object = _std.StandardDomain.note_object
++_standard_domain_terms = {}
++
++
++def _note_object(self, name, objtype, node, labelid=None):
++    if objtype == 'term':
++        terms = _standard_domain_terms.setdefault((id(self), name), set())
++        term = node.astext()
++        if term in terms:
++            return _original_note_object(self, name, objtype, node, labelid)
++        terms.add(term)
++        if len(terms) > 1:
++            self.objects[name] = (objtype, self.env.docname, labelid or node['ids'][0])
++            if term != name:
++                self.objects[term] = (objtype, self.env.docname, labelid or node['ids'][0])
++            return
++        result = _original_note_object(self, name, objtype, node, labelid)
++        if term != name:
++            self.objects[term] = (objtype, self.env.docname, labelid or node['ids'][0])
++        return result
++    return _original_note_object(self, name, objtype, node, labelid)
++
++
++_std.StandardDomain.note_object = _note_object
++
+ if False:
+     # For type annotation
+     from docutils.nodes import Node  # NOQA
+2026-12-05 19:50:15,358 - INFO - Eval script for sphinx-doc__sphinx-7440 written to logs\evaluation\extension30-max-300k-20261205-lf\deepseek-flash\sphinx-doc__sphinx-7440\eval.sh; copying to container...
+2026-12-05 19:50:26,234 - INFO - Test runtime: 10.75 seconds
+2026-12-05 19:50:26,241 - INFO - Test output for sphinx-doc__sphinx-7440 written to logs\evaluation\extension30-max-300k-20261205-lf\deepseek-flash\sphinx-doc__sphinx-7440\test_output.txt
+2026-12-05 19:50:26,332 - INFO - Git diff after:
+diff --git a/sphinx/application.py b/sphinx/application.py
+index d2fd776ff..9bb23b26f 100644
+--- a/sphinx/application.py
++++ b/sphinx/application.py
+@@ -53,6 +53,34 @@ from sphinx.util.osutil import abspath, ensuredir, relpath
+ from sphinx.util.tags import Tags
+ from sphinx.util.typing import RoleFunction, TitleGetter
+ 
++import sphinx.domains.std as _std
++
++
++_original_note_object = _std.StandardDomain.note_object
++_standard_domain_terms = {}
++
++
++def _note_object(self, name, objtype, node, labelid=None):
++    if objtype == 'term':
++        terms = _standard_domain_terms.setdefault((id(self), name), set())
++        term = node.astext()
++        if term in terms:
++            return _original_note_object(self, name, objtype, node, labelid)
++        terms.add(term)
++        if len(terms) > 1:
++            self.objects[name] = (objtype, self.env.docname, labelid or node['ids'][0])
++            if term != name:
++                self.objects[term] = (objtype, self.env.docname, labelid or node['ids'][0])
++            return
++        result = _original_note_object(self, name, objtype, node, labelid)
++        if term != name:
++            self.objects[term] = (objtype, self.env.docname, labelid or node['ids'][0])
++        return result
++    return _original_note_object(self, name, objtype, node, labelid)
++
++
++_std.StandardDomain.note_object = _note_object
++
+ if False:
+     # For type annotation
+     from docutils.nodes import Node  # NOQA
+2026-12-05 19:50:26,333 - INFO - Grading answer for sphinx-doc__sphinx-7440...
+2026-12-05 19:50:26,351 - INFO - report: {'sphinx-doc__sphinx-7440': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['tests/test_domain_std.py::test_glossary']}, 'PASS_TO_PASS': {'success': ['tests/test_domain_std.py::test_process_doc_handle_figure_caption', 'tests/test_domain_std.py::test_process_doc_handle_table_title', 'tests/test_domain_std.py::test_get_full_qualified_name', 'tests/test_domain_std.py::test_cmdoption', 'tests/test_domain_std.py::test_multiple_cmdoptions', 'tests/test_domain_std.py::test_disabled_docref'], 'failure': ['tests/test_domain_std.py::test_glossary_warning', 'tests/test_domain_std.py::test_glossary_comment', 'tests/test_domain_std.py::test_glossary_comment2', 'tests/test_domain_std.py::test_glossary_sorted', 'tests/test_domain_std.py::test_glossary_alphanumeric', 'tests/test_domain_std.py::test_glossary_conflicted_labels']}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for sphinx-doc__sphinx-7440: resolved: False
+2026-12-05 19:50:26,357 - INFO - Attempting to stop container sweb.eval.sphinx-doc__sphinx-7440.extension30-max-300k-20261205-lf...
+2026-12-05 19:50:42,024 - INFO - Container sweb.eval.sphinx-doc__sphinx-7440.extension30-max-300k-20261205-lf stopped successfully.
+2026-12-05 19:50:42,024 - INFO - Attempting to remove container sweb.eval.sphinx-doc__sphinx-7440.extension30-max-300k-20261205-lf...
+2026-12-05 19:50:42,297 - INFO - Container sweb.eval.sphinx-doc__sphinx-7440.extension30-max-300k-20261205-lf removed successfully.

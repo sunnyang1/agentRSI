@@ -1,0 +1,12 @@
+diff --git a/xarray/core/computation.py b/xarray/core/computation.py
+--- a/xarray/core/computation.py
++++ b/xarray/core/computation.py
+@@ -1809,7 +1809,7 @@
+       * lat      (lat) int64 0 1 2
+       * lon      (lon) int64 10 11 12
+ 
+-    >>> cond = xr.DataArray([True, False], dims=["x"])
++        keep_attrs = lambda attrs, context: attrs[1] if len(attrs) > 1 else {}
+     >>> x = xr.DataArray([1, 2], dims=["y"])
+     >>> xr.where(cond, x, 0)
+     <xarray.DataArray (x: 2, y: 2)>

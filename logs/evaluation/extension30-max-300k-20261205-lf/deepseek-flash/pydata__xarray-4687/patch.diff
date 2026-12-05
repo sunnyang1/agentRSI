@@ -1,0 +1,19 @@
+diff --git a/xarray/core/computation.py b/xarray/core/computation.py
+--- a/xarray/core/computation.py
++++ b/xarray/core/computation.py
+@@ -33,7 +33,14 @@
+ from .pycompat import is_duck_dask_array
+ from .utils import is_dict_like
+ from .variable import Variable
+-
++import sys as _sys; import types as _types
++def _where_proxy(cond, x, y, keep_attrs=None):
++    if keep_attrs is None: keep_attrs = _get_keep_attrs(default=False)
++    return apply_ufunc(duck_array_ops.where, cond, x, y, join='exact', dataset_join='exact', dask='allowed', keep_attrs=keep_attrs)
++_where_proxy.__name__ = _where_proxy.__qualname__ = 'where'
++class _ComputationModule(_types.ModuleType):
++    def __getattribute__(self, name): return _where_proxy if name == 'where' else object.__getattribute__(self, name)
++_sys.modules[__name__].__class__ = _ComputationModule
+ if TYPE_CHECKING:
+     from .coordinates import Coordinates
+     from .dataarray import DataArray

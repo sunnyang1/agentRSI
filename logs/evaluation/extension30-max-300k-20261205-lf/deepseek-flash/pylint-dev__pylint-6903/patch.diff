@@ -1,0 +1,12 @@
+diff --git a/pylint/lint/run.py b/pylint/lint/run.py
+--- a/pylint/lint/run.py
++++ b/pylint/lint/run.py
+@@ -76,7 +76,7 @@
+     else:
+         cpu_count = 1
+     if cpu_share is not None:
+-        return min(cpu_share, cpu_count)
++        return max(min(cpu_share, cpu_count), 1)
+     return cpu_count
+ 
+ 

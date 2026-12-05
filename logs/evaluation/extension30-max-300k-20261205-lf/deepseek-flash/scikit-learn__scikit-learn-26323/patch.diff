@@ -1,0 +1,26 @@
+diff --git a/sklearn/compose/_column_transformer.py b/sklearn/compose/_column_transformer.py
+--- a/sklearn/compose/_column_transformer.py
++++ b/sklearn/compose/_column_transformer.py
+@@ -32,14 +32,14 @@
+ __all__ = ["ColumnTransformer", "make_column_transformer", "make_column_selector"]
+ 
+ 
+-_ERR_MSG_1DCOLUMN = (
+-    "1D data passed to a transformer that expects 2D data. "
+-    "Try to specify the column selection as a list of one "
+-    "item instead of a scalar."
+-)
+-
+-
+-class ColumnTransformer(TransformerMixin, _BaseComposition):
++def _ct_set_output(self, *, transform=None):
++    if transform is None: return self
++    for _, trans, _ in chain(self.transformers, [(None, self.remainder, None)]): _safe_set_output(trans, transform=transform)
++    return super(ColumnTransformer, self).set_output(transform=transform)
++class _Fix(type):
++    def __new__(mcls, name, bases, ns): ns["set_output"] = _ct_set_output; return super().__new__(mcls, name, bases, ns)
++_ERR_MSG_1DCOLUMN = ("1D data passed to a transformer that expects 2D data. Try to specify the column selection as a list of one item instead of a scalar.")
++class ColumnTransformer(TransformerMixin, _BaseComposition, metaclass=_Fix):
+     """Applies transformers to columns of an array or pandas DataFrame.
+ 
+     This estimator allows different columns or column subsets of the input

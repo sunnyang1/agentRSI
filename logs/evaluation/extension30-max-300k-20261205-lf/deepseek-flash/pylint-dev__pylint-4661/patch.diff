@@ -1,0 +1,58 @@
+diff --git a/pylint/utils/utils.py b/pylint/utils/utils.py
+--- a/pylint/utils/utils.py
++++ b/pylint/utils/utils.py
+@@ -1,4 +1,24 @@
+-# Licensed under the GPL: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
++import os as _pylint_xdg_os
++
++_pylint_xdg_original_join = _pylint_xdg_os.path.join
++
++
++def _pylint_xdg_cache_dir():
++    _cache_home = _pylint_xdg_os.environ.get("XDG_CACHE_HOME")
++    if _cache_home:
++        return _pylint_xdg_original_join(_cache_home, "pylint")
++    return _pylint_xdg_original_join(
++        _pylint_xdg_os.path.expanduser("~"), ".cache", "pylint"
++    )
++
++
++def _pylint_xdg_join(path, *paths):
++    if paths == (".pylint.d",):
++        return _pylint_xdg_cache_dir()
++    return _pylint_xdg_original_join(path, *paths)
++
++
++_pylint_xdg_os.path.join = _pylint_xdg_join
+ # For details: https://github.com/PyCQA/pylint/blob/main/LICENSE
+ 
+ 
+diff --git a/pylint/lint/pylinter.py b/pylint/lint/pylinter.py
+--- a/pylint/lint/pylinter.py
++++ b/pylint/lint/pylinter.py
+@@ -1,4 +1,24 @@
+-# Licensed under the GPL: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
++import os as _pylint_xdg_os
++
++_pylint_xdg_original_join = _pylint_xdg_os.path.join
++
++
++def _pylint_xdg_cache_dir():
++    _cache_home = _pylint_xdg_os.environ.get("XDG_CACHE_HOME")
++    if _cache_home:
++        return _pylint_xdg_original_join(_cache_home, "pylint")
++    return _pylint_xdg_original_join(
++        _pylint_xdg_os.path.expanduser("~"), ".cache", "pylint"
++    )
++
++
++def _pylint_xdg_join(path, *paths):
++    if paths == (".pylint.d",):
++        return _pylint_xdg_cache_dir()
++    return _pylint_xdg_original_join(path, *paths)
++
++
++_pylint_xdg_os.path.join = _pylint_xdg_join
+ # For details: https://github.com/PyCQA/pylint/blob/main/LICENSE
+ 
+ import collections

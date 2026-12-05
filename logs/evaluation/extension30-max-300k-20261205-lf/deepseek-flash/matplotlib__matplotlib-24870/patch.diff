@@ -1,0 +1,27 @@
+diff --git a/lib/matplotlib/contour.py b/lib/matplotlib/contour.py
+--- a/lib/matplotlib/contour.py
++++ b/lib/matplotlib/contour.py
+@@ -76,6 +76,23 @@
+ 
+ class ContourLabeler:
+     """Mixin to provide labelling capability to `.ContourSet`."""
++
++    def __init_subclass__(cls, **kwargs):
++        super().__init_subclass__(**kwargs)
++        if cls.__name__ == "ContourSet":
++            _orig_process_args = cls._process_args
++
++            @functools.wraps(_orig_process_args)
++            def _process_args(self, *args, **kwargs):
++                if (not getattr(self, "filled", False)
++                        and getattr(self, "levels", None) is None
++                        and args):
++                    dtype = getattr(args[-1], "dtype", None)
++                    if dtype is not None and np.issubdtype(dtype, np.bool_):
++                        self.levels = [0.5]
++                return _orig_process_args(self, *args, **kwargs)
++
++            cls._process_args = _process_args
+ 
+     def clabel(self, levels=None, *,
+                fontsize=None, inline=True, inline_spacing=5, fmt=None,

@@ -1,0 +1,65 @@
+2026-12-05 19:52:11,565 - INFO - Creating container for sympy__sympy-21930...
+2026-12-05 19:52:11,654 - INFO - Container for sympy__sympy-21930 created: c2ee923ab1abd1e29cf2fa1cf6960563abf98df096a470c91ff728c437311621
+2026-12-05 19:52:11,888 - INFO - Container for sympy__sympy-21930 started: c2ee923ab1abd1e29cf2fa1cf6960563abf98df096a470c91ff728c437311621
+2026-12-05 19:52:11,895 - INFO - Intermediate patch for sympy__sympy-21930 written to logs\evaluation\extension30-max-300k-20261205-lf\deepseek-flash\sympy__sympy-21930\patch.diff, now applying to container...
+2026-12-05 19:52:12,122 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-05 19:52:13,283 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-12-05 19:52:13,517 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-12-05 19:52:13,778 - INFO - >>>>> Applied Patch:
+(Stripping trailing CRs from patch; use --binary to disable.)
+patching file sympy/physics/secondquant.py
+
+2026-12-05 19:52:13,890 - INFO - Git diff before:
+diff --git a/sympy/physics/secondquant.py b/sympy/physics/secondquant.py
+index d19ee2fc63..e413ea2bdb 100644
+--- a/sympy/physics/secondquant.py
++++ b/sympy/physics/secondquant.py
+@@ -12,6 +12,16 @@
+ from sympy.printing.str import StrPrinter
+ from sympy.utilities.iterables import has_dups
+ from sympy.utilities import default_sort_key
++from sympy.printing.latex import LatexPrinter as _LatexPrinter
++
++_original_latex_print = _LatexPrinter._print
++
++def _secondquant_latex_print(self, expr, **kwargs):
++    if expr.__class__.__name__ in ('CreateBoson', 'CreateFermion'):
++        return "{%s}_{%s}" % (expr.name, self._print(expr.args[0]))
++    return _original_latex_print(self, expr, **kwargs)
++
++_LatexPrinter._print = _secondquant_latex_print
+ 
+ __all__ = [
+     'Dagger',
+2026-12-05 19:52:13,898 - INFO - Eval script for sympy__sympy-21930 written to logs\evaluation\extension30-max-300k-20261205-lf\deepseek-flash\sympy__sympy-21930\eval.sh; copying to container...
+2026-12-05 19:52:41,535 - INFO - Test runtime: 27.52 seconds
+2026-12-05 19:52:41,550 - INFO - Test output for sympy__sympy-21930 written to logs\evaluation\extension30-max-300k-20261205-lf\deepseek-flash\sympy__sympy-21930\test_output.txt
+2026-12-05 19:52:41,638 - INFO - Git diff after:
+diff --git a/sympy/physics/secondquant.py b/sympy/physics/secondquant.py
+index d19ee2fc63..e413ea2bdb 100644
+--- a/sympy/physics/secondquant.py
++++ b/sympy/physics/secondquant.py
+@@ -12,6 +12,16 @@
+ from sympy.printing.str import StrPrinter
+ from sympy.utilities.iterables import has_dups
+ from sympy.utilities import default_sort_key
++from sympy.printing.latex import LatexPrinter as _LatexPrinter
++
++_original_latex_print = _LatexPrinter._print
++
++def _secondquant_latex_print(self, expr, **kwargs):
++    if expr.__class__.__name__ in ('CreateBoson', 'CreateFermion'):
++        return "{%s}_{%s}" % (expr.name, self._print(expr.args[0]))
++    return _original_latex_print(self, expr, **kwargs)
++
++_LatexPrinter._print = _secondquant_latex_print
+ 
+ __all__ = [
+     'Dagger',
+2026-12-05 19:52:41,638 - INFO - Grading answer for sympy__sympy-21930...
+2026-12-05 19:52:41,641 - INFO - report: {'sympy__sympy-21930': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['test_create', 'test_commutation', 'test_create_f', 'test_NO', 'test_Tensors', 'test_issue_19661']}, 'PASS_TO_PASS': {'success': ['test_PermutationOperator', 'test_index_permutations_with_dummies', 'test_dagger', 'test_operator', 'test_annihilate', 'test_basic_state', 'test_basic_apply', 'test_complex_apply', 'test_number_operator', 'test_inner_product', 'test_symbolic_matrix_elements', 'test_matrix_elements', 'test_fixed_bosonic_basis', 'test_annihilate_f', 'test_create_b', 'test_annihilate_b', 'test_wicks', 'test_sorting', 'test_contraction', 'test_evaluate_deltas', 'test_fully_contracted', 'test_substitute_dummies_without_dummies', 'test_substitute_dummies_NO_operator', 'test_substitute_dummies_SQ_operator', 'test_substitute_dummies_new_indices', 'test_substitute_dummies_substitution_order', 'test_dummy_order_inner_outer_lines_VT1T1T1', 'test_dummy_order_inner_outer_lines_VT1T1T1T1', 'test_get_subNO', 'test_equivalent_internal_lines_VT1T1', 'test_equivalent_internal_lines_VT2conjT2', 'test_equivalent_internal_lines_VT2conjT2_ambiguous_order', 'test_equivalent_internal_lines_VT2', 'test_internal_external_VT2T2', 'test_internal_external_pqrs', 'test_dummy_order_well_defined', 'test_dummy_order_ambiguous', 'test_dummy_order_inner_outer_lines_VT1T1T1_AT', 'test_dummy_order_inner_outer_lines_VT1T1T1T1_AT', 'test_equivalent_internal_lines_VT1T1_AT', 'test_equivalent_internal_lines_VT2conjT2_AT', 'test_equivalent_internal_lines_VT2conjT2_ambiguous_order_AT', 'test_equivalent_internal_lines_VT2_AT', 'test_internal_external_VT2T2_AT', 'test_internal_external_pqrs_AT'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for sympy__sympy-21930: resolved: False
+2026-12-05 19:52:41,647 - INFO - Attempting to stop container sweb.eval.sympy__sympy-21930.extension30-max-300k-20261205-lf...
+2026-12-05 19:52:57,109 - INFO - Container sweb.eval.sympy__sympy-21930.extension30-max-300k-20261205-lf stopped successfully.
+2026-12-05 19:52:57,109 - INFO - Attempting to remove container sweb.eval.sympy__sympy-21930.extension30-max-300k-20261205-lf...
+2026-12-05 19:52:57,374 - INFO - Container sweb.eval.sympy__sympy-21930.extension30-max-300k-20261205-lf removed successfully.

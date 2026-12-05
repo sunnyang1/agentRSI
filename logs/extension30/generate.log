@@ -1,0 +1,9 @@
+<unknown>:466: SyntaxWarning: invalid escape sequence '\*'
+<unknown>:476: SyntaxWarning: invalid escape sequence '\*'
+<unknown>:486: SyntaxWarning: invalid escape sequence '\*'
+<unknown>:498: SyntaxWarning: invalid escape sequence '\*'
+<unknown>:508: SyntaxWarning: invalid escape sequence '\*'
+<unknown>:518: SyntaxWarning: invalid escape sequence '\*'
+<unknown>:527: SyntaxWarning: invalid escape sequence '\*'
+<unknown>:780: SyntaxWarning: invalid escape sequence '\*'
+RealFix model execution failed: could not fetch base_commit '1f8c4d9eb185c16a2c1d881c054f015e1c2eb334': fatal: unable to access 'https://github.com/pylint-dev/pylint.git/': schannel: failed to receive handshake, SSL/TLS connection failed

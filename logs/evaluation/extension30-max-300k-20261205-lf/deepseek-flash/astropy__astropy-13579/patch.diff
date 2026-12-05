@@ -1,0 +1,42 @@
+diff --git a/astropy/wcs/wcsapi/fitswcs.py b/astropy/wcs/wcsapi/fitswcs.py
+--- a/astropy/wcs/wcsapi/fitswcs.py
++++ b/astropy/wcs/wcsapi/fitswcs.py
+@@ -16,6 +16,38 @@
+ from .low_level_api import BaseLowLevelWCS
+ from .high_level_api import HighLevelWCSMixin
+ from .wrappers import SlicedLowLevelWCS
++
++
++def _sliced_low_level_wcs_world_to_pixel_values(self, *world_arrays):
++    world_arrays = [np.asarray(world_array) for world_array in world_arrays]
++
++    world = []
++    for iw in range(self._wcs.world_n_dim):
++        if iw in self._world_keep:
++            world.append(world_arrays[list(self._world_keep).index(iw)])
++        else:
++            world.append(None)
++
++    if len(self._world_keep) != self._wcs.world_n_dim:
++        pixel = []
++        for ipix in range(self._wcs.pixel_n_dim):
++            if ipix in self._pixel_keep:
++                pixel.append(0)
++            elif ipix < len(self._slices):
++                pixel.append(self._slices[ipix])
++            else:
++                pixel.append(self._slices[ipix - self._wcs.pixel_n_dim])
++        fixed_world = self._wcs.pixel_to_world_values(*pixel)
++        for iw in range(self._wcs.world_n_dim):
++            if iw not in self._world_keep:
++                world[iw] = fixed_world[iw]
++
++    pixel = self._wcs.world_to_pixel_values(*world)
++
++    return tuple(pixel[ipix] for ipix in self._pixel_keep)
++
++
++SlicedLowLevelWCS.world_to_pixel_values = _sliced_low_level_wcs_world_to_pixel_values
+ 
+ __all__ = ['custom_ctype_to_ucd_mapping', 'SlicedFITSWCS', 'FITSWCSAPIMixin']
+ 

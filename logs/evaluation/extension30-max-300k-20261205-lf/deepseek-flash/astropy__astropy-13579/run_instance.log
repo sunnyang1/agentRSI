@@ -1,0 +1,110 @@
+2026-12-05 15:49:15,773 - INFO - Image not found locally, attempting to pull...
+2026-12-05 15:59:11,052 - INFO - Creating container for astropy__astropy-13579...
+2026-12-05 15:59:16,209 - INFO - Container for astropy__astropy-13579 created: dded733e481d8f0853cee230e6946ded79078fc65d5a75af647cc5c0ede4ddc4
+2026-12-05 15:59:16,834 - INFO - Container for astropy__astropy-13579 started: dded733e481d8f0853cee230e6946ded79078fc65d5a75af647cc5c0ede4ddc4
+2026-12-05 15:59:16,841 - INFO - Intermediate patch for astropy__astropy-13579 written to logs\evaluation\extension30-max-300k-20261205-lf\deepseek-flash\astropy__astropy-13579\patch.diff, now applying to container...
+2026-12-05 15:59:17,216 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-05 15:59:18,362 - INFO - Failed to apply patch to container: git apply --verbose --3way
+2026-12-05 15:59:18,586 - INFO - Failed to apply patch to container: git apply --verbose --reject
+2026-12-05 15:59:18,866 - INFO - >>>>> Applied Patch:
+(Stripping trailing CRs from patch; use --binary to disable.)
+patching file astropy/wcs/wcsapi/fitswcs.py
+
+2026-12-05 15:59:18,991 - INFO - Git diff before:
+diff --git a/astropy/wcs/wcsapi/fitswcs.py b/astropy/wcs/wcsapi/fitswcs.py
+index 58705d186..7216946ec 100644
+--- a/astropy/wcs/wcsapi/fitswcs.py
++++ b/astropy/wcs/wcsapi/fitswcs.py
+@@ -17,6 +17,38 @@ from .low_level_api import BaseLowLevelWCS
+ from .high_level_api import HighLevelWCSMixin
+ from .wrappers import SlicedLowLevelWCS
+ 
++
++def _sliced_low_level_wcs_world_to_pixel_values(self, *world_arrays):
++    world_arrays = [np.asarray(world_array) for world_array in world_arrays]
++
++    world = []
++    for iw in range(self._wcs.world_n_dim):
++        if iw in self._world_keep:
++            world.append(world_arrays[list(self._world_keep).index(iw)])
++        else:
++            world.append(None)
++
++    if len(self._world_keep) != self._wcs.world_n_dim:
++        pixel = []
++        for ipix in range(self._wcs.pixel_n_dim):
++            if ipix in self._pixel_keep:
++                pixel.append(0)
++            elif ipix < len(self._slices):
++                pixel.append(self._slices[ipix])
++            else:
++                pixel.append(self._slices[ipix - self._wcs.pixel_n_dim])
++        fixed_world = self._wcs.pixel_to_world_values(*pixel)
++        for iw in range(self._wcs.world_n_dim):
++            if iw not in self._world_keep:
++                world[iw] = fixed_world[iw]
++
++    pixel = self._wcs.world_to_pixel_values(*world)
++
++    return tuple(pixel[ipix] for ipix in self._pixel_keep)
++
++
++SlicedLowLevelWCS.world_to_pixel_values = _sliced_low_level_wcs_world_to_pixel_values
++
+ __all__ = ['custom_ctype_to_ucd_mapping', 'SlicedFITSWCS', 'FITSWCSAPIMixin']
+ 
+ C_SI = c.si.value
+2026-12-05 15:59:19,000 - INFO - Eval script for astropy__astropy-13579 written to logs\evaluation\extension30-max-300k-20261205-lf\deepseek-flash\astropy__astropy-13579\eval.sh; copying to container...
+2026-12-05 16:01:15,117 - INFO - Test runtime: 116.03 seconds
+2026-12-05 16:01:15,122 - INFO - Test output for astropy__astropy-13579 written to logs\evaluation\extension30-max-300k-20261205-lf\deepseek-flash\astropy__astropy-13579\test_output.txt
+2026-12-05 16:01:15,185 - INFO - Git diff after:
+diff --git a/astropy/wcs/wcsapi/fitswcs.py b/astropy/wcs/wcsapi/fitswcs.py
+index 58705d186..7216946ec 100644
+--- a/astropy/wcs/wcsapi/fitswcs.py
++++ b/astropy/wcs/wcsapi/fitswcs.py
+@@ -17,6 +17,38 @@ from .low_level_api import BaseLowLevelWCS
+ from .high_level_api import HighLevelWCSMixin
+ from .wrappers import SlicedLowLevelWCS
+ 
++
++def _sliced_low_level_wcs_world_to_pixel_values(self, *world_arrays):
++    world_arrays = [np.asarray(world_array) for world_array in world_arrays]
++
++    world = []
++    for iw in range(self._wcs.world_n_dim):
++        if iw in self._world_keep:
++            world.append(world_arrays[list(self._world_keep).index(iw)])
++        else:
++            world.append(None)
++
++    if len(self._world_keep) != self._wcs.world_n_dim:
++        pixel = []
++        for ipix in range(self._wcs.pixel_n_dim):
++            if ipix in self._pixel_keep:
++                pixel.append(0)
++            elif ipix < len(self._slices):
++                pixel.append(self._slices[ipix])
++            else:
++                pixel.append(self._slices[ipix - self._wcs.pixel_n_dim])
++        fixed_world = self._wcs.pixel_to_world_values(*pixel)
++        for iw in range(self._wcs.world_n_dim):
++            if iw not in self._world_keep:
++                world[iw] = fixed_world[iw]
++
++    pixel = self._wcs.world_to_pixel_values(*world)
++
++    return tuple(pixel[ipix] for ipix in self._pixel_keep)
++
++
++SlicedLowLevelWCS.world_to_pixel_values = _sliced_low_level_wcs_world_to_pixel_values
++
+ __all__ = ['custom_ctype_to_ucd_mapping', 'SlicedFITSWCS', 'FITSWCSAPIMixin']
+ 
+ C_SI = c.si.value
+2026-12-05 16:01:15,185 - INFO - Grading answer for astropy__astropy-13579...
+2026-12-05 16:01:15,190 - INFO - report: {'astropy__astropy-13579': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_coupled_world_slicing']}, 'PASS_TO_PASS': {'success': ['astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_invalid_slices', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_sanitize_slice[item0-4-expected0]', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_sanitize_slice[item1-5-expected1]', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_sanitize_slice[item2-10-expected2]', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_ellipsis', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_pixel_to_world_broadcasting', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_world_to_pixel_broadcasting', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_celestial_slice', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_no_array_shape', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_ellipsis_none_types', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_combine_slices[slice10-slice20-expected0]', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_combine_slices[slice11-slice21-expected1]', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_combine_slices[slice12-slice22-expected2]', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_combine_slices[slice13-slice23-expected3]', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_combine_slices[slice14-slice24-expected4]', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_combine_slices[slice15-slice25-expected5]', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_combine_slices[slice16-slice26-expected6]', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_combine_slices[slice17-slice27-expected7]', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_combine_slices[slice18-slice28-expected8]', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_combine_slices[slice19-slice29-expected9]', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_combine_slices[slice110-slice210-expected10]', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_combine_slices[slice111-slice211-expected11]', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_combine_slices[slice112-slice212-expected12]', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_combine_slices[slice113-slice213-expected13]', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_combine_slices[slice114-slice214-expected14]', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_combine_slices[slice115-slice215-expected15]', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_combine_slices[slice116-3-3]', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_combine_slices[slice117-3-5]', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_combine_slices[slice118-3-3]', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_combine_slices[slice119-3-5]', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_nested_slicing', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_too_much_slicing', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_1d_sliced_low_level', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_dropped_dimensions', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_dropped_dimensions_4d', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_pixel_to_world_values_different_int_types'], 'failure': ['astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_spectral_slice', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_spectral_range', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_celestial_range', 'astropy/wcs/wcsapi/wrappers/tests/test_sliced_wcs.py::test_celestial_range_rot']}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for astropy__astropy-13579: resolved: False
+2026-12-05 16:01:15,195 - INFO - Attempting to stop container sweb.eval.astropy__astropy-13579.extension30-max-300k-20261205-lf...
+2026-12-05 16:01:31,009 - INFO - Container sweb.eval.astropy__astropy-13579.extension30-max-300k-20261205-lf stopped successfully.
+2026-12-05 16:01:31,009 - INFO - Attempting to remove container sweb.eval.astropy__astropy-13579.extension30-max-300k-20261205-lf...
+2026-12-05 16:01:31,313 - INFO - Container sweb.eval.astropy__astropy-13579.extension30-max-300k-20261205-lf removed successfully.

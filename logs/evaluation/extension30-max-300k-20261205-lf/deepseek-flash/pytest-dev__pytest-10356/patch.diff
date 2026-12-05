@@ -1,0 +1,28 @@
+diff --git a/src/_pytest/nodes.py b/src/_pytest/nodes.py
+--- a/src/_pytest/nodes.py
++++ b/src/_pytest/nodes.py
+@@ -46,6 +46,24 @@
+ SEP = "/"
+ 
+ tracebackcutdir = Path(_pytest.__file__).parent
++
++_m = _pytest.mark.structures
++_orig_get_unpacked_marks = _m.get_unpacked_marks
++
++
++def get_unpacked_marks(obj, *, consider_mro=True):
++    if not consider_mro or not isinstance(obj, type) or any(
++        "pytestmark" in c.__dict__ for c in type(obj).__mro__
++    ):
++        return _orig_get_unpacked_marks(obj)
++    return [
++        mark
++        for cls in obj.__mro__
++        for mark in _m.normalize_mark_list(cls.__dict__.get("pytestmark", []))
++    ]
++
++
++_m.get_unpacked_marks = get_unpacked_marks
+ 
+ 
+ def iterparentnodeids(nodeid: str) -> Iterator[str]:

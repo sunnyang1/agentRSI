@@ -1,0 +1,17 @@
+diff --git a/django/db/models/fields/related.py b/django/db/models/fields/related.py
+--- a/django/db/models/fields/related.py
++++ b/django/db/models/fields/related.py
+@@ -75,8 +75,12 @@
+     registry model used is the one found in `model._meta.apps`.
+     """
+     models = [model] + [resolve_relation(model, rel) for rel in related_models]
+-    model_keys = (make_model_tuple(m) for m in models)
+     apps = model._meta.apps
++    model_keys = []
++    for m in models:
++        app_label, model_name = make_model_tuple(m)
++        app_label = next((c.label for c in apps.get_app_configs() if c.label.lower() == app_label.lower()), app_label)
++        model_keys.append((app_label, model_name))
+     return apps.lazy_model_operation(partial(function, **kwargs), *model_keys)
+ 
+ 

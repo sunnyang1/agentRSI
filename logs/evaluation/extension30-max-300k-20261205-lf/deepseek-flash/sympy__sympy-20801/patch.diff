@@ -1,0 +1,17 @@
+diff --git a/sympy/core/function.py b/sympy/core/function.py
+--- a/sympy/core/function.py
++++ b/sympy/core/function.py
+@@ -58,6 +58,13 @@
+ 
+ import inspect
+ from collections import Counter
++
++_float_eq_orig = Float.__eq__
++def _float_eq(self, other):
++    if getattr(other, 'is_Boolean', False) or other is True or other is False:
++        return False
++    return _float_eq_orig(self, other)
++Float.__eq__ = _float_eq
+ 
+ def _coeff_isneg(a):
+     """Return True if the leading Number is negative.
