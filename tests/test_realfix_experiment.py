@@ -9,6 +9,7 @@ import pytest
 from experiments.realfix import RealFixError, build_selection_manifest, load_tasks_jsonl
 from experiments.realfix_experiment import (
     ARMS,
+    _load_manifest,
     build_experiment_plan,
     compare_official_arms,
     derive_official_run_id,
@@ -24,6 +25,13 @@ def _manifest(tmp_path):
     return build_selection_manifest(load_tasks_jsonl(source), source)
 
 
+def _manifest_54():
+    # G3 shape: 54 held-out tasks, no dev split.
+    return {
+        "tasks": [{"instance_id": f"owner{i}__project-{i}", "split": "held_out"} for i in range(54)]
+    }
+
+
 def _official_result(manifest, resolved_count: int) -> dict:
     ids = [task["instance_id"] for task in manifest["tasks"]]
     resolved = ids[:resolved_count]
@@ -33,8 +41,8 @@ def _official_result(manifest, resolved_count: int) -> dict:
     completed = resolved + unresolved
     return {
         "schema_version": 2,
-        "total_instances": 30,
-        "submitted_instances": 30,
+        "total_instances": len(ids),
+        "submitted_instances": len(ids),
         "completed_instances": len(completed),
         "resolved_instances": len(resolved),
         "unresolved_instances": len(unresolved),
@@ -255,3 +263,61 @@ def test_official_report_rejects_inconsistent_counts_and_cross_arm_manifests(tmp
     ]
     with pytest.raises(RealFixError, match="same model, scaffold, seed, and budgets"):
         compare_official_arms(mismatched_configs)
+
+
+def test_manifest_loader_enforces_expected_total(tmp_path):
+    manifest = _manifest(tmp_path)
+    assert len(_load_manifest(manifest)["tasks"]) == 30
+    with pytest.raises(RealFixError, match="exactly 54"):
+        _load_manifest(manifest, expected_total=54)
+    with pytest.raises(RealFixError, match="exactly 29"):
+        _load_manifest(manifest, expected_total=29)
+
+
+def test_plan_build_derives_names_from_expected_total():
+    manifest = _manifest_54()
+    plan = build_experiment_plan(
+        manifest, "model-x", "scaffold-y", 7, 50_000, 12, expected_total=54
+    )
+    assert plan["expected_total"] == 54
+    assert plan["suite"] == "FIDES-Eval RealFix-54 controlled comparison"
+    assert all(arm["run_id_stem"].startswith("realfix54-") for arm in plan["arms"])
+    with pytest.raises(RealFixError, match="positive integer"):
+        build_experiment_plan(manifest, "model-x", "scaffold-y", 7, 50_000, 12, expected_total=0)
+
+
+def test_official_report_normalization_and_comparison_at_54_tasks(tmp_path):
+    manifest = _manifest_54()
+    plan = build_experiment_plan(
+        manifest, "model-x", "scaffold-y", 7, 50_000, 12, expected_total=54
+    )
+    normalized = []
+    for index, arm in enumerate(ARMS):
+        report_path, predictions = _write_official_result(
+            tmp_path, manifest, plan, arm, resolved_count=index + 1
+        )
+        normalized.append(normalize_official_report(report_path, manifest, plan, arm, predictions))
+
+    assert normalized[0]["status"] == "official_swebench_evaluated"
+    assert normalized[0]["total"] == 54
+    assert normalized[0]["resolved_rate"] == 1 / 54
+    assert normalized[0]["split_rates"]["dev"] == {
+        "total": 0,
+        "resolved": 0,
+        "resolved_rate": 0.0,
+    }
+    assert normalized[0]["split_rates"]["held_out"]["total"] == 54
+
+    comparison = compare_official_arms(normalized)
+    assert comparison["status"] == "official_comparative_results"
+    assert comparison["suite"] == "FIDES-Eval RealFix-54 controlled comparison"
+    assert [arm["resolved"] for arm in comparison["arms"]] == [1, 2, 3, 4, 5]
+
+
+def test_plan_without_expected_total_defaults_to_thirty(tmp_path):
+    manifest = _manifest(tmp_path)
+    plan = build_experiment_plan(manifest, "model-x", "scaffold-y", 7, 50_000, 12)
+    del plan["expected_total"]
+    report_path, predictions = _write_official_result(tmp_path, manifest, plan, "base")
+    normalized = normalize_official_report(report_path, manifest, plan, "base", predictions)
+    assert normalized["total"] == 30

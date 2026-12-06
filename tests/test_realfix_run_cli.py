@@ -8,12 +8,12 @@ import sys
 
 import pytest
 
-from experiments.exp_fides_realfix_run import _base_url, _extra_body, run
+from experiments.exp_fides_realfix_run import _base_url, _configuration, _extra_body, run
 from experiments.realfix import RealFixError
 from experiments.realfix_experiment import build_experiment_plan
 from experiments.realfix_model import ModelReply, ModelUsage
 from experiments.realfix_smoke import SMOKE_VERSION
-from tests.test_realfix_experiment import _manifest
+from tests.test_realfix_experiment import _manifest, _manifest_54
 
 
 def _plan(manifest):
@@ -86,6 +86,26 @@ def test_cli_rejects_multi_candidate_arm_without_sandbox(tmp_path):
 def test_base_url_rejects_embedded_credentials():
     with pytest.raises(RealFixError, match="credentials"):
         _base_url("https://user:secret@example.invalid/v1")
+
+
+def test_configuration_accepts_parameterized_task_total(tmp_path):
+    manifest = _manifest_54()
+    plan = build_experiment_plan(
+        manifest,
+        model_name_or_path="model-x",
+        scaffold="realfix-scaffold-v3",
+        seed=7,
+        token_budget=1000,
+        model_call_budget=3,
+        expected_total=54,
+    )
+    assert _configuration(manifest, plan, "base")["model_name_or_path"] == "model-x"
+
+    plan_30 = _plan(_manifest(tmp_path))
+    with pytest.raises(RealFixError, match="exactly 30"):
+        _configuration(manifest, plan_30, "base")
+    with pytest.raises(RealFixError, match="exactly 54"):
+        _configuration(_manifest(tmp_path), plan, "base")
 
 
 def test_extra_body_parser_requires_a_json_object():

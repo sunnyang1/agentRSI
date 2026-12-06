@@ -42,12 +42,14 @@ def _parser() -> argparse.ArgumentParser:
     plan.add_argument("--seed", type=int, required=True)
     plan.add_argument("--token-budget", type=int, required=True)
     plan.add_argument("--model-call-budget", type=int, required=True)
+    plan.add_argument("--expected-total", type=int, default=30)
     plan.add_argument("--output", type=Path, required=True)
 
     validate = subparsers.add_parser("validate", help="validate prediction JSONL coverage")
     validate.add_argument("--predictions", required=True)
     validate.add_argument("--manifest", required=True)
     validate.add_argument("--expected-model")
+    validate.add_argument("--expected-total", type=int, default=30)
     validate.add_argument("--output", type=Path)
 
     normalize = subparsers.add_parser("normalize", help="normalize official results.json")
@@ -80,11 +82,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             args.seed,
             args.token_budget,
             args.model_call_budget,
+            args.expected_total,
         )
         _write_json(result, args.output)
-        print("RealFix-30 five-arm plan: PLANNED (not run)")
+        print(f"RealFix-{result['expected_total']} five-arm plan: PLANNED (not run)")
     elif args.command == "validate":
-        result = validate_predictions(args.predictions, args.manifest, args.expected_model)
+        result = validate_predictions(
+            args.predictions, args.manifest, args.expected_model, args.expected_total
+        )
         if args.output:
             _write_json(result, args.output)
         print(f"Prediction coverage: VALID ({result['instance_count']} tasks, not evaluated)")

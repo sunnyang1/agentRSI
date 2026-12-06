@@ -65,9 +65,16 @@ def _read_json(path: str | Path) -> dict[str, Any]:
 def _configuration(
     manifest: Mapping[str, Any], plan: Mapping[str, Any], arm: str
 ) -> Mapping[str, Any]:
+    expected_total = plan.get("expected_total", 30)
+    if (
+        not isinstance(expected_total, int)
+        or isinstance(expected_total, bool)
+        or expected_total <= 0
+    ):
+        raise RealFixError("experiment plan must pin a positive expected_total")
     tasks = manifest.get("tasks")
-    if not isinstance(tasks, list) or len(tasks) != 30:
-        raise RealFixError("RealFix runner requires exactly 30 manifest tasks")
+    if not isinstance(tasks, list) or len(tasks) != expected_total:
+        raise RealFixError(f"RealFix runner requires exactly {expected_total} manifest tasks")
     ids = [task.get("instance_id") for task in tasks if isinstance(task, dict)]
     if plan.get("manifest_sha256") != manifest_digest(manifest):
         raise RealFixError("experiment plan and manifest do not match")
@@ -325,8 +332,13 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     partial.replace(args.predictions)
 
     validation = None
-    if len(selected) == 30:
-        validation = validate_predictions(args.predictions, manifest, common["model_name_or_path"])
+    if len(selected) == len(manifest["tasks"]):
+        validation = validate_predictions(
+            args.predictions,
+            manifest,
+            common["model_name_or_path"],
+            plan.get("expected_total", 30),
+        )
         _write_json(args.work_dir / args.arm / "validation.json", validation)
     return {
         "status": "model_predictions_generated_not_officially_evaluated",

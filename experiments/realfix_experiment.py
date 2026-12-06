@@ -1,7 +1,9 @@
-"""RealFix-30 experiment plans, prediction validation, and official report comparison.
+"""RealFix experiment plans, prediction validation, and official report comparison.
 
-No function in this module calls a model or claims to run SWE-bench. Official
-outcomes are accepted only from the SWE-bench ``results.json`` schema.
+The task count is parameterized (``expected_total``, default 30); a 54-task plan
+compares the combined held-out set for G3. No function in this module calls a
+model or claims to run SWE-bench. Official outcomes are accepted only from the
+SWE-bench ``results.json`` schema.
 """
 
 from __future__ import annotations
@@ -29,16 +31,18 @@ def _read_json(path: str | Path) -> dict[str, Any]:
     return value
 
 
-def _load_manifest(manifest: str | Path | Mapping[str, Any]) -> dict[str, Any]:
+def _load_manifest(
+    manifest: str | Path | Mapping[str, Any], expected_total: int = 30
+) -> dict[str, Any]:
     value = _read_json(manifest) if isinstance(manifest, (str, Path)) else dict(manifest)
     tasks = value.get("tasks")
-    if not isinstance(tasks, list) or len(tasks) != 30:
-        raise RealFixError("RealFix experiment requires exactly 30 manifest tasks")
+    if not isinstance(tasks, list) or len(tasks) != expected_total:
+        raise RealFixError(f"RealFix experiment requires exactly {expected_total} manifest tasks")
     tasks = [task for task in value["tasks"] if isinstance(task, dict)]
     ids = [task.get("instance_id") for task in tasks]
-    if len(ids) != 30 or any(not isinstance(iid, str) or not iid for iid in ids):
+    if len(ids) != expected_total or any(not isinstance(iid, str) or not iid for iid in ids):
         raise RealFixError("manifest contains an invalid instance_id")
-    if len(set(ids)) != 30:
+    if len(set(ids)) != expected_total:
         raise RealFixError("manifest instance IDs must be unique")
     if any(task.get("split") not in {"dev", "held_out"} for task in tasks):
         raise RealFixError("every manifest task must have a dev or held_out split")
@@ -74,6 +78,14 @@ def _load_plan(plan: str | Path | Mapping[str, Any]) -> dict[str, Any]:
             raise RealFixError(f"experiment plan must pin a positive {field}")
     if not isinstance(value.get("arms"), list):
         raise RealFixError("experiment plan has no arms")
+    expected_total = value.get("expected_total", 30)
+    if (
+        not isinstance(expected_total, int)
+        or isinstance(expected_total, bool)
+        or expected_total <= 0
+    ):
+        raise RealFixError("experiment plan must pin a positive expected_total")
+    value["expected_total"] = expected_total
     return value
 
 
@@ -97,9 +109,16 @@ def build_experiment_plan(
     seed: int,
     token_budget: int,
     model_call_budget: int,
+    expected_total: int = 30,
 ) -> dict[str, Any]:
     """Create a five-arm configuration with identical tasks and budget caps."""
-    selected = _load_manifest(manifest)
+    if (
+        not isinstance(expected_total, int)
+        or isinstance(expected_total, bool)
+        or expected_total <= 0
+    ):
+        raise RealFixError("expected_total must be a positive integer")
+    selected = _load_manifest(manifest, expected_total)
     if not model_name_or_path.strip() or not scaffold.strip():
         raise RealFixError("model and scaffold must be non-empty")
     numeric_values = (seed, token_budget, model_call_budget)
@@ -119,10 +138,11 @@ def build_experiment_plan(
         json.dumps([digest, common], sort_keys=True, separators=(",", ":")).encode("utf-8")
     ).hexdigest()[:12]
     return {
-        "suite": "FIDES-Eval RealFix-30 controlled comparison",
+        "suite": f"FIDES-Eval RealFix-{expected_total} controlled comparison",
         "plan_version": PLAN_VERSION,
         "status": "planned_not_run",
         "manifest_sha256": digest,
+        "expected_total": expected_total,
         "task_ids": [task["instance_id"] for task in selected["tasks"]],
         "common": common,
         "budget_semantics": (
@@ -132,10 +152,10 @@ def build_experiment_plan(
         "arms": [
             {
                 "arm": arm,
-                "run_id_stem": f"realfix30-{run_stem}-{arm}-seed{seed}",
+                "run_id_stem": f"realfix{expected_total}-{run_stem}-{arm}-seed{seed}",
                 "predictions_file": f"predictions/{arm}.jsonl",
                 "official_report": (
-                    f"logs/evaluation/realfix30-{run_stem}-{arm}-seed{seed}-"
+                    f"logs/evaluation/realfix{expected_total}-{run_stem}-{arm}-seed{seed}-"
                     "<prediction-sha256-prefix>/results.json"
                 ),
             }
@@ -149,13 +169,14 @@ def validate_predictions(
     predictions_path: str | Path,
     manifest: str | Path | Mapping[str, Any],
     expected_model: str | None = None,
+    expected_total: int = 30,
 ) -> dict[str, Any]:
     """Validate official prediction JSONL coverage, identity, and field types.
 
     Empty patches are retained because SWE-bench grades them as empty-patch
     outcomes. Rejecting them here would hide a legitimate model failure mode.
     """
-    selected = _load_manifest(manifest)
+    selected = _load_manifest(manifest, expected_total)
     expected_ids = {task["instance_id"] for task in selected["tasks"]}
     seen: set[str] = set()
     models: set[str] = set()
@@ -222,15 +243,18 @@ def derive_official_run_id(
     predictions_path: str | Path,
 ) -> str:
     """Bind the cache-sensitive official run ID to arm and exact predictions."""
-    selected = _load_manifest(manifest)
     experiment = _load_plan(plan)
+    selected = _load_manifest(manifest, experiment["expected_total"])
     if experiment.get("manifest_sha256") != manifest_digest(selected):
         raise RealFixError("experiment plan and task manifest do not match")
     if experiment.get("task_ids") != [task["instance_id"] for task in selected["tasks"]]:
         raise RealFixError("experiment plan task IDs do not match the manifest")
     arm_config = _plan_arm(experiment, arm)
     validated = validate_predictions(
-        predictions_path, selected, experiment["common"]["model_name_or_path"]
+        predictions_path,
+        selected,
+        experiment["common"]["model_name_or_path"],
+        experiment["expected_total"],
     )
     return f"{arm_config['run_id_stem']}-{validated['predictions_sha256'][:12]}"
 
@@ -245,8 +269,8 @@ def normalize_official_report(
     """Validate and normalize one official SWE-bench schema-v2 results file."""
     if arm not in ARMS:
         raise RealFixError(f"unknown arm {arm!r}")
-    selected = _load_manifest(manifest)
     experiment = _load_plan(plan)
+    selected = _load_manifest(manifest, experiment["expected_total"])
     run_id = derive_official_run_id(selected, experiment, arm, predictions_path)
     source = Path(report_path)
     if source.name != "results.json" or source.parent.name != run_id:
@@ -254,7 +278,10 @@ def normalize_official_report(
             f"official report path must be <run-dir>/{run_id}/results.json for this arm and patch"
         )
     validated_predictions = validate_predictions(
-        predictions_path, selected, experiment["common"]["model_name_or_path"]
+        predictions_path,
+        selected,
+        experiment["common"]["model_name_or_path"],
+        experiment["expected_total"],
     )
     report = _read_json(report_path)
     if report.get("schema_version") != 2:
@@ -323,10 +350,11 @@ def normalize_official_report(
     split_rates: dict[str, Any] = {}
     for split in ("dev", "held_out"):
         split_ids = {task["instance_id"] for task in selected["tasks"] if task["split"] == split}
+        split_resolved = len(resolved & split_ids)
         split_rates[split] = {
             "total": len(split_ids),
-            "resolved": len(resolved & split_ids),
-            "resolved_rate": len(resolved & split_ids) / len(split_ids),
+            "resolved": split_resolved,
+            "resolved_rate": split_resolved / len(split_ids) if split_ids else 0.0,
         }
     return {
         "normalizer_version": NORMALIZER_VERSION,
@@ -413,7 +441,7 @@ def compare_official_arms(results: Sequence[Mapping[str, Any]]) -> dict[str, Any
                 }
             )
     return {
-        "suite": "FIDES-Eval RealFix-30 controlled comparison",
+        "suite": f"FIDES-Eval RealFix-{results[0].get('total')} controlled comparison",
         "status": "official_comparative_results",
         "manifest_sha256": next(iter(digests)),
         "common": results[0]["common"],
