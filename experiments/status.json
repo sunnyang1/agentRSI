@@ -14,16 +14,12 @@
   },
   "blockers": [
     {
-      "detail": "On the fixed code version, three independent dev runs gave resolved 1/6, 2/6, 1/6 (mean 1.33/6), below the G1 mean threshold of 2/6. Do not claim G1 met until the config improves or new runs clear the threshold.",
+      "detail": "On code version 0887c5b (smoke v3 + CRLF fix), three independent dev runs gave resolved 3/6, 1/6, 0/6 (mean 1.33/6), below the G1 mean threshold of 2/6, and admissible 5/6 in all three runs (mean 83.3%), below the 90% threshold. Do not claim G1 met until the config improves or new runs clear both thresholds. Verdict recorded in g1_rebuild_v3 (be1b006).",
       "id": "g1-mean-not-met"
     },
     {
       "detail": "G2/G3 now require mean resolved across >=3 independent runs per arm; no governed arm has been run at the recommended config yet (five-arm comparison not run).",
       "id": "g2-needs-multirun"
-    },
-    {
-      "detail": "HEAD 4c2811cffcefe04cf3c7ae9c107fc21e1c937591 adds smoke check v3. The three post-fix G1 samples (1/6, 2/6, 1/6) were generated on earlier code (8387dc2/6bbd3bb) and are no longer gate evidence; G1 must be re-established on this exact code version.",
-      "id": "g1-evidence-stale-after-smoke-v3"
     }
   ],
   "blockers_resolved": [
@@ -46,6 +42,10 @@
     {
       "detail": "Fixed by df72d62 (tiered ordering) + 180a5857 (relevance ranking and fair budget); empty patches are 0 in the max/300k runs except one in the third run.",
       "id": "context-selection"
+    },
+    {
+      "detail": "Resolved by be1b006 (2026-12-06): G1 re-established on 0887c5b with three independent dev runs (3/6, 1/6, 0/6; admissible 5/6 each); verdict not_met on both criteria, recorded in g1_rebuild_v3. The earlier 1/6, 2/6, 1/6 samples are superseded as gate evidence.",
+      "id": "g1-evidence-stale-after-smoke-v3"
     }
   ],
   "calibration_runs": [
@@ -376,5 +376,5 @@
       "per_task_report": "logs/evaluation/pylint4661-appdirs-rescore/deepseek-flash/pylint-dev__pylint-4661/{report.json,test_output.txt}"
     }
   },
-  "updated_at": "2026-12-06T16:45:00+08:00"
+  "updated_at": "2026-12-06T20:25:56+08:00"
 }
