@@ -23,7 +23,7 @@ import json
 import os
 import re
 import sys
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -99,6 +99,43 @@ def _validate_request(request: Mapping[str, Any]) -> tuple[dict[str, str], str, 
     if not isinstance(patch, str):
         raise OfficialSandboxError("patch must be a string")
     return dict(task), patch, mode
+
+
+@contextlib.contextmanager
+def _force_lf_script_writes() -> Iterator[None]:
+    """Force LF line endings on shell scripts and patches written by the harness.
+
+    ``swebench.harness.run_evaluation`` writes ``eval.sh`` and ``patch.diff``
+    with ``Path.write_text(...)`` and no ``newline`` argument. On Windows the
+    default text mode translates ``\\n`` to ``\\r\\n``, so the in-container bash
+    script fails with ``set: pipefail\\r: invalid option name`` and
+    ``cd $'/testbed\\r'`` (see run1 ``smoke-verify-v3-run``). This adapter is
+    documented to run on Linux, but development runs also use it from a Windows
+    host; the override keeps those two file kinds LF regardless of host OS.
+
+    Scope is limited to the harness invocation: only ``.sh`` and ``.diff``
+    writes are patched, JSON/results artifacts are untouched, and the original
+    method is restored in ``finally``. The smoke path does not call the harness
+    and is therefore unaffected.
+    """
+    original = Path.write_text
+
+    def write_text_lf(
+        self: Path,
+        data: str,
+        encoding: str | None = None,
+        errors: str | None = None,
+        newline: str | None = None,
+    ) -> int:
+        if self.suffix in {".sh", ".diff"} and newline is None:
+            newline = "\n"
+        return original(self, data, encoding=encoding, errors=errors, newline=newline)
+
+    Path.write_text = write_text_lf  # type: ignore[assignment]
+    try:
+        yield
+    finally:
+        Path.write_text = original  # type: ignore[assignment]
 
 
 def _default_runner(**kwargs) -> None:
@@ -240,6 +277,7 @@ def evaluate_request(
             with (
                 contextlib.redirect_stdout(harness_output),
                 contextlib.redirect_stderr(harness_output),
+                _force_lf_script_writes(),
             ):
                 execute(
                     dataset_name=str(dataset_path),

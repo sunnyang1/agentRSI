@@ -7,7 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from experiments.realfix_swebench_sandbox import OfficialSandboxError, evaluate_request
+from experiments.realfix_swebench_sandbox import (
+    OfficialSandboxError,
+    _force_lf_script_writes,
+    evaluate_request,
+)
 
 
 def _task(split: str = "dev") -> dict[str, str]:
@@ -197,6 +201,86 @@ def test_malformed_diff_is_a_model_failure_not_infrastructure_error(tmp_path):
     assert result["error_tests"] == 1
     assert "Invalid unified diff" in result["feedback"]
     assert result["protected_paths"] == []
+
+
+def test_force_lf_script_writes_only_patches_sh_and_diff(tmp_path):
+    # On Windows default text mode turns every \n into \r\n; the override must
+    # neutralize that for eval.sh/patch.diff but leave other artifacts to the
+    # host default. Verify byte-level and that the method is restored on exit.
+    original = Path.write_text
+    with _force_lf_script_writes():
+        assert Path.write_text is not original
+        (tmp_path / "eval.sh").write_text("set -e\ncd /testbed\n", encoding="utf-8")
+        (tmp_path / "patch.diff").write_text("--- a\n+++ b\n", encoding="utf-8")
+        (tmp_path / "results.json").write_text('{"a":1}\n', encoding="utf-8")
+
+    assert Path.write_text is original
+    # Scripts and patches are always LF regardless of host.
+    assert b"\r" not in (tmp_path / "eval.sh").read_bytes()
+    assert b"\r" not in (tmp_path / "patch.diff").read_bytes()
+    # JSON keeps host default (LF on POSIX, CRLF on Windows); both parse fine.
+    json.loads((tmp_path / "results.json").read_text(encoding="utf-8"))
+
+
+def test_force_lf_script_writes_restores_on_exception(tmp_path):
+    original = Path.write_text
+    with pytest.raises(RuntimeError):
+        with _force_lf_script_writes():
+            raise RuntimeError("harness exploded")
+    assert Path.write_text is original
+
+
+def test_evaluate_request_wraps_runner_with_lf_override(tmp_path):
+    captured: list[tuple[str, bytes]] = []
+
+    def runner(**kwargs):
+        work = Path(kwargs["predictions_path"]).parent
+        log_dir = work / "logs" / "evaluation" / kwargs["run_id"]
+        model = json.loads(Path(kwargs["predictions_path"]).read_text(encoding="utf-8"))
+        instance_dir = log_dir / model["model_name_or_path"] / "sympy__sympy-13798"
+        instance_dir.mkdir(parents=True)
+        # Emulate harness writing eval.sh/patch.diff via Path.write_text.
+        script = log_dir / "eval.sh"
+        script.write_text("#!/bin/bash\nset -uxo pipefail\n", encoding="utf-8")
+        patch = instance_dir / "patch.diff"
+        patch.write_text("--- a\n+++ b\n", encoding="utf-8")
+        captured.append(("sh", script.read_bytes()))
+        captured.append(("diff", patch.read_bytes()))
+        results = {
+            "schema_version": 2,
+            "resolved_instances": 0,
+            "unresolved_instances": 1,
+            "error_instances": 0,
+            "empty_patch_instances": 0,
+            "infra_failure_instances": 0,
+            "ambiguous_failure_instances": 0,
+        }
+        (log_dir / "results.json").write_text(json.dumps(results), encoding="utf-8")
+        (instance_dir / "report.json").write_text(
+            json.dumps(
+                {
+                    "sympy__sympy-13798": {
+                        "patch_successfully_applied": True,
+                        "resolved": False,
+                        "tests_status": {
+                            "FAIL_TO_PASS": {"failure": ["required"], "success": []},
+                            "PASS_TO_PASS": {"failure": [], "success": ["existing"]},
+                        },
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
+
+    evaluate_request(
+        _request(_source_patch()),
+        dataset=tmp_path / "dataset.jsonl",
+        model_name="model-x",
+        work_root=tmp_path / "sandbox",
+        runner=runner,
+    )
+
+    assert captured and all(b"\r" not in data for _, data in captured)
 
 
 def test_held_out_official_test_feedback_is_rejected(tmp_path):

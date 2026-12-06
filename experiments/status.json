@@ -28,6 +28,10 @@
   ],
   "blockers_resolved": [
     {
+      "detail": "CRLF bug diagnosed and fixed 2026-12-06. swebench.harness.run_evaluation writes eval.sh and patch.diff via Path.write_text without newline; on a Windows host text mode turns every LF into CRLF, so the in-container bash script failed with 'set: pipefail\\r: invalid option name' / 'cd $/testbed\\r', and run1's candidate was mis-scored 'Official harness could not apply the candidate patch'. Fix: realfix_swebench_sandbox.evaluate_request now wraps the harness call in _force_lf_script_writes() forcing newline='\\n' for .sh/.diff only; smoke path and JSON artifacts untouched. Verified on run1's real patch: eval.sh CRLF 0/58, patch.diff CRLF 0/12, patch_successfully_applied=true, official harness ran (42 failed/37 passed). 5 new tests + 174 realfix tests pass; ruff clean. Cache unrelated, do not delete.",
+      "id": "harness-crlf-windows"
+    },
+    {
       "detail": "DeepSeek API key connected 2026-12-04 via the secure flow (custom.deepseek connector); generation runs on the user's machine.",
       "id": "model-key"
     },
@@ -292,5 +296,5 @@
     "adjudication": "inconclusive did not reproduce on the second identical-config run, and a candidate completed both stages with non-zero timing. Static review of SmokeCheckEvaluator.__call__ found three fail-open branches (L1060 OSError/timeout, L1070 CLI non-zero exit, L1099 invalid JSON), each recording inconclusive + client elapsed with stage counts 0, matching run 1's 7s shape. Conclusion: run 1 was an isolated client-side fail-open (most plausibly a transient host-repo clone failure during prepare), not a systematic runner call-path bug and not a v3 regression; a deterministic path bug would reproduce. No code change made, per the user's decision rule.",
     "timing_caveat": "Whether stage timing is non-zero in a trace depends on candidate quality: timing is recorded only when a patch passes the format/AST gate and actually reaches the smoke stages. Run 1's 0 timing reflects a candidate that never reached a stage, not a missing instrumentation."
   },
-  "updated_at": "2026-12-06T10:14:00+08:00"
+  "updated_at": "2026-12-06T11:12:00+08:00"
 }
