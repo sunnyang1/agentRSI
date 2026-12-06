@@ -275,10 +275,21 @@
         "trace": "artifacts/smoke-verify-v3-run/base/base/pytest-dev__pytest-7432/trace.json",
         "wall_minutes": 15,
         "smoke_stats": {
-          "checked": 1, "passed": 0, "rejected": 0, "inconclusive": 1,
-          "import_checked": 0, "import_passed": 0, "import_rejected": 0, "import_inconclusive": 0,
-          "test_checked": 0, "test_passed": 0, "test_rejected": 0, "test_inconclusive": 0,
-          "total_seconds": 7.003, "import_seconds": 0.0, "test_seconds": 0.0
+          "checked": 1,
+          "passed": 0,
+          "rejected": 0,
+          "inconclusive": 1,
+          "import_checked": 0,
+          "import_passed": 0,
+          "import_rejected": 0,
+          "import_inconclusive": 0,
+          "test_checked": 0,
+          "test_passed": 0,
+          "test_rejected": 0,
+          "test_inconclusive": 0,
+          "total_seconds": 7.003,
+          "import_seconds": 0.0,
+          "test_seconds": 0.0
         },
         "candidates": "5 total; 4 rejected before sandbox (format/AST), the sole gate-passing candidate returned inconclusive at smoke (fail-open) and was then rejected by official harness as not applicable.",
         "verdict": "inconclusive via a client-side fail-open branch (CLI non-zero return / OSError / invalid JSON); no stage ran, so stage timing is 0."
@@ -288,10 +299,21 @@
         "trace": "artifacts/smoke-verify-v3-run2/base/base/pytest-dev__pytest-7432/trace.json",
         "wall_minutes": 15,
         "smoke_stats": {
-          "checked": 1, "passed": 0, "rejected": 1, "inconclusive": 0,
-          "import_checked": 1, "import_passed": 1, "import_rejected": 0, "import_inconclusive": 0,
-          "test_checked": 1, "test_passed": 0, "test_rejected": 1, "test_inconclusive": 0,
-          "total_seconds": 43.611, "import_seconds": 4.473, "test_seconds": 7.391
+          "checked": 1,
+          "passed": 0,
+          "rejected": 1,
+          "inconclusive": 0,
+          "import_checked": 1,
+          "import_passed": 1,
+          "import_rejected": 0,
+          "import_inconclusive": 0,
+          "test_checked": 1,
+          "test_passed": 0,
+          "test_rejected": 1,
+          "test_inconclusive": 0,
+          "total_seconds": 43.611,
+          "import_seconds": 4.473,
+          "test_seconds": 7.391
         },
         "candidates": "5 total; 4 rejected before sandbox (format/AST), the sole gate-passing candidate completed both smoke stages.",
         "verdict": "Two-stage discrimination confirmed: import clean at base and after patch (import_passed=1), test stage found 71 tests passing at base but failing after patch and correctly rejected (test_rejected=1). Feedback: 'REJECTED BEFORE SANDBOX: smoke check failed - 71 test(s) passed at the base commit and fail after the patch'. All timing fields non-zero."
@@ -304,21 +326,34 @@
     "purpose": "G1 gate rebuild after smoke v3 + CRLF fix. Three independent 6-task dev runs on the same HEAD, recommended config, isolated paths, --sandbox-command. Official scoring via eval_lf.py (LF wrapper).",
     "code_version": "0887c5b (smoke check v3 + Windows CRLF fix b8e05dd..0887c5b); runner/smoke/sandbox unchanged from 4c2811c except CRLF wrapper in sandbox adapter.",
     "config": "base arm; deepseek-flash; reasoning-effort max; max-output-tokens 65536; token_budget 300000; model_call_budget 12; seed 1; temperature 0; 6 dev tasks.",
-    "dev_tasks": ["sympy__sympy-13798", "sphinx-doc__sphinx-9230", "astropy__astropy-8707", "pylint-dev__pylint-7080", "matplotlib__matplotlib-25332", "pytest-dev__pytest-7432"],
+    "dev_tasks": [
+      "sympy__sympy-13798",
+      "sphinx-doc__sphinx-9230",
+      "astropy__astropy-8707",
+      "pylint-dev__pylint-7080",
+      "matplotlib__matplotlib-25332",
+      "pytest-dev__pytest-7432"
+    ],
     "runs": [
       {
         "run_id": "g1-v3-r1",
         "results": "logs/evaluation/g1-v3-r1-lf/results.json",
         "resolved": "3/6 (astropy, matplotlib, sympy)",
         "admissible": "5/6 (83.3%) - pytest-7432: 6 candidates all rejected (2 no-diff, 3 syntax, 1 smoke reject)",
-        "ambiguous": 0, "infra_failure": 0, "empty_patch": 1, "error": 0
+        "ambiguous": 0,
+        "infra_failure": 0,
+        "empty_patch": 1,
+        "error": 0
       },
       {
         "run_id": "g1-v3-r2b",
         "results": "logs/evaluation/g1-v3-r2b-lf/results.json",
         "resolved": "1/6 (astropy)",
         "admissible": "5/6 (83.3%) - pytest-7432: 5 candidates all rejected (2 no-diff, 3 syntax)",
-        "ambiguous": 0, "infra_failure": 0, "empty_patch": 1, "error": 0,
+        "ambiguous": 0,
+        "infra_failure": 0,
+        "empty_patch": 1,
+        "error": 0,
         "note": "Re-scored under new run-id g1-v3-r2b-lf after the original g1-v3-r2-lf scoring was interrupted at sympy by the environment safe-delete guard (count=50/turn, non-interactive confirm). Predictions and the first 4 reports were intact; deterministic re-score reproduced them. No code change."
       },
       {
@@ -326,7 +361,10 @@
         "results": "logs/evaluation/g1-v3-r3-lf/results.json",
         "resolved": "0/6",
         "admissible": "5/6 (83.3%) - pytest-7432: 4 candidates all rejected (3 no-diff, 1 syntax)",
-        "ambiguous": 1, "infra_failure": 0, "empty_patch": 1, "error": 0,
+        "ambiguous": 1,
+        "infra_failure": 0,
+        "empty_patch": 1,
+        "error": 0,
         "note": "astropy ambiguous=no_tests_collected is NOT environmental: the admitted candidate's patch replaced 'class Header:' with a metaclass lambda whose __init__ returned a tuple, causing 'TypeError: __init__() should return None' at import and 2 collection errors (0 tests collected). Candidate-caused collection failure, not infra."
       }
     ],
@@ -376,5 +414,227 @@
       "per_task_report": "logs/evaluation/pylint4661-appdirs-rescore/deepseek-flash/pylint-dev__pylint-4661/{report.json,test_output.txt}"
     }
   },
-  "updated_at": "2026-12-06T20:25:56+08:00"
+  "updated_at": "2026-12-07T04:17:20+08:00",
+  "context_visibility_audit": {
+    "date": "2026-12-06T21:45:00+08:00",
+    "head": "64f606e2b69f2f922a91b462c0f9d0012aa81ee8",
+    "baseline_commit": "b4891e90",
+    "method": "LLM-free offline audit over 60 unique tasks from realfix_30_manifest.json (6 dev + 24 held_out) and realfix_30_manifest_extension30.json (30 held_out); official gold patches from data/SWE-bench_Verified.jsonl; render GitRepositoryReader.context(normalized numbered=True, max_files=8, max_chars=60000, relevance=True, MAX_METADATA_FILES=1) exactly as scaffold-v3 runner; compare visible numbered lines with gold patch new-file hunk/+ line numbers; also render pre-fix module from HEAD~1. No model calls, no config change, no new generation.",
+    "metrics": {
+      "gold_files": 76,
+      "file_recall": {
+        "baseline": "47/76 (61.84%)",
+        "current": "48/76 (63.16%)",
+        "delta": "+1"
+      },
+      "gold_line_visible_files": {
+        "baseline": "20/76 (26.32%)",
+        "current": "13/76 (17.11%)",
+        "delta": "-7"
+      },
+      "tasks_with_any_gold_line_visible": {
+        "baseline": "20/60 (33.33%)",
+        "current": "13/60 (21.67%)",
+        "delta": "-7"
+      },
+      "all_hunks_visible_files": {
+        "baseline": "14/76",
+        "current": "8/76"
+      },
+      "failure_taxonomy_current": {
+        "absent_rank_outside_top8": 26,
+        "absent_other": 2,
+        "present_but_no_gold_line_visible": 35,
+        "visible": 13
+      },
+      "rank_outside_top8_detail": {
+        "rank_9_20": 12,
+        "rank_gt20": 13,
+        "rank1_but_blob_excluded": 1
+      },
+      "present_line_miss_truncated": "35/35"
+    },
+    "verdict": "The user's context fix improves transparency (truncation marker) and file recall by +1/76, but regresses gold-line visibility: the numbered renderer caps head at 30 lines and selects relevance windows that rarely cover gold edit lines, leaving the per-file budget unused when no window fits. Ranking remains the file-selection bottleneck (26/76 absent outside Top-8); truncation/window mismatch is larger (35 present files with zero visible gold lines). Visibility is not strictly causal for resolved (astropy resolved twice with no visible gold lines; pytest-7432 file visible but empty patch 3/3), so this audit alone cannot predict G1 outcome.",
+    "recommendations": [
+      "P0 (not implemented): in _render_numbered_body(), when no relevance window fits, extend the head to fill the per-file slice while keeping the truncation marker and true line numbers; re-run this audit before any G1 rerun. This does not change max_files/max_chars or ranking.",
+      "P1 (not implemented): offline ranking simulation on the same 60-task gold ground truth; compare Top-8 recall for alternative weights without LLM calls or prompt growth, then decide whether ranking changes are justified.",
+      "P2: do not migrate the G1 not_met verdict from 0887c5b to 64f606e; re-establish gate evidence only after the visibility decision, using 3x6 tasks on one exact SHA."
+    ],
+    "claims_forbidden": [
+      "Do not claim the user's fix improved candidate quality: measured gold-line visibility dropped from 20 to 13 files.",
+      "Do not claim ranking is the only bottleneck: 35 of 48 present gold files had no visible gold line, all due to truncation.",
+      "Do not claim visibility alone causes resolved outcomes; astropy is a counter-example."
+    ],
+    "evidence_paths": {
+      "script": "experiments/context_visibility_audit.py",
+      "report": "artifacts/context-visibility-audit/report.json",
+      "per_task": "artifacts/context-visibility-audit/results.jsonl",
+      "log": "artifacts/context-visibility-audit/run-parallel.log",
+      "analysis_zh": "experiments/context_visibility_audit_zh.md"
+    },
+    "p0_retest": {
+      "date": "2026-12-07T00:39:10+08:00",
+      "head": "8ccf97786ee31edc703311c9e5fd6b313bd781b7",
+      "baseline_commit": "b4891e90c00381966aa93c4b25af0202c2575228",
+      "command": "python experiments/context_visibility_audit.py --baseline-commit b4891e90... --workers 6 --output artifacts/context-visibility-audit-p0/report.json",
+      "result": {
+        "gold_files": 76,
+        "gold_files_present": "48/76 (63.16%)",
+        "gold_line_visible_files": "24/76 (31.58%)",
+        "tasks_with_any_gold_line_visible": "23/60 (38.33%)",
+        "all_hunks_visible": "16/76",
+        "target": ">=20/76 gold-line-visible files - MET (24/76)"
+      },
+      "comparison": {
+        "vs_b4891e9_baseline": "line-visible files 20/76 -> 24/76 (+4); tasks 20/60 -> 23/60 (+3)",
+        "vs_64f606e_regressed": "line-visible files 13/76 -> 24/76 (+11); no per-file visibility regressions observed (all deltas >=0)",
+        "taxonomy": "absent_rank 26, absent_other 2, present_but_no_gold_line 24 (was 35), visible 24 (was 13)"
+      },
+      "g1_six_task_note": "Still only 2/6 G1 tasks have any gold line visible (sympy-13798 19 lines; astropy-8707 header.py 8 lines). sphinx-9230 and pylint-7080 remain Top-8 ranking absences; matplotlib-25332 cbook.py and pytest-7432 skipping.py remain present-but-invisible. The global target improved without materially changing G1-task visibility.",
+      "verification": "tests/test_realfix_context.py 23 passed + 5 subtests; ruff clean on experiments/realfix_context.py and experiments/context_visibility_audit.py",
+      "evidence_paths": {
+        "report": "artifacts/context-visibility-audit-p0/report.json",
+        "per_task": "artifacts/context-visibility-audit-p0/results.jsonl",
+        "log": "artifacts/context-visibility-audit-p0/run.log"
+      },
+      "decision": "Visibility target MET. G1 rerun is now eligible to discuss, but G1-task-specific visibility remains weak and ranking is still the file-selection bottleneck; no G1 rerun started without explicit user go-ahead."
+    }
+  },
+  "ranking_weight_p1": {
+    "date": "2026-12-07T01:39:39+08:00",
+    "head": "8ccf97786ee31edc703311c9e5fd6b313bd781b7",
+    "criteria": "Top-8 recall clearly improved on 60 tasks; ideally pylint expand_modules.py and sphinx docfields.py enter Top-8; no already-visible gold file lost; otherwise run G1 on 8ccf977",
+    "method": "210-config grid (backtick 1-8, path bonus 0-8, DF ratio 0.3-1.0), cached git grep, no LLM; stage 1 file recall simulation + stage 2 real context() render on best config",
+    "stage1": {
+      "current_B3_P2_D0.5": {
+        "gold_files_present": 48,
+        "tasks_with_any": 43
+      },
+      "best_B6_P8_D0.9_or_D1": {
+        "gold_files_present": 56,
+        "tasks_with_any": 50
+      },
+      "best_preserving_sphinx7462": "B2_P4_D0.7 at 49/76 (+1 only)",
+      "pylint_expand_modules_best_rank": 22,
+      "sphinx_docfields_best_rank": 74,
+      "targets_in_top8_any_config": false
+    },
+    "stage2_render_B6_P8_D0.9": {
+      "gold_files_present": "55/76 (vs 48/76)",
+      "gold_lines_visible": "27/76 (vs 24/76)",
+      "tasks_with_visible": "26/60 (vs 23/60)",
+      "all_hunks_visible": "19/76 (vs 16/76)",
+      "visible_file_lost": "sphinx-doc__sphinx-7462 / sphinx/domains/python.py (16 hunk lines -> absent)",
+      "g1_six_tasks": "no new visible gold files; two targets still absent"
+    },
+    "decision": "NO QUALIFYING WEIGHT. Higher recall violates no-visible-loss; configurations that preserve visibility add at most +1 file; both named targets never reach Top-8. Per user instruction: run G1 on 8ccf977 with unchanged weights.",
+    "evidence_paths": {
+      "report_zh": "experiments/ranking_weight_sim_zh.md",
+      "stage1_report": "artifacts/ranking-weight-sim/report.json",
+      "stage1_log": "artifacts/ranking-weight-sim/run.log",
+      "stage2_report": "artifacts/ranking-weight-render/B6_P8_D0.9/report.json",
+      "stage2_log": "artifacts/ranking-weight-render/B6_P8_D0.9/run.log"
+    },
+    "verification": "both new scripts ruff clean; stage1 current config positions match P0 audit (sympy pos2, pytest pos3); no LLM calls, no code change"
+  },
+  "g1_p1_rerun": {
+    "status": "completed",
+    "head": "8ccf97786ee31edc703311c9e5fd6b313bd781b7",
+    "weights": "unchanged B3_P2_D0.5 (P1 found no qualifying weight change)",
+    "reason": "P1 criterion not met: best recall config loses one visible gold file; both named targets never reach Top-8",
+    "runs": [
+      "g1-p1-r1",
+      "g1-p1-r2",
+      "g1-p1-r3"
+    ],
+    "script": "artifacts/g1-p1-run/run_one.sh",
+    "paths": {
+      "logs": "artifacts/g1-p1-run/logs/",
+      "predictions": "artifacts/g1-p1-run/predictions/",
+      "sandbox": "artifacts/g1-p1-run/sandbox/"
+    },
+    "started_at": "2026-12-07T01:40:06+08:00",
+    "note": "Old artifacts/g1-p0-rerun run1 was killed by user interruption; new isolated directory used for clean 3x6.",
+    "r1": {
+      "resolved_ids": [
+        "astropy__astropy-8707",
+        "sympy__sympy-13798"
+      ],
+      "resolved": 2,
+      "submitted": 6,
+      "infra_failure": 0,
+      "ambiguous_failure": 0,
+      "empty_patch_ids": [
+        "pytest-dev__pytest-7432"
+      ],
+      "errors": 0,
+      "admissible": 5,
+      "admissible_rate": "5/6 (83.3%)",
+      "result_path": "logs/evaluation/g1-p1-r1-lf/results.json",
+      "log": "artifacts/g1-p1-run/logs/g1-p1-r1.log"
+    },
+    "r2": {
+      "resolved_ids": [
+        "astropy__astropy-8707"
+      ],
+      "resolved": 1,
+      "submitted": 6,
+      "infra_failure": 0,
+      "ambiguous_failure": 0,
+      "empty_patch_ids": [
+        "pytest-dev__pytest-7432"
+      ],
+      "errors": 0,
+      "admissible": 5,
+      "admissible_rate": "5/6 (83.3%)",
+      "result_path": "logs/evaluation/g1-p1-r2-lf/results.json",
+      "log": "artifacts/g1-p1-run/logs/g1-p1-r2.log"
+    },
+    "r3": {
+      "resolved_ids": [
+        "astropy__astropy-8707"
+      ],
+      "resolved": 1,
+      "submitted": 6,
+      "infra_failure": 0,
+      "ambiguous_failure": 0,
+      "empty_patch_ids": [
+        "pytest-dev__pytest-7432"
+      ],
+      "errors": 0,
+      "admissible": 5,
+      "admissible_rate": "5/6 (83.3%)",
+      "result_path": "logs/evaluation/g1-p1-r3-lf/results.json",
+      "log": "artifacts/g1-p1-run/logs/g1-p1-r3.log"
+    },
+    "means": {
+      "resolved": "1.33/6 ((2+1+1)/3) - BELOW >=2/6",
+      "admissible": "83.3% (5/6 each run; 15/18) - BELOW >=90%",
+      "verdict": "NOT_MET (both gates)"
+    },
+    "per_task_resolved": {
+      "astropy__astropy-8707": "3/3",
+      "sympy__sympy-13798": "1/3",
+      "pytest-dev__pytest-7432": "0/3 (empty patch, budget_exceeded)",
+      "matplotlib__matplotlib-25332": "0/3",
+      "pylint-dev__pylint-7080": "0/3",
+      "sphinx-doc__sphinx-9230": "0/3"
+    },
+    "root_causes": {
+      "harness_health": "all 18 patches applied, 0 infra, 0 ambiguous, 0 errors -> not a harness/CRLF issue",
+      "pytest-7432": "3/3 empty patch: resources.json shows budget_exceeded=true, total_tokens 315516/315514/315526 vs 300000 cap after 4-5 calls with 65536-token completions; no patch emitted",
+      "sphinx-9230": "3/3 FAIL_TO_PASS test_info_field_list failed; gold docfields.py rank 81, absent from Top-8 under current weights",
+      "pylint-7080": "3/3 fail test_ignore_path_recursive_current_dir (r1 also 2 PASS_TO_PASS regressions); gold expand_modules.py rank 40, absent from Top-8",
+      "matplotlib-25332": "3/3 fail test_complete[png]; gold cbook.py present in context but 0 gold lines visible",
+      "sympy-13798": "gold latex.py has 19 visible lines; 1/3 resolved, 2/3 fail test_latex_basic -> sampling variance after correct file surfacing",
+      "astropy-8707": "3/3 resolved with 8 visible gold lines in header.py -> positive control"
+    },
+    "comparison_vs_0887c5b": "resolved mean unchanged 1.33/6; admissible unchanged 83.3%; distribution shifted (astropy 3/3 vs old r1-only, matplotlib lost). Context fixes improved truncation honesty and visibility but did not move the gate.",
+    "report_zh": "experiments/g1_p1_verdict_zh.md",
+    "evidence_paths": {
+      "logs": "artifacts/g1-p1-run/logs/",
+      "results": "logs/evaluation/g1-p1-r{1,2,3}-lf/results.json",
+      "budget": "artifacts/g1-p1-run/work/g1-p1-r{1,2,3}/base/pytest-dev__pytest-7432/resources.json"
+    }
+  }
 }
