@@ -369,13 +369,14 @@ Explanation that is not part of the patch."""
                 context,
                 "the bug line must be visible to the model",
             )
-            self.assertIn("[lines 31-274 omitted]", context)
-            self.assertIn("[file truncated: showing 58 of 320 lines]", context)
+            self.assertIn("[lines 118-274 omitted]", context)
+            self.assertIn("[file truncated: showing 145 of 320 lines]", context)
             self.assertTrue(context.endswith("--- END FILE: src/skipping.py ---\n"))
 
     def test_numbered_truncation_without_matching_terms_falls_back_to_head(self):
-        """No term matches: the honest fallback is head-only plus the marker,
-        never a silent cut."""
+        """No term matches: the fallback fills the slice with the head (as the
+        old head-only rendering did) plus the marker, never a silent cut and
+        never idle budget."""
         with tempfile.TemporaryDirectory() as temporary:
             repository, base_commit = _skipping_repository(Path(temporary))
 
@@ -388,8 +389,9 @@ Explanation that is not part of the patch."""
             )
 
             self.assertIn("     1 | ", context)
+            self.assertIn("   100 | value_100 = 100", context)
             self.assertNotIn("   291 |", context)
-            self.assertIn("[file truncated: showing 30 of 320 lines]", context)
+            self.assertIn("[file truncated: showing 154 of 320 lines]", context)
 
     def test_numbered_file_that_fits_has_no_truncation_marker(self):
         with tempfile.TemporaryDirectory() as temporary:

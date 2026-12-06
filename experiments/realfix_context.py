@@ -528,7 +528,10 @@ def _render_numbered_body(
     windows around lines matching any of ``terms`` (case-insensitive
     substring); gaps between shown segments are marked with their line ranges,
     and the body ends with a truncation marker stating how many lines were
-    shown. With no matching terms the fallback is head-only plus the marker.
+    shown. The head extends to fill whatever budget the windows did not use,
+    so a file with no matching terms renders exactly as much head as the old
+    head-only rendering did, plus the marker — the per-file slice is never
+    left idle.
     """
     lines = content.splitlines()
     total = len(lines)
@@ -571,6 +574,20 @@ def _render_numbered_body(
         if used + cost + _TRUNCATION_MARKER_RESERVE <= body_budget:
             chosen.append((start, end))
             used += cost
+    # P0: never leave per-file budget idle. Extend the head into whatever
+    # budget the windows did not use, up to the next shown segment (or the
+    # end of the file when no window hit). Without this, a file with no
+    # term-matching window renders only its first 30 lines and wastes the
+    # rest of its slice, showing the model strictly less than the old
+    # head-only rendering did.
+    head_limit = min((start for start, _end in chosen[1:]), default=total + 1) - 1
+    while (
+        head_count < head_limit
+        and used + len(numbered[head_count]) + _TRUNCATION_MARKER_RESERVE <= body_budget
+    ):
+        used += len(numbered[head_count])
+        head_count += 1
+    chosen[0] = (1, head_count)
     chosen.sort()
 
     parts: list[str] = []
