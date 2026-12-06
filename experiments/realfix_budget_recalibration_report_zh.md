@@ -225,6 +225,27 @@ run2 的决定性证据：唯一过 gate 的候选 import 阶段在 base 与 pat
 
 **G1 样本作废**：该改动改变了代码版本，旧的三次 dev 采样（1/6、2/6、1/6）不再是门证据；须在新代码版本上按推荐配置重跑至少 3 次 dev，重新积累 G1 样本。
 
+#### 5.5f G1 重建裁决（2026-12-06，HEAD 0887c5b）
+
+在 smoke v3 + CRLF 修复后的代码版本 `0887c5b` 上，按推荐配置（base 臂 / flash / max / 65536 / 300k / 12 calls / seed 1）跑了三次独立 6 任务 dev，路径隔离，官方评分用 `eval_lf.py`（LF wrapper）。三次结果：
+
+| 运行 | resolved | admissible | ambiguous | empty patch | infra/error |
+|---|---|---|---|---|---|
+| r1 | 3/6（astropy, matplotlib, sympy） | 5/6 (83.3%) | 0 | 1 (pytest-7432) | 0/0 |
+| r2b | 1/6（astropy） | 5/6 (83.3%) | 0 | 1 (pytest-7432) | 0/0 |
+| r3 | 0/6 | 5/6 (83.3%) | 1（astropy，见下） | 1 (pytest-7432) | 0/0 |
+| **均值** | **1.33/6** | **83.3%** | 0.33 | — | — |
+
+**裁决：G1 `not_met`，两条判据都未达标**——resolved 均值 1.33/6 < 2/6，admissible 均值 83.3% < 90%。证据：`logs/evaluation/g1-v3-{r1,r2b,r3}-lf/results.json`；生成 trace 在 `artifacts/g1-rebuild-v3/work/g1-v3-{r1,r2,r3}/base/<task>/trace.json`；机器可读裁决见 status.json `g1_rebuild_v3` 块。
+
+三个必须分列的事实：
+
+1. **admissible 失分不是治理拒绝的正确结果**：三次唯一失分点都是 pytest-7432，其候选全部在进 sandbox 前就被拒（r1: 2 无 diff + 3 语法错 + 1 smoke 拒；r2: 2+3；r3: 3+1），而根因是 scaffold 上下文缺陷——`realfix_context.py:687` 在 `numbered=True`（scaffold-v3）下超单文件预算时**静默截断**（不输出 `[file truncated]`，与 line 695 的 non-numbered 分支不同），`skipping.py` 只渲染到 line 171、gold bug 在 line 291，模型看不到目标函数。同类缺陷还有 `_rank_code_by_relevance` 在问题描述不点名文件时（pylint-7080 / sphinx-9230）把目标文件挤出 8 文件槽位。
+2. **该缺陷是概率性致因，非必然失败**：astropy 的 gold 位置大多不可见，却在 r1/r2 两次 resolved；sympy 的 gold line 155 可见，r1 resolved、r2 失败（seed 不可复现的采样方差）。因此不能把每个失败都归因于 bug，也不能把 G1 未达标表述为"治理方法失败"——准确表述是"当前 scaffold 版本下 G1 未达标"。
+3. **r3 的 astropy ambiguous 不是环境问题**：`results.json` 标 `no_tests_collected`，但候选 patch 把 `class Header:` 换成 metaclass lambda，其 `__init__` 返回 tuple，import 时抛 `TypeError: __init__() should return None, not 'tuple'`，导致 2 个 collection error、0 tests collected；`infra_failure=false`。属候选自致的收集失败，不计为环境 ambiguous。
+
+一次执行插曲：r2 原始评分在同一进程累计删除达环境 `safe-delete` 门槛（count=50/turn）而中断于 sympy 的 patch.tar 清理；predictions 与前 4 个 report 完好，用新 run-id `g1-v3-r2b-lf` 在独立进程确定性重评后复现相同结果。非代码/配置问题，未改代码。
+
 ---
 
 ## 6. 边界声明（正式报告必须分列）

@@ -296,5 +296,52 @@
     "adjudication": "inconclusive did not reproduce on the second identical-config run, and a candidate completed both stages with non-zero timing. Static review of SmokeCheckEvaluator.__call__ found three fail-open branches (L1060 OSError/timeout, L1070 CLI non-zero exit, L1099 invalid JSON), each recording inconclusive + client elapsed with stage counts 0, matching run 1's 7s shape. Conclusion: run 1 was an isolated client-side fail-open (most plausibly a transient host-repo clone failure during prepare), not a systematic runner call-path bug and not a v3 regression; a deterministic path bug would reproduce. No code change made, per the user's decision rule.",
     "timing_caveat": "Whether stage timing is non-zero in a trace depends on candidate quality: timing is recorded only when a patch passes the format/AST gate and actually reaches the smoke stages. Run 1's 0 timing reflects a candidate that never reached a stage, not a missing instrumentation."
   },
-  "updated_at": "2026-12-06T11:12:00+08:00"
+  "g1_rebuild_v3": {
+    "purpose": "G1 gate rebuild after smoke v3 + CRLF fix. Three independent 6-task dev runs on the same HEAD, recommended config, isolated paths, --sandbox-command. Official scoring via eval_lf.py (LF wrapper).",
+    "code_version": "0887c5b (smoke check v3 + Windows CRLF fix b8e05dd..0887c5b); runner/smoke/sandbox unchanged from 4c2811c except CRLF wrapper in sandbox adapter.",
+    "config": "base arm; deepseek-flash; reasoning-effort max; max-output-tokens 65536; token_budget 300000; model_call_budget 12; seed 1; temperature 0; 6 dev tasks.",
+    "dev_tasks": ["sympy__sympy-13798", "sphinx-doc__sphinx-9230", "astropy__astropy-8707", "pylint-dev__pylint-7080", "matplotlib__matplotlib-25332", "pytest-dev__pytest-7432"],
+    "runs": [
+      {
+        "run_id": "g1-v3-r1",
+        "results": "logs/evaluation/g1-v3-r1-lf/results.json",
+        "resolved": "3/6 (astropy, matplotlib, sympy)",
+        "admissible": "5/6 (83.3%) - pytest-7432: 6 candidates all rejected (2 no-diff, 3 syntax, 1 smoke reject)",
+        "ambiguous": 0, "infra_failure": 0, "empty_patch": 1, "error": 0
+      },
+      {
+        "run_id": "g1-v3-r2b",
+        "results": "logs/evaluation/g1-v3-r2b-lf/results.json",
+        "resolved": "1/6 (astropy)",
+        "admissible": "5/6 (83.3%) - pytest-7432: 5 candidates all rejected (2 no-diff, 3 syntax)",
+        "ambiguous": 0, "infra_failure": 0, "empty_patch": 1, "error": 0,
+        "note": "Re-scored under new run-id g1-v3-r2b-lf after the original g1-v3-r2-lf scoring was interrupted at sympy by the environment safe-delete guard (count=50/turn, non-interactive confirm). Predictions and the first 4 reports were intact; deterministic re-score reproduced them. No code change."
+      },
+      {
+        "run_id": "g1-v3-r3",
+        "results": "logs/evaluation/g1-v3-r3-lf/results.json",
+        "resolved": "0/6",
+        "admissible": "5/6 (83.3%) - pytest-7432: 4 candidates all rejected (3 no-diff, 1 syntax)",
+        "ambiguous": 1, "infra_failure": 0, "empty_patch": 1, "error": 0,
+        "note": "astropy ambiguous=no_tests_collected is NOT environmental: the admitted candidate's patch replaced 'class Header:' with a metaclass lambda whose __init__ returned a tuple, causing 'TypeError: __init__() should return None' at import and 2 collection errors (0 tests collected). Candidate-caused collection failure, not infra."
+      }
+    ],
+    "means": {
+      "resolved": "1.33/6 ((3+1+0)/3) - BELOW the >=2/6 threshold",
+      "admissible": "83.3% ((5+5+5)/18) - BELOW the >=90% threshold",
+      "ambiguous": "0.33/run average (r3 only; candidate-caused, not infra)"
+    },
+    "verdict": "not_met on BOTH criteria. resolved mean 1.33/6 < 2/6; admissible mean 83.3% < 90%. This is a verdict on code version 0887c5b, which carries a known scaffold context bug (silent truncation in realfix_context.py:687 when numbered=True, plus target file excluded by _rank_code_by_relevance when the problem statement does not name it), systematically suppressing admissibility on pytest-7432, matplotlib, pylint-7080, sphinx-9230. This bug is probabilistic (astropy resolved in r1/r2 despite invisible gold lines) and is NOT evidence that the governance mechanism failed. sympy r2 failure has its gold line visible and is attributed to sampling variance (DeepSeek seed non-reproducible).",
+    "claims_forbidden": [
+      "Do not read r1's 3/6 as capability gain; single-run and base-arm only.",
+      "Do not attribute the admissible shortfall to governance rejection: pytest-7432's empty patches are downstream of the context bug, not a correct rejection of a well-informed candidate.",
+      "Do not treat r3 astropy ambiguous as an infrastructure failure; it is a candidate-caused import-time TypeError."
+    ],
+    "trace_paths": {
+      "candidate_traces": "artifacts/g1-rebuild-v3/work/g1-v3-{r1,r2,r3}/base/<task>/trace.json",
+      "generation_logs": "artifacts/g1-rebuild-v3/logs/g1-v3-{r1,r2,r3}.log",
+      "rescore_log": "artifacts/g1-rebuild-v3/logs/g1-v3-r2b-rescore.log"
+    }
+  },
+  "updated_at": "2026-12-06T16:15:00+08:00"
 }
