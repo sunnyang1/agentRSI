@@ -20,6 +20,10 @@
     {
       "detail": "G2/G3 now require mean resolved across >=3 independent runs per arm; no governed arm has been run at the recommended config yet (five-arm comparison not run).",
       "id": "g2-needs-multirun"
+    },
+    {
+      "detail": "HEAD 4c2811cffcefe04cf3c7ae9c107fc21e1c937591 adds smoke check v3. The three post-fix G1 samples (1/6, 2/6, 1/6) were generated on earlier code (8387dc2/6bbd3bb) and are no longer gate evidence; G1 must be re-established on this exact code version.",
+      "id": "g1-evidence-stale-after-smoke-v3"
     }
   ],
   "blockers_resolved": [
@@ -166,7 +170,8 @@
     "Governed search outperforms greedy/iterative search.",
     "Seed-based reproducibility or multi-seed results from the seed parameter.",
     "Any held-out or significance claim under plan v3 (frozen boundary); held-out results are calibration-external baseline data.",
-    "Extension ambiguous cases as eval-side noise (6 of 7 are model-caused; only pylint-4661 is env-side)."
+    "Extension ambiguous cases as eval-side noise (6 of 7 are model-caused; only pylint-4661 is env-side).",
+    "Smoke-v3 unit tests, the known-good-patch validation, or the single-task smoke-verification dev runs as G1 evidence or a capability gain; they validate the filter, not governed search."
   ],
   "coverage_under_active_plan": {
     "comparison_or_significance": "not run; single-run numbers are not stable measures (see recalibration report section 5.5)",
@@ -187,6 +192,7 @@
     },
     "G1": {
       "admissibility_criterion": "met on the mean: admissible 6/6, 5/6, 6/6 across the three post-fix same-code runs (mean 94.4% >= 90%). Frozen-config runs: 5/6 then 6/6.",
+      "code_version_note": "Current code version is HEAD 4c2811cffcefe04cf3c7ae9c107fc21e1c937591 (smoke check v3). The three post-fix samples cited below were generated before this commit; no G1 verdict can use them until 3 runs are repeated on this HEAD.",
       "criterion": "Mean-based (revised 2026-12-05, M2 revision): at a stated config AND the same code version, mean resolved across >=3 independent runs >= 2/6 AND mean admissible >= 90%. Single-run resolved numbers do not settle a gate. Independent runs mean repeated runs, not different seed values.",
       "frozen_config_note": "Under the frozen v3 config (32768/low/50k) only two runs exist (2/6, 1/6), mean 1.5/6 - below threshold. The recommended config is also not met on the post-fix code (mean 1.33/6).",
       "resolved_criterion": "not met under the recommended config: three post-fix same-code runs 1/6, 2/6, 1/6, mean 1.33/6 < 2/6. Evidence: logs/evaluation/recalib-hardened-{20261205,r2,r3}-lf/results.json and artifacts/predictions/recalib-hardened-{20261205,r2,r3}/base.jsonl. The earlier 4/6 was generated before commit 8387dc2 and is excluded.",
@@ -208,11 +214,11 @@
     }
   },
   "next_actions": [
-    "Do not proceed to G2 until G1 is re-established on the current code: improve the config or collect >=3 post-fix runs with mean resolved >=2/6.",
+    "Do not proceed to G2 until G1 is re-established on the current smoke-v3 code (HEAD 4c2811cffcefe04cf3c7ae9c107fc21e1c937591): collect >=3 runs on this exact code version with mean resolved >=2/6 and mean admissible >=90%.",
     "Keep all future gate samples on one code version; record the commit hash with every run.",
     "Run the five-arm comparison at the recommended config with >=3 repeats per arm on dev (M3) only after G1 is met; judge against the revised G2 criterion.",
     "Re-run held-out max+300k twice more for a distribution before any G3 claim; held-out stays scoring-only.",
-    "Re-run dev 3x at the recommended config on the new (smoke-check) code version to re-establish G1; the old 1/6, 2/6, 1/6 samples are pre-change and no longer gate evidence.",
+    "Re-run dev 3x at the recommended config on HEAD 4c2811cffcefe04cf3c7ae9c107fc21e1c937591 (smoke v3) to re-establish G1; the old 1/6, 2/6, 1/6 samples were generated on 8387dc2/6bbd3bb and are no longer gate evidence.",
     "Diagnose the one genuine env ambiguous (pylint-4661: appdirs missing from the container) before re-scoring it; the other 6 ambiguous are model failures, not re-score candidates."
   ],
   "recommended_config": {
@@ -232,23 +238,59 @@
     "branch": "main",
     "clean_at_update": true,
     "clean_note": "head records the code version used by the evidence runs; this status file is committed separately. clean_at_update refers to tracked files only; untracked experiment artifacts (predictions/eval logs not yet promoted to evidence) remain in the working tree.",
-    "head": "1ab7169d",
+    "head": "4c2811cffcefe04cf3c7ae9c107fc21e1c937591",
     "recent_commits": [
-      "1ab7169d docs(realfix): remove stale official eval not run claims",
-      "083a668c docs(realfix): sync G3 definition to 24+30 held-out tasks",
-      "a5c5bccd docs(realfix): record extension30 ambiguous classification and refresh status",
-      "190d3185 experiment(realfix): commit extension30 held-out scoring and run logs",
-      "5e580bbf experiment(realfix): add post-fix third sample and correct G1 verdict",
-      "6bbd3bb fix: drop absolute 5ms bound in incremental-verify test; fix ruff lint in new realfix tests",
-      "1dee1ab docs(realfix): revise G1/G2/G3 to mean-based criteria and refresh status (M2 revision + M0)"
+      "4c2811c feat(realfix): smoke check v3 — in-image testbed driver + timing",
+      "150579d feat(realfix): extend smoke check to import + base-test run (v2)",
+      "5c09256 feat(realfix): add pre-submit smoke check with base retry",
+      "1ab7169 docs(realfix): remove stale official eval not run claims",
+      "083a668 docs(realfix): sync G3 definition to 24+30 held-out tasks",
+      "a5c5bcc docs(realfix): record extension30 ambiguous classification and refresh status",
+      "190d318 experiment(realfix): commit extension30 held-out scoring and run logs"
     ]
   },
   "schema_version": "fides-realfix-status-v1",
   "source_of_truth": "This file is the machine-readable status anchor. STATUS_AND_ROADMAP.md is the human-readable narrative; if they disagree, the artifacts listed here win.",
   "test_evidence": {
-    "caveat": "Host safe-delete plugin emitted an EPERM cleanup error after pytest output; it is not a test failure but makes the process exit code unreliable in this shell.",
-    "command": ".venv/Scripts/python.exe -m pytest tests/test_realfix_edits.py tests/test_realfix_runner.py tests/test_realfix_run_cli.py -q",
-    "result": "25 passed at 2026-12-02 16:45"
+    "caveat": "Local observation only, not a CI or gate result. pytest-asyncio emitted an asyncio_default_fixture_loop_scope deprecation warning; a prior full-suite -q run hit a 240s SIGTERM that did not reproduce.",
+    "command": ".venv/Scripts/python.exe -m pytest tests/test_realfix*.py -x -vv",
+    "result": "169 passed, 5 subtests passed in 78.84s at 2026-12-06 10:09; ruff and py_compile also clean"
   },
-  "updated_at": "2026-12-05T21:12:00+08:00"
+  "smoke_validation": {
+    "purpose": "Validate that smoke-check v3 produces two-stage discrimination and measurable timing in a real full dev run. NOT gate evidence and NOT a capability gain (see claims_forbidden).",
+    "config": "flash/max/65536/300k, scaffold v3, seed 1, single dev task pytest-dev__pytest-7432, base arm, --sandbox-command with in-image smoke driver",
+    "code_version": "4c2811cffcefe04cf3c7ae9c107fc21e1c937591 (smoke check v3)",
+    "note": "Both runs used identical config on identical code; paths isolated to avoid overwrite. Only the smoke filter is under test; resolved is not scored for a single task.",
+    "runs": [
+      {
+        "run_id": "smoke-verify-v3-run",
+        "trace": "artifacts/smoke-verify-v3-run/base/base/pytest-dev__pytest-7432/trace.json",
+        "wall_minutes": 15,
+        "smoke_stats": {
+          "checked": 1, "passed": 0, "rejected": 0, "inconclusive": 1,
+          "import_checked": 0, "import_passed": 0, "import_rejected": 0, "import_inconclusive": 0,
+          "test_checked": 0, "test_passed": 0, "test_rejected": 0, "test_inconclusive": 0,
+          "total_seconds": 7.003, "import_seconds": 0.0, "test_seconds": 0.0
+        },
+        "candidates": "5 total; 4 rejected before sandbox (format/AST), the sole gate-passing candidate returned inconclusive at smoke (fail-open) and was then rejected by official harness as not applicable.",
+        "verdict": "inconclusive via a client-side fail-open branch (CLI non-zero return / OSError / invalid JSON); no stage ran, so stage timing is 0."
+      },
+      {
+        "run_id": "smoke-verify-v3-run2",
+        "trace": "artifacts/smoke-verify-v3-run2/base/base/pytest-dev__pytest-7432/trace.json",
+        "wall_minutes": 15,
+        "smoke_stats": {
+          "checked": 1, "passed": 0, "rejected": 1, "inconclusive": 0,
+          "import_checked": 1, "import_passed": 1, "import_rejected": 0, "import_inconclusive": 0,
+          "test_checked": 1, "test_passed": 0, "test_rejected": 1, "test_inconclusive": 0,
+          "total_seconds": 43.611, "import_seconds": 4.473, "test_seconds": 7.391
+        },
+        "candidates": "5 total; 4 rejected before sandbox (format/AST), the sole gate-passing candidate completed both smoke stages.",
+        "verdict": "Two-stage discrimination confirmed: import clean at base and after patch (import_passed=1), test stage found 71 tests passing at base but failing after patch and correctly rejected (test_rejected=1). Feedback: 'REJECTED BEFORE SANDBOX: smoke check failed - 71 test(s) passed at the base commit and fail after the patch'. All timing fields non-zero."
+      }
+    ],
+    "adjudication": "inconclusive did not reproduce on the second identical-config run, and a candidate completed both stages with non-zero timing. Static review of SmokeCheckEvaluator.__call__ found three fail-open branches (L1060 OSError/timeout, L1070 CLI non-zero exit, L1099 invalid JSON), each recording inconclusive + client elapsed with stage counts 0, matching run 1's 7s shape. Conclusion: run 1 was an isolated client-side fail-open (most plausibly a transient host-repo clone failure during prepare), not a systematic runner call-path bug and not a v3 regression; a deterministic path bug would reproduce. No code change made, per the user's decision rule.",
+    "timing_caveat": "Whether stage timing is non-zero in a trace depends on candidate quality: timing is recorded only when a patch passes the format/AST gate and actually reaches the smoke stages. Run 1's 0 timing reflects a candidate that never reached a stage, not a missing instrumentation."
+  },
+  "updated_at": "2026-12-06T10:14:00+08:00"
 }

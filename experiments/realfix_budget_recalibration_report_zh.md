@@ -204,7 +204,24 @@ runner 向 DeepSeek 传 `seed`（plan `common.seed`，生成时 `seed + generati
 
 **v3——真实容器验证后的三层修正**：2026-12-05 zhou 在自己机器上用 pytest-7432 实测（推荐配置，Windows 主机直调 sandbox adapter；WSL 被安全规则拦截）：字面验收通过（smoke_check=v2，import_checked=1、test_checked=1，单次 smoke 4.31 秒），但实质验收不通过——两段都是 inconclusive，无判别力。定位出三个叠加的根因，全部在 v3 中修掉：**根因一，测试发现**——`_is_test_path` 只认 test/tests 目录段，pytest 自身的 `testing/` 目录被过滤，`testing/test_skipping.py` 明明引用 `_pytest.skipping` 却被丢掉，导致 test_files=[]；现改为按测试文件名识别（`test_*.py` / `*_test.py` / `test.py`），覆盖 `testing/` 布局且不误收 `testing/python/fixtures.py` 之类辅助模块；候选排序改为精确优先（常规路径与按模块名精确匹配在前），精确候选存在时不再混入泛化 grep 噪声（曾把 `testing/test_skipping.py` 挤出 4 个名额的 `example_scripts/` 之类），每候选仍最多 4 个文件。**根因二，容器 Python 环境**——容器默认 `python` 是 `/opt/miniconda3/bin/python`，没有安装 pytest，真正的测试环境在 `bash -lc` 激活的 `testbed` conda 环境（`/opt/miniconda3/envs/testbed/bin/python`）；此前把“`_pytest.skipping` 在 base 上 import 失败”当成 base 环境问题是误判，换正确解释器后 import 阶段直接通过；现所有容器命令都走 `bash -lc`。**根因三，构建产物被挂载遮蔽**——此前把 host clone 挂载进容器覆盖镜像的 `/testbed`，`git clean -fdx` 又删掉了 setuptools_scm 生成的 `src/_pytest/_version.py`，导致 pytest 报 `No module named _pytest._version`；现容器执行改在镜像自带的 `/testbed` 上进行：`git reset --hard <base>`（不 clean，保留构建产物），补丁经 stdin 传入后 `git apply`，host clone 只保留用于 git grep 找测试文件。端到端验证（同一任务、真实容器、走 `SmokeCheckEvaluator` + sandbox CLI）：`smoke_stats` checked=1、passed=1、inconclusive=0，两段都 passed，test_files=[testing/test_skipping.py]，补丁后 71 个测试通过，每候选约 15 秒（4 次容器往返）。耗时现已直接记入 trace（total_seconds / import_seconds / test_seconds），不再靠手动复跑。
 
-另一次完整 dev 运行（33 分钟，max/65536/300k）trace 里两段计数为 0，是因为该轮 LLM 输出质量差（4 个空补丁 + 1 个格式错误），只有一个候选过门禁且 smoke early-return——候选质量问题，不是 smoke 回归；同一补丁经 CLI 复核能稳定 passed。附带发现：两次候选的官方 harness 都报 "could not apply patch"——与本地 `artifacts/repositories` 缓存无关：该缓存是本仓库 runner 的 `--no-checkout --filter=blob:none` partial clone（供 context 与适用性门禁读对象库），无工作树是设计使然；swebench 5.0.2 的 harness 从不读它，容器内的仓库来自 instance 镜像本身，补丁由 harness 写 `patch.diff` 后在容器内 `git apply`。最可能的真正原因是 CR：harness 在 Windows 主机上用 `Path.write_text` 写 patch.diff 会把 LF 转成 CRLF（P0 已证实 model_patch 本身零 CR、harness 写出的 50 个 patch.diff 全带 CR），而冒烟检查因先转 LF 才能贴上。确诊办法：读当次运行的 harness.log 里的 `git apply` 报错，并检查 harness 写出的 patch.diff 是否带 CR；缓存不要删。G1 重建仍暂缓：须先在 pytest-7432 上用合并后的 v3 重验、trace 里看到两段真实判别，再启动三次 dev。
+**v3 上的真实完整 dev run 复核（2026-12-06，两次同配置）**：为确认 timing 是否真能写入 trace、inconclusive 是否稳定复现，在 HEAD `4c2811c`（v3）上按推荐配置（flash/max/65536/300k、scaffold v3、seed 1，带 `--sandbox-command`）对单个 dev 任务 `pytest-dev__pytest-7432` 各跑一次完整 dev run（15 分钟/次，路径隔离）。两次 trace 对比：
+
+| 指标 | run1 `smoke-verify-v3-run` | run2 `smoke-verify-v3-run2` |
+|---|---|---|
+| trace 路径 | `artifacts/smoke-verify-v3-run/base/base/pytest-dev__pytest-7432/trace.json` | `artifacts/smoke-verify-v3-run2/base/base/pytest-dev__pytest-7432/trace.json` |
+| checked / inconclusive | 1 / **1** | 1 / **0** |
+| rejected | 0 | **1** |
+| import_checked / import_passed | 0 / 0 | **1 / 1** |
+| test_checked / test_rejected | 0 / 0 | **1 / 1** |
+| total_seconds | 7.003 | **43.611** |
+| import_seconds / test_seconds | 0.0 / 0.0 | **4.473 / 7.391** |
+| 候选概况 | 5 个：4 个格式/AST 门禁拒绝，唯一过 gate 者在 smoke 处 inconclusive，随后被官方 harness 判 not applicable | 5 个：4 个格式/AST 门禁拒绝，唯一过 gate 者**跑完两阶段** |
+
+run2 的决定性证据：唯一过 gate 的候选 import 阶段在 base 与 patch 后都干净（`import_passed=1`），test 阶段发现 71 个测试在 base 通过、patch 后失败，被正确拒绝（`test_rejected=1`），feedback 为 `REJECTED BEFORE SANDBOX: smoke check failed — 71 test(s) passed at the base commit and fail after the patch`，三个 timing 字段全部非零。**裁决**：inconclusive 在第二次同配置运行中没有重现，且有候选真正走完两阶段——按预设判据（"若第二次仍 inconclusive 才查 runner 调用路径"），条件不成立，不改代码。静态审查 `SmokeCheckEvaluator.__call__` 的三条 fail-open 分支（`realfix_smoke.py` L1060 OSError/超时、L1070 CLI 非零退出、L1099 JSON 无效）都会记 `inconclusive+=1` + 客户端耗时、stage 计数为 0，与 run1 的 7s 形态一致；结论是 run1 为一次偶发的 client-side fail-open（最可能是 prepare 阶段 host repo clone 的瞬时失败），既非 runner 调用路径的系统性 bug，也非 v3 回归——确定性路径 bug 会稳定重现。timing 能否非零取决于候选质量：只有 patch 通过格式/AST 门禁并真正进入 smoke 阶段才会记录 stage 秒数；run1 的 0 是"候选没走到 stage"，不是计时缺失。
+
+附带发现（run1 官方 harness "could not apply patch"）：与本地 `artifacts/repositories` 缓存无关——该缓存是本仓库 runner 的 `--no-checkout --filter=blob:none` partial clone（供 context 与适用性门禁读对象库），无工作树是设计使然；swebench 5.0.2 的 harness 从不读它，容器内仓库来自 instance 镜像，补丁由 harness 写 `patch.diff` 后在容器内 `git apply`。最可能原因是 CR：harness 在 Windows 主机上用 `Path.write_text` 写 patch.diff 会把 LF 转成 CRLF（P0 已证实 model_patch 本身零 CR、harness 写出的 50 个 patch.diff 全带 CR），而冒烟检查先转 LF 才能贴上。确诊办法：读当次 harness.log 的 `git apply` 报错并检查 patch.diff 是否带 CR；缓存不要删。
+
+机器可读的逐次数据、trace 路径与裁决见 `experiments/status.json` 的 `smoke_validation` 块。**这两次均为单任务烟测验证，不构成 G1 门证据或能力增益**（见 status.json `claims_forbidden`）；G1 仍须在 v3 代码上按推荐配置重跑 ≥3 次 6 任务 dev 重建。
 
 **G1 样本作废**：该改动改变了代码版本，旧的三次 dev 采样（1/6、2/6、1/6）不再是门证据；须在新代码版本上按推荐配置重跑至少 3 次 dev，重新积累 G1 样本。
 
