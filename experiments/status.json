@@ -28,6 +28,10 @@
   ],
   "blockers_resolved": [
     {
+      "detail": "Last env-side ambiguous closed 2026-12-06: pylint-dev__pylint-4661 re-scored with appdirs installed (isolated temp dataset, original prediction, eval_lf.py). Collection now works (51 tests, 50 pass). FAIL_TO_PASS still fails, but as IsADirectoryError from the candidate's os.path.join monkeypatch leaking into reload(config) — a model-caused failure, not environment. 0 env-side ambiguities remain; all 7 extension ambiguities are model-caused. See pylint4661_rescore block.",
+      "id": "pylint-4661-env-ambiguous"
+    },
+    {
       "detail": "CRLF bug diagnosed and fixed 2026-12-06. swebench.harness.run_evaluation writes eval.sh and patch.diff via Path.write_text without newline; on a Windows host text mode turns every LF into CRLF, so the in-container bash script failed with 'set: pipefail\\r: invalid option name' / 'cd $/testbed\\r', and run1's candidate was mis-scored 'Official harness could not apply the candidate patch'. Fix: realfix_swebench_sandbox.evaluate_request now wraps the harness call in _force_lf_script_writes() forcing newline='\\n' for .sh/.diff only; smoke path and JSON artifacts untouched. Verified on run1's real patch: eval.sh CRLF 0/58, patch.diff CRLF 0/12, patch_successfully_applied=true, official harness ran (42 failed/37 passed). 5 new tests + 174 realfix tests pass; ruff clean. Cache unrelated, do not delete.",
       "id": "harness-crlf-windows"
     },
@@ -163,7 +167,7 @@
     "The old 50k/32768 output budget truncated 4 of 6 dev tasks (reasoning tokens count toward the cap); max/300k runs remove truncation but do not stabilize resolved.",
     "DeepSeek seed does not provide reproducible outputs in this scaffold (seed=2 matched 0/6 patches of the earlier seed=1 runs).",
     "Frozen-config base dev: two runs 2/6 and 1/6 (mean 1.5/6); not stable.",
-    "Held-out extension (30 more tasks, recommended config): 10/30 resolved; 7 ambiguous classified per-task - 6 model-caused semantic breakage (sklearn metaclass conflict, astropy duplicate transform, xarray __slots__, pytest-10356/5787 and pylint-8898 FAIL_TO_PASS failures), 1 env-side (pylint-4661, missing appdirs); decidable 10/26 (38.5%). Combined held-out decidable 21/49 (42.9%).",
+    "Held-out extension (30 more tasks, recommended config): 10/30 resolved; 7 ambiguous classified per-task - 6 model-caused semantic breakage (sklearn metaclass conflict, astropy duplicate transform, xarray __slots__, pytest-10356/5787 and pylint-8898 FAIL_TO_PASS failures), 1 was env-side (pylint-4661, missing appdirs) but RE-SCORED 2026-12-06 with appdirs installed into a deterministic model-caused failure (see pylint4661_rescore): 0 env-side ambiguities remain. Decidable revision: extension 10/27 (37.0%), combined held-out 21/50 (42.0%). Original pre-rescore figures were 10/26 (38.5%) and 21/49 (42.9%).",
     "The ast.parse patch gate blocks syntax errors only; all extension-set breakage was semantic (see recalibration report section 4.3)."
   ],
   "claims_forbidden": [
@@ -174,7 +178,7 @@
     "Governed search outperforms greedy/iterative search.",
     "Seed-based reproducibility or multi-seed results from the seed parameter.",
     "Any held-out or significance claim under plan v3 (frozen boundary); held-out results are calibration-external baseline data.",
-    "Extension ambiguous cases as eval-side noise (6 of 7 are model-caused; only pylint-4661 is env-side).",
+    "Any ambiguous case as unresolved-but-excusable on account of environment after the pylint-4661 re-score: all 7 extension ambiguities are now confirmed model-caused (6 semantic breakage + pylint-4661 monkeypatch bug once appdirs was installed); 0 env-side ambiguities remain among the 54 held-out tasks.",
     "Smoke-v3 unit tests, the known-good-patch validation, or the single-task smoke-verification dev runs as G1 evidence or a capability gain; they validate the filter, not governed search."
   ],
   "coverage_under_active_plan": {
@@ -223,7 +227,7 @@
     "Run the five-arm comparison at the recommended config with >=3 repeats per arm on dev (M3) only after G1 is met; judge against the revised G2 criterion.",
     "Re-run held-out max+300k twice more for a distribution before any G3 claim; held-out stays scoring-only.",
     "Re-run dev 3x at the recommended config on HEAD 4c2811cffcefe04cf3c7ae9c107fc21e1c937591 (smoke v3) to re-establish G1; the old 1/6, 2/6, 1/6 samples were generated on 8387dc2/6bbd3bb and are no longer gate evidence.",
-    "Diagnose the one genuine env ambiguous (pylint-4661: appdirs missing from the container) before re-scoring it; the other 6 ambiguous are model failures, not re-score candidates."
+    "pylint-4661 env ambiguous resolved 2026-12-06: appdirs installed, re-scored deterministically unresolved (candidate monkeypatch of os.path.join broke reload(config)); no env-side ambiguous remains."
   ],
   "recommended_config": {
     "budget_caps_per_task": {
@@ -343,5 +347,34 @@
       "rescore_log": "artifacts/g1-rebuild-v3/logs/g1-v3-r2b-rescore.log"
     }
   },
-  "updated_at": "2026-12-06T16:15:00+08:00"
+  "pylint4661_rescore": {
+    "date": "2026-12-06T16:45:00+08:00",
+    "task": "pylint-dev__pylint-4661",
+    "original_classification": "ambiguous / missing_module — gold test patch (tests/lint/unittest_lint.py:49) imports appdirs, absent in image; collection error, 0 tests, ModuleNotFoundError: No module named 'appdirs'.",
+    "hypothesis": "genuine env-side ambiguous; re-score with appdirs installed should yield a deterministic resolved/unresolved verdict.",
+    "method": "No repo code modified. Isolated temp dataset at artifacts/pylint4661-rescore/dataset.jsonl: copy of the exact dataset instance with one line injected into eval_script after 'python -m pip install -e .' -> 'python -m pip install appdirs'. Original prediction reused verbatim from artifacts/predictions/extension30-max-300k-20261205/base.jsonl (model_patch len 1784). Scored with logs/recalib3/eval_lf.py (LF wrapper), run-id pylint4661-appdirs-rescore, workers=1, timeout=900.",
+    "result": {
+      "appdirs_installed": "Successfully installed appdirs-1.4.4",
+      "tests_collected": 51,
+      "tests_passed": 50,
+      "tests_failed": 1,
+      "resolved": false,
+      "ambiguous": 0,
+      "infra_failure": 0,
+      "error": 0,
+      "patch_successfully_applied": true,
+      "failed_test": "tests/lint/unittest_lint.py::test_pylint_home",
+      "failure_type": "IsADirectoryError: [Errno 21] Is a directory: '/root/.cache/pylint' at test_pylint_home line 646 (os.remove(pylintd))."
+    },
+    "verdict": "env ambiguous closed; re-scored as a deterministic model-caused failure. The candidate patches pylint/utils/utils.py and pylint/lint/pylinter.py by monkeypatching os.path.join to redirect '.pylint.d' to appdirs.user_cache_dir('pylint'). This global monkeypatch leaks into the test's own reload(config) path setup: after os.environ['PYLINTHOME'] is set to a temp path and config is reloaded, the patched join still resolves to the cache dir, so os.remove(pylintd) targets a directory and raises IsADirectoryError. The gold patch instead edits pylint/config/__init__.py cleanly (PYLINT_HOME = appdirs.user_cache_dir('pylint')) and declares appdirs in setup.cfg install_requires. Root cause is candidate construction, not environment.",
+    "statistical_impact": "held-out env-side ambiguities 1 -> 0; extension decidable 10/26 -> 10/27 (37.0%); combined held-out decidable 21/49 -> 21/50 (42.0%). resolved count unchanged (candidate still fails). Single task; no G1/G2/G3 gate effect.",
+    "trace_paths": {
+      "prep_script": "artifacts/pylint4661_rescore_prep.py",
+      "isolated_inputs": "artifacts/pylint4661-rescore/{dataset,predictions}.jsonl",
+      "eval_log": "artifacts/pylint4661-rescore/eval.log",
+      "result": "logs/evaluation/pylint4661-appdirs-rescore/results.json",
+      "per_task_report": "logs/evaluation/pylint4661-appdirs-rescore/deepseek-flash/pylint-dev__pylint-4661/{report.json,test_output.txt}"
+    }
+  },
+  "updated_at": "2026-12-06T16:45:00+08:00"
 }

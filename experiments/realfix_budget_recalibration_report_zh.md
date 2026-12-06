@@ -7,7 +7,7 @@
 
 ## 0. 一句话结论
 
-把每任务 token 预算从 **50k → 300k**、单次输出上限 **32768 → 65536** 并将推理档位提到 **max** 后，50k 下的输出截断基本消除；但在**全部工程修复后的同一代码版本**上，三次独立 dev 采样为 **1/6、2/6、1/6（均值 1.33/6≈22.2%）**，仅 astropy 3/3 稳定。此前单次 **4/6**、held-out **11/24** 属校准外基线，不能作为能力点估计。按均值口径 G1（≥2/6 且 admissible ≥90%）在当前修复后代码上**未达标**；当前主要瓶颈已从输出截断转为**采样方差**。扩样 30 个 held-out 任务解出 10 个（可判定 10/26）；7 个 ambiguous 里 6 个是模型补丁的语义破坏，仅 1 个是环境问题。
+把每任务 token 预算从 **50k → 300k**、单次输出上限 **32768 → 65536** 并将推理档位提到 **max** 后，50k 下的输出截断基本消除；但在**全部工程修复后的同一代码版本**上，三次独立 dev 采样为 **1/6、2/6、1/6（均值 1.33/6≈22.2%）**，仅 astropy 3/3 稳定。此前单次 **4/6**、held-out **11/24** 属校准外基线，不能作为能力点估计。按均值口径 G1（≥2/6 且 admissible ≥90%）在当前修复后代码上**未达标**；当前主要瓶颈已从输出截断转为**采样方差**。扩样 30 个 held-out 任务解出 10 个（重评后可判定 10/27）；7 个 ambiguous 全部为模型补丁问题——6 个语义破坏，另 1 个（pylint-4661）在装好 appdirs 重评后确认为候选 monkeypatch bug，已无环境问题（见 §4.3）。
 
 ---
 
@@ -103,7 +103,7 @@ resolved 的任务：astropy-13453、astropy-7671、django-11880、django-13809�
 | held-out 扩样（30） | 10/30 | 33.3%（单次采样）；可判定 10/26 = 38.5%，见 §4.3 |
 | 合并 held-out（54） | 21/54 | 38.9%；可判定 21/49 = 42.9% |
 
-该 4/6、11/24 与 10/30 都是单次采样；修复后同代码三次采样均值仅 **1.33/6**，不能据此声称稳定泛化或 G1 达标（见 §5.5c）。"更可信"的 45.8% 在扩样后回落到 33.3%，两批合并可判定 42.9%，不支持"稳定泛化 46–50%"的旧说法。
+该 4/6、11/24 与 10/30 都是单次采样；修复后同代码三次采样均值仅 **1.33/6**，不能据此声称稳定泛化或 G1 达标（见 §5.5c）。"更可信"的 45.8% 在扩样后回落到 33.3%，两批合并可判定重评后 42.0%（原 42.9%），不支持"稳定泛化 46–50%"的旧说法。
 
 ### 4.2 held-out 生成中的工程障碍（均已排除，非模型/评分问题）
 
@@ -131,9 +131,11 @@ resolved 的任务：astropy-7166、django-13112、django-13820、django-16032�
 | pytest-10356 | no_tests_collected | FAIL_TO_PASS `test_mark_mro` 断言失败 | 模型导致 |
 | pytest-5787 | no_tests_collected | FAIL_TO_PASS `test_chained_exceptions`（两变体）断言失败 | 模型导致 |
 | pylint-8898 | missing_module | FAIL_TO_PASS `test_csv_regex_error` 断言失败（`_distutils_hack` 只是启动噪音） | 模型导致 |
-| pylint-4661 | missing_module | 测试模块 import 的 `appdirs` 容器里没有，测试无法收集 | 环境问题 |
+| pylint-4661 | missing_module | 测试模块 import 的 `appdirs` 容器里没有，测试无法收集 | 环境问题 → **重评后改判模型问题**（见下） |
 
-- **可判定样本**：30 − 3 空补丁 − 1 环境问题 = **26**，可判定通过率 **10/26 = 38.5%**（不是 10/23）。两批 held-out 合并可判定 **21/49 = 42.9%**。
+- **可判定样本（重评前）**：30 − 3 空补丁 − 1 环境问题 = **26**，可判定通过率 **10/26 = 38.5%**（不是 10/23）。两批 held-out 合并可判定 **21/49 = 42.9%**。
+- **pylint-4661 重评（2026-12-06，环境 ambiguous 关闭）**：在隔离临时 dataset 的 `eval_script` 中于 `pip install -e .` 后注入 `pip install appdirs`，原 predictions 逐字复用，用 `eval_lf.py`（LF wrapper）以独立 run-id `pylint4661-appdirs-rescore` 重跑。结果：`appdirs-1.4.4` 装好、测试正常收集（51 项，50 pass / 1 fail）、`ambiguous=0 / infra=0 / error=0`、`patch_successfully_applied=true`。但 FAIL_TO_PASS `test_pylint_home` 仍失败，**失败性质改变**：从 `ModuleNotFoundError: appdirs`（环境）变为 `IsADirectoryError: '/root/.cache/pylint'`。根因是候选通过 monkeypatch `os.path.join` 把 `.pylint.d` 重定向到 cache dir，这个全局挂钩泄漏进测试自身的 `reload(config)` 路径设置——设置了 `PYLINTHOME` 临时路径后，被挂钩的 `join` 仍解析到 cache dir，`os.remove(pylintd)` 于是删目录报错。gold patch 则是干净地改 `pylint/config/__init__.py`（`PYLINT_HOME = appdirs.user_cache_dir('pylint')`）并在 `setup.cfg` 声明依赖。**结论**：这是候选构造问题，不是环境问题；7 个扩样 ambiguous 现全部为模型导致，0 个环境导致。
+- **可判定样本（重评后口径）**：环境问题归零，extension = 30 − 3 空补丁 − 0 = **27**，可判定通过率 **10/27 = 37.0%**；两批合并 **21/50 = 42.0%**。resolved 计数不变（该候选仍失败）。证据：`logs/evaluation/pylint4661-appdirs-rescore/`；准备脚本 `artifacts/pylint4661_rescore_prep.py`。
 - 第一批 held-out 的 2 个 ambiguous 同样是模型导致：psf__requests-1142（补丁 `IndentationError`）、scikit-learn__scikit-learn-11578（补丁 `SyntaxError`），均在 `ast.parse` 门禁合入之前生成。
 - **门禁缺口**：`ast.parse` 门禁只拦得住语法错误；扩样这批的破坏全是语义层面的（metaclass 冲突、重复注册、缺 `__slots__`、逻辑错误）。后续应在提交前加冒烟检查（import 改动模块 / 跑受影响测试文件），否则语义破坏的补丁仍会照常进入评分。
 
