@@ -15,6 +15,7 @@ from experiments.realfix_context import (
     RealFixContextError,
     _Blob,
     _grep_files_with_term,
+    _render_numbered_body,
     clone_github_repository,
     extract_unified_diff,
 )
@@ -85,6 +86,29 @@ def _docs_heavy_repository(tmp_path: Path) -> tuple[Path, str]:
         path = repository / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
+    _git(repository, "add", ".")
+    _git(repository, "commit", "--quiet", "-m", "base")
+    return repository, _git(repository, "rev-parse", "HEAD")
+
+
+def _skipping_repository(tmp_path: Path) -> tuple[Path, str]:
+    """Repo shaped like the pytest-7432 failure: the bug sits near the end of
+    a long file, far past the per-file budget, so head-only rendering never
+    shows it to the model."""
+    repository = tmp_path / "skipping"
+    repository.mkdir()
+    _git(repository, "init", "--quiet")
+    _git(repository, "config", "user.name", "RealFix Test")
+    _git(repository, "config", "user.email", "realfix@example.invalid")
+
+    lines = [f"value_{index} = {index}" for index in range(1, 321)]
+    lines[0] = '"""Skipping helpers."""'
+    lines[284] = "def pytest_runtest_makereport(item, call):"
+    lines[290] = "    elif item._store.get(skipped_by_mark_key, None) is not None:"
+    lines[291] = '        return "skipped"'
+    source = repository / "src"
+    source.mkdir(parents=True, exist_ok=True)
+    (source / "skipping.py").write_text("\n".join(lines) + "\n", encoding="utf-8")
     _git(repository, "add", ".")
     _git(repository, "commit", "--quiet", "-m", "base")
     return repository, _git(repository, "rev-parse", "HEAD")
@@ -313,6 +337,102 @@ Explanation that is not part of the patch."""
             self.assertIn("[file truncated]", truncated)
             self.assertTrue(truncated.endswith("--- END FILE: src/long.py ---\n"))
             self.assertEqual(reader.context(base_commit, statement, max_chars=0), "")
+
+    def test_numbered_truncation_shows_relevance_window_and_marks_the_gap(self):
+        """Regression for pytest-7432: the bug sits at line 291 of a long file.
+
+        Head-only rendering stopped at the per-file budget and never showed
+        the model the function it had to edit, with no sign the file was cut.
+        Numbered rendering must surface the region the issue talks about,
+        mark the omitted range, and state how many lines were shown.
+        """
+        with tempfile.TemporaryDirectory() as temporary:
+            repository, base_commit = _skipping_repository(Path(temporary))
+            statement = (
+                "Skipped tests are reported twice: pytest_runtest_makereport "
+                "mishandles the skipped_by_mark_key marker."
+            )
+
+            context = GitRepositoryReader(repository).context(
+                base_commit, statement, max_files=1, max_chars=4000, numbered=True
+            )
+
+            self.assertLessEqual(len(context), 4000)
+            self.assertIn("     1 | ", context, "the file head must stay visible")
+            self.assertIn(
+                "   285 | def pytest_runtest_makereport(item, call):",
+                context,
+                "the region the issue names must be shown with true line numbers",
+            )
+            self.assertIn(
+                "   291 |     elif item._store.get(skipped_by_mark_key, None) is not None:",
+                context,
+                "the bug line must be visible to the model",
+            )
+            self.assertIn("[lines 31-274 omitted]", context)
+            self.assertIn("[file truncated: showing 58 of 320 lines]", context)
+            self.assertTrue(context.endswith("--- END FILE: src/skipping.py ---\n"))
+
+    def test_numbered_truncation_without_matching_terms_falls_back_to_head(self):
+        """No term matches: the honest fallback is head-only plus the marker,
+        never a silent cut."""
+        with tempfile.TemporaryDirectory() as temporary:
+            repository, base_commit = _skipping_repository(Path(temporary))
+
+            context = GitRepositoryReader(repository).context(
+                base_commit,
+                "Fix the off-by-one error in the counter.",
+                max_files=1,
+                max_chars=4000,
+                numbered=True,
+            )
+
+            self.assertIn("     1 | ", context)
+            self.assertNotIn("   291 |", context)
+            self.assertIn("[file truncated: showing 30 of 320 lines]", context)
+
+    def test_numbered_file_that_fits_has_no_truncation_marker(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            repository, base_commit = _repository(Path(temporary))
+
+            context = GitRepositoryReader(repository).context(
+                base_commit, "Fix src/zeta.py.", numbered=True
+            )
+
+            self.assertIn('     1 | VALUE = "base-zeta"', context)
+            self.assertNotIn("[file truncated", context)
+
+    def test_render_numbered_body_marks_truncation_within_budget(self):
+        lines = [f"value_{index} = {index}" for index in range(1, 201)]
+        lines[149] = "result = compute_needle_value(item)"
+        content = "\n".join(lines) + "\n"
+
+        body, truncated, shown, total = _render_numbered_body(content, 2000, {"needle"})
+
+        self.assertTrue(truncated)
+        self.assertEqual(total, 200)
+        self.assertIn("   150 | result = compute_needle_value(item)", body)
+        self.assertIn(f"[file truncated: showing {shown} of 200 lines]", body)
+        self.assertLessEqual(len(body), 2000)
+
+    def test_metadata_cap_promotes_only_readme_ahead_of_code(self):
+        """Only the README is promoted ahead of code; further project
+        metadata must not consume a slot the fix needs (pylint-7080 shape)."""
+        with tempfile.TemporaryDirectory() as temporary:
+            repository, base_commit = _docs_heavy_repository(Path(temporary))
+            statement = "Bug: unable to pickle a figure after calling align_labels()."
+
+            context = GitRepositoryReader(repository).context(base_commit, statement)
+            paths = re.findall(r"--- BEGIN FILE: (.*?) ---", context)
+
+            self.assertIn("README.md", paths)
+            self.assertIn("lib/cbook.py", paths)
+            self.assertIn("pyproject.toml", paths)
+            self.assertLess(
+                paths.index("lib/cbook.py"),
+                paths.index("pyproject.toml"),
+                "project metadata beyond the README must not crowd out code",
+            )
 
     def test_context_rejects_non_commit_base_without_touching_worktree(self):
         with tempfile.TemporaryDirectory() as temporary:

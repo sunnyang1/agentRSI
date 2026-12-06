@@ -23,7 +23,10 @@ CLONE_ATTEMPTS = 3
 BLOB_READ_ATTEMPTS = 3
 # Project metadata is useful orientation, but it must never consume the whole
 # file budget: code-edit tasks need the remaining slots for editable sources.
-MAX_METADATA_FILES = 2
+# Only the single most orienting file (the README) is promoted ahead of code;
+# further metadata (pyproject/setup files) still reaches the model through the
+# lower-priority "other" tier when slots remain.
+MAX_METADATA_FILES = 1
 # Relevance ranking: surface files the problem statement actually talks about
 # instead of relying on lexical order (which puts CI scripts and Makefiles
 # ahead of the library code a code-edit task must change).
@@ -500,6 +503,98 @@ def _decode_text(data: bytes) -> str | None:
         return None
 
 
+# Numbered rendering (scaffold v3): a truncated file keeps its head plus
+# relevance windows around lines matching the problem statement, so the model
+# can see the region it must edit instead of only the file's head. Omitted
+# ranges are marked inline and line numbers always stay true to the base
+# commit, so a partial file can never be mistaken for a complete one.
+_NUMBERED_HEAD_LINES = 30
+_NUMBERED_WINDOW_RADIUS = 10
+# Upper bound on the final truncation note; reserved while selecting windows so
+# the note itself can never push the body over budget.
+_TRUNCATION_MARKER_RESERVE = 96
+# Separator between non-contiguous shown segments; kept in the numbered style
+# (6-wide field + " | ") so it reads as structure, not as source code.
+_OMITTED_PREFIX = "   ... | "
+
+
+def _render_numbered_body(
+    content: str, body_budget: int, terms: set[str]
+) -> tuple[str, bool, int, int]:
+    """Render numbered source lines within ``body_budget``.
+
+    Returns ``(body, truncated, shown_lines, total_lines)``. A file that fits
+    is rendered whole. A file that does not fit keeps its head plus relevance
+    windows around lines matching any of ``terms`` (case-insensitive
+    substring); gaps between shown segments are marked with their line ranges,
+    and the body ends with a truncation marker stating how many lines were
+    shown. With no matching terms the fallback is head-only plus the marker.
+    """
+    lines = content.splitlines()
+    total = len(lines)
+    numbered = [f"{index:6d} | {line}\n" for index, line in enumerate(lines, 1)]
+    if sum(len(item) for item in numbered) <= body_budget:
+        return "".join(numbered), False, total, total
+
+    head_count = min(_NUMBERED_HEAD_LINES, total)
+    prefix = [0]
+    for item in numbered:
+        prefix.append(prefix[-1] + len(item))
+
+    def segment_len(start: int, end: int) -> int:
+        return prefix[end] - prefix[start - 1]
+
+    # Candidate windows around term-matching lines beyond the head, merged
+    # where they overlap; each keeps the best score of the lines inside it.
+    raw: list[tuple[int, int, int]] = []
+    for index in range(head_count, total):
+        score = sum(1 for term in terms if term in lines[index].lower())
+        if score:
+            start = max(head_count + 1, index + 1 - _NUMBERED_WINDOW_RADIUS)
+            end = min(total, index + 1 + _NUMBERED_WINDOW_RADIUS)
+            raw.append((start, end, score))
+    raw.sort()
+    merged: list[list[int]] = []
+    for start, end, score in raw:
+        if merged and start <= merged[-1][1] + 1:
+            merged[-1][1] = max(merged[-1][1], end)
+            merged[-1][2] = max(merged[-1][2], score)
+        else:
+            merged.append([start, end, score])
+
+    # Accept windows best-score first while they fit; the separator estimate
+    # is a generous upper bound, so the exact render can only come in under it.
+    chosen: list[tuple[int, int]] = [(1, head_count)]
+    used = segment_len(1, head_count)
+    for start, end, _score in sorted(merged, key=lambda item: (-item[2], item[0])):
+        cost = segment_len(start, end) + 64
+        if used + cost + _TRUNCATION_MARKER_RESERVE <= body_budget:
+            chosen.append((start, end))
+            used += cost
+    chosen.sort()
+
+    parts: list[str] = []
+    shown = 0
+    prev_end = 0
+    for start, end in chosen:
+        if prev_end and start > prev_end + 1:
+            parts.append(f"{_OMITTED_PREFIX}[lines {prev_end + 1}-{start - 1} omitted]\n")
+        parts.extend(numbered[start - 1 : end])
+        shown += end - start + 1
+        prev_end = end
+    marker = f"[file truncated: showing {shown} of {total} lines]\n"
+    # Safety net: never exceed the budget even if an estimate was off. Only
+    # numbered lines are dropped, from the last shown segment backwards.
+    while parts and len("".join(parts)) + len(marker) > body_budget:
+        dropped = parts.pop()
+        if dropped.startswith(_OMITTED_PREFIX):
+            continue
+        shown -= 1
+        marker = f"[file truncated: showing {shown} of {total} lines]\n"
+    body = "".join(parts) + marker[: max(0, body_budget - len("".join(parts)))]
+    return body, True, shown, total
+
+
 class GitRepositoryReader:
     """Read source blobs at a base commit without modifying the working tree."""
 
@@ -590,6 +685,11 @@ class GitRepositoryReader:
         Ranking is deterministic (path breaks ties), needs no network access,
         and can be disabled with ``relevance=False``. Test directories,
         symlinks, binary or non-UTF-8 data, and oversized blobs are excluded.
+
+        With ``numbered=True`` a file that does not fit its slice keeps its
+        head plus relevance windows around the issue's terms, with omitted
+        ranges marked and a truncation note stating how many lines were shown,
+        so the model never mistakes a partial file for a complete one.
         """
         revision = _validate_revision(base_commit)
         if not isinstance(problem_statement, str):
@@ -651,6 +751,8 @@ class GitRepositoryReader:
             if blob.path not in seen:
                 candidates.append(blob)
                 seen.add(blob.path)
+        # Terms for relevance windows in numbered rendering (scaffold v3).
+        terms, _emphasised = _relevance_terms(problem_statement)
 
         output = prefix
         included = 0
@@ -674,21 +776,16 @@ class GitRepositoryReader:
             body_budget = min(allowance, remaining) - len(header) - len(footer)
             if body_budget <= 0:
                 break
-            truncated = False
             if numbered:
                 # Line-numbering expands each line by a fixed prefix; budget the
                 # rendered form, not the raw source, so a numbered file respects
-                # its slice exactly.
-                rendered: list[str] = []
-                used = 0
-                for line_number, line in enumerate(content.splitlines(), 1):
-                    numbered_line = f"{line_number:6d} | {line}\n"
-                    if used + len(numbered_line) > body_budget:
-                        truncated = True
-                        break
-                    rendered.append(numbered_line)
-                    used += len(numbered_line)
-                body = "".join(rendered)
+                # its slice exactly. A file that does not fit keeps its head
+                # plus relevance windows around the issue's terms, with omitted
+                # ranges marked and a truncation note appended, so the model
+                # never mistakes a partial file for a complete one.
+                body, _truncated, _shown, _total = _render_numbered_body(
+                    content, body_budget, terms
+                )
             else:
                 truncated = len(content) > body_budget
                 if truncated:
