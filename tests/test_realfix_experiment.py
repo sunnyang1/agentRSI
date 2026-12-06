@@ -152,6 +152,49 @@ def test_official_report_normalization_and_five_arm_comparison(tmp_path):
         compare_official_arms([forged, *normalized[1:]])
 
 
+def test_five_arm_comparison_accepts_rebased_task_total(tmp_path):
+    manifest = _manifest(tmp_path)
+    plan = build_experiment_plan(manifest, "model-x", "scaffold-y", 7, 50_000, 12)
+    normalized = []
+    for index, arm in enumerate(ARMS):
+        report_path, predictions = _write_official_result(
+            tmp_path, manifest, plan, arm, resolved_count=index + 1
+        )
+        result = normalize_official_report(report_path, manifest, plan, arm, predictions)
+        # Re-base to a 54-task G3 total: same resolved IDs, rate over 54.
+        result["total"] = 54
+        result["resolved_rate"] = len(result["resolved_ids"]) / 54
+        normalized.append(result)
+
+    comparison = compare_official_arms(normalized)
+    assert comparison["status"] == "official_comparative_results"
+    assert [arm["resolved"] for arm in comparison["arms"]] == [1, 2, 3, 4, 5]
+
+
+def test_five_arm_comparison_rejects_total_and_rate_mismatch(tmp_path):
+    manifest = _manifest(tmp_path)
+    plan = build_experiment_plan(manifest, "model-x", "scaffold-y", 7, 50_000, 12)
+    normalized = []
+    for index, arm in enumerate(ARMS):
+        report_path, predictions = _write_official_result(
+            tmp_path, manifest, plan, arm, resolved_count=index + 1
+        )
+        normalized.append(normalize_official_report(report_path, manifest, plan, arm, predictions))
+
+    stale_rate = [dict(normalized[0], total=54), *normalized[1:]]
+    with pytest.raises(RealFixError, match="inconsistent"):
+        compare_official_arms(stale_rate)
+
+    split_totals = [
+        dict(result, total=54, resolved_rate=len(result["resolved_ids"]) / 54)
+        if index == 0
+        else result
+        for index, result in enumerate(normalized)
+    ]
+    with pytest.raises(RealFixError, match="same total task count"):
+        compare_official_arms(split_totals)
+
+
 def test_official_report_rejects_inconsistent_counts_and_cross_arm_manifests(tmp_path):
     manifest = _manifest(tmp_path)
     plan = build_experiment_plan(manifest, "model-x", "scaffold-y", 7, 50_000, 12)

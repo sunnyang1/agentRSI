@@ -93,7 +93,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             args.report, args.manifest, args.plan, args.arm, args.predictions
         )
         _write_json(result, args.output)
-        print(f"Official {args.arm} report normalized: {result['resolved']}/30 resolved")
+        print(
+            f"Official {args.arm} report normalized: {result['resolved']}/{result['total']} resolved"
+        )
     elif args.command == "run-id":
         print(derive_official_run_id(args.manifest, args.plan, args.arm, args.predictions))
     else:

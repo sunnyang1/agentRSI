@@ -260,6 +260,7 @@ def normalize_official_report(
     if report.get("schema_version") != 2:
         raise RealFixError("only official SWE-bench results schema_version 2 is supported")
     expected_ids = {task["instance_id"] for task in selected["tasks"]}
+    expected_total = len(expected_ids)
     submitted = _ids(report, "submitted_ids")
     completed = _ids(report, "completed_ids")
     resolved = _ids(report, "resolved_ids")
@@ -271,7 +272,9 @@ def normalize_official_report(
     ambiguous = _ids(report, "ambiguous_failure_ids")
 
     if submitted != expected_ids or incomplete:
-        raise RealFixError("official report does not cover exactly the 30 selected tasks")
+        raise RealFixError(
+            f"official report does not cover exactly the {expected_total} selected tasks"
+        )
     for field, ids in {
         "completed_ids": completed,
         "resolved_ids": resolved,
@@ -297,8 +300,8 @@ def normalize_official_report(
         raise RealFixError("failure classifications must refer to unresolved or error tasks")
 
     counts = {
-        "total_instances": 30,
-        "submitted_instances": 30,
+        "total_instances": expected_total,
+        "submitted_instances": expected_total,
         "completed_instances": len(completed),
         "resolved_instances": len(resolved),
         "unresolved_instances": len(unresolved),
@@ -334,9 +337,9 @@ def normalize_official_report(
         "manifest_sha256": manifest_digest(selected),
         "source_results_sha256": hashlib.sha256(Path(report_path).read_bytes()).hexdigest(),
         "predictions_sha256": validated_predictions["predictions_sha256"],
-        "total": 30,
+        "total": expected_total,
         "resolved": len(resolved),
-        "resolved_rate": len(resolved) / 30,
+        "resolved_rate": len(resolved) / expected_total,
         "resolved_ids": sorted(resolved),
         "unresolved_ids": sorted(unresolved),
         "error_ids": sorted(errors),
@@ -379,15 +382,20 @@ def compare_official_arms(results: Sequence[Mapping[str, Any]]) -> dict[str, Any
         if not isinstance(run_id, str) or not run_id.endswith(result["predictions_sha256"][:12]):
             raise RealFixError("normalized run_id is not bound to its predictions")
         resolved_ids = result.get("resolved_ids")
+        total = result.get("total")
         if (
             not isinstance(resolved_ids, list)
             or any(not isinstance(iid, str) for iid in resolved_ids)
             or len(resolved_ids) != len(set(resolved_ids))
             or result.get("resolved") != len(resolved_ids)
-            or result.get("total") != 30
-            or result.get("resolved_rate") != len(resolved_ids) / 30
+            or not isinstance(total, int)
+            or isinstance(total, bool)
+            or total <= 0
+            or result.get("resolved_rate") != len(resolved_ids) / total
         ):
             raise RealFixError("normalized resolved counts and IDs are inconsistent")
+    if len({result.get("total") for result in results}) != 1:
+        raise RealFixError("all arms must share the same total task count")
     if len({result["run_id"] for result in results}) != len(ARMS):
         raise RealFixError("each arm must have a distinct official run_id")
 
