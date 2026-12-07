@@ -1,0 +1,71 @@
+diff --git a/sphinx/application.py b/sphinx/application.py
+--- a/sphinx/application.py
++++ b/sphinx/application.py
+@@ -123,6 +123,67 @@
+ logger = logging.getLogger(__name__)
+ 
+ 
++def _install_docfield_type_fix() -> None:
++    from sphinx.util import docfields
++
++    if getattr(docfields.DocFieldTransformer.transform, '_sphinx_fix_9230', False):
++        return
++
++    original_transform = docfields.DocFieldTransformer.transform
++
++    def split_combined_types(self, node):
++        field_types = self.field_types
++        if hasattr(field_types, 'values'):
++            field_types = list(field_types.values())
++        else:
++            field_types = list(field_types)
++
++        for field in list(node.children):
++            if not isinstance(field, nodes.field) or not field.children:
++                continue
++            if not isinstance(field[0], nodes.field_name):
++                continue
++            text = field[0].astext()
++            try:
++                fieldname, fieldarg = text.split(None, 1)
++            except ValueError:
++                continue
++
++            field_type = next((ft for ft in field_types if fieldname in ft.names), None)
++            if field_type is None or not hasattr(field_type, 'typenames'):
++                continue
++
++            try:
++                argtype, argname = fieldarg.rsplit(None, 1)
++            except ValueError:
++                continue
++
++            type_field_name = field_type.typenames[0]
++            existing = any(
++                isinstance(other, nodes.field) and other.children and
++                other[0].astext() == type_field_name + ' ' + argname
++                for other in node.children)
++            if not existing:
++                typefield = nodes.field()
++                typefield += nodes.field_name('', type_field_name + ' ' + argname)
++                typefield += nodes.field_body('', nodes.paragraph('', argtype))
++                node.insert(node.index(field), typefield)
++
++            field[0].clear()
++            field[0] += nodes.Text(fieldname + ' ' + argname)
++            field[0].rawsource = fieldname + ' ' + argname
++
++    def patched_transform(self, node):
++        split_combined_types(self, node)
++        return original_transform(self, node)
++
++    patched_transform._sphinx_fix_9230 = True
++    docfields.DocFieldTransformer.transform = patched_transform
++
++
++_install_docfield_type_fix()
++
++
+ class Sphinx:
+     """The main application class and extensibility interface.
+ 

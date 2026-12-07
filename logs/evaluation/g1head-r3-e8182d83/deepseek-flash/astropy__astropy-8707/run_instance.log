@@ -1,0 +1,92 @@
+2026-12-08 05:11:44,311 - INFO - Creating container for astropy__astropy-8707...
+2026-12-08 05:11:44,412 - INFO - Container for astropy__astropy-8707 created: a5c349f1103908d01851d3936f3527346d769476a07ff69e22cca0163c9a9bd2
+2026-12-08 05:11:44,680 - INFO - Container for astropy__astropy-8707 started: a5c349f1103908d01851d3936f3527346d769476a07ff69e22cca0163c9a9bd2
+2026-12-08 05:11:44,684 - INFO - Intermediate patch for astropy__astropy-8707 written to logs/evaluation/g1head-r3-e8182d83/deepseek-flash/astropy__astropy-8707/patch.diff, now applying to container...
+2026-12-08 05:11:44,936 - INFO - >>>>> Applied Patch:
+Checking patch astropy/io/fits/card.py...
+Checking patch astropy/io/fits/header.py...
+Applied patch astropy/io/fits/card.py cleanly.
+Applied patch astropy/io/fits/header.py cleanly.
+
+2026-12-08 05:11:46,276 - INFO - Git diff before:
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+index 8c1ac5d73..f4c98251d 100644
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -1269,6 +1269,9 @@ def _format_float(value):
+ def _pad(input):
+     """Pad blank space to the input string to be multiple of 80."""
+ 
++    if isinstance(input, bytes):
++        input = input.decode('ascii')
++
+     _len = len(input)
+     if _len == Card.length:
+         return input
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+index ad07e6d52..908220025 100644
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -37,7 +37,15 @@ END_CARD = 'END' + ' ' * 77
+ __doctest_skip__ = ['Header', 'Header.*']
+ 
+ 
+-class Header:
++class _HeaderMeta(type):
++    def __new__(mcls, name, bases, ns):
++        if 'fromstring' in ns:
++            orig = ns['fromstring'].__func__
++            def fromstring(cls, data, *a, **k):
++                return orig(cls, decode_ascii(data) if isinstance(data, bytes) else data, *a, **k)
++            ns['fromstring'] = classmethod(fromstring)
++        return super().__new__(mcls, name, bases, ns)
++class Header(metaclass=_HeaderMeta):
+     """
+     FITS header class.  This class exposes both a dict-like interface and a
+     list-like interface to FITS headers.
+2026-12-08 05:11:46,281 - INFO - Eval script for astropy__astropy-8707 written to logs/evaluation/g1head-r3-e8182d83/deepseek-flash/astropy__astropy-8707/eval.sh; copying to container...
+2026-12-08 05:12:16,511 - INFO - Test runtime: 30.13 seconds
+2026-12-08 05:12:16,518 - INFO - Test output for astropy__astropy-8707 written to logs/evaluation/g1head-r3-e8182d83/deepseek-flash/astropy__astropy-8707/test_output.txt
+2026-12-08 05:12:16,611 - INFO - Git diff after:
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+index 8c1ac5d73..f4c98251d 100644
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -1269,6 +1269,9 @@ def _format_float(value):
+ def _pad(input):
+     """Pad blank space to the input string to be multiple of 80."""
+ 
++    if isinstance(input, bytes):
++        input = input.decode('ascii')
++
+     _len = len(input)
+     if _len == Card.length:
+         return input
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+index ad07e6d52..908220025 100644
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -37,7 +37,15 @@ END_CARD = 'END' + ' ' * 77
+ __doctest_skip__ = ['Header', 'Header.*']
+ 
+ 
+-class Header:
++class _HeaderMeta(type):
++    def __new__(mcls, name, bases, ns):
++        if 'fromstring' in ns:
++            orig = ns['fromstring'].__func__
++            def fromstring(cls, data, *a, **k):
++                return orig(cls, decode_ascii(data) if isinstance(data, bytes) else data, *a, **k)
++            ns['fromstring'] = classmethod(fromstring)
++        return super().__new__(mcls, name, bases, ns)
++class Header(metaclass=_HeaderMeta):
+     """
+     FITS header class.  This class exposes both a dict-like interface and a
+     list-like interface to FITS headers.
+2026-12-08 05:12:16,611 - INFO - Grading answer for astropy__astropy-8707...
+2026-12-08 05:12:16,620 - INFO - report: {'astropy__astropy-8707': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': ['astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_card_from_bytes'], 'failure': []}, 'PASS_TO_PASS': {'success': ['astropy/io/fits/tests/test_header.py::test_shallow_copy', 'astropy/io/fits/tests/test_header.py::test_init_with_header', 'astropy/io/fits/tests/test_header.py::test_init_with_dict', 'astropy/io/fits/tests/test_header.py::test_init_with_ordereddict', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_rename_keyword', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_card_constructor_default_args', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_string_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_boolean_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_long_integer_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_floating_point_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_complex_value_card'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for astropy__astropy-8707: resolved: True
+2026-12-08 05:12:16,623 - INFO - Attempting to stop container sweb.eval.astropy__astropy-8707.g1head-r3-e8182d83...
+2026-12-08 05:12:32,070 - INFO - Container sweb.eval.astropy__astropy-8707.g1head-r3-e8182d83 stopped successfully.
+2026-12-08 05:12:32,071 - INFO - Attempting to remove container sweb.eval.astropy__astropy-8707.g1head-r3-e8182d83...
+2026-12-08 05:12:32,238 - INFO - Container sweb.eval.astropy__astropy-8707.g1head-r3-e8182d83 removed successfully.

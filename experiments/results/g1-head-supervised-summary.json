@@ -1,0 +1,40 @@
+{
+  "runs": [
+    {
+      "run": 1,
+      "resolved": 1,
+      "admissible": 6,
+      "total": 6,
+      "resolved_ids": [
+        "astropy__astropy-8707"
+      ],
+      "run_id": "g1head-r1"
+    },
+    {
+      "run": 2,
+      "resolved": 2,
+      "admissible": 5,
+      "total": 6,
+      "resolved_ids": [
+        "astropy__astropy-8707",
+        "matplotlib__matplotlib-25332"
+      ],
+      "run_id": "g1head-r2"
+    },
+    {
+      "run": 3,
+      "resolved": 2,
+      "admissible": 5,
+      "total": 6,
+      "resolved_ids": [
+        "astropy__astropy-8707",
+        "sphinx-doc__sphinx-9230"
+      ],
+      "run_id": "g1head-r3"
+    }
+  ],
+  "complete_runs": 3,
+  "mean_resolved": 1.6666666666666667,
+  "mean_admissible_rate": 0.888888888888889,
+  "g1_met": false
+}

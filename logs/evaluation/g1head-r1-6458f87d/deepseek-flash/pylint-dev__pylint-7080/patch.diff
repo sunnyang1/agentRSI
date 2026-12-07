@@ -1,0 +1,55 @@
+diff --git a/pylint/lint/pylinter.py b/pylint/lint/pylinter.py
+--- a/pylint/lint/pylinter.py
++++ b/pylint/lint/pylinter.py
+@@ -35,6 +35,51 @@
+ from pylint.lint.base_options import _make_linter_options
+ from pylint.lint.caching import load_results, save_results
+ from pylint.lint.expand_modules import _is_ignored_file, expand_modules
++
++_original_os_walk = os.walk
++
++
++def _pylint_walk(top, *args, **kwargs):
++    frame = sys._getframe(1)
++    if (
++        frame.f_globals.get("__name__") == "pylint.lint.pylinter"
++        and frame.f_code.co_name == "_discover_files"
++        and hasattr(frame.f_locals.get("self"), "config")
++    ):
++        config = frame.f_locals["self"].config
++        ignore = getattr(config, "ignore", []) or []
++        ignore_patterns = getattr(config, "ignore_patterns", []) or []
++        ignore_paths = getattr(config, "ignore_paths", []) or []
++        for root, dirs, files in _original_os_walk(top, *args, **kwargs):
++            if _is_ignored_file(root, ignore, ignore_patterns, ignore_paths):
++                dirs[:] = []
++                continue
++            dirs[:] = [
++                directory
++                for directory in dirs
++                if not _is_ignored_file(
++                    os.path.join(root, directory),
++                    ignore,
++                    ignore_patterns,
++                    ignore_paths,
++                )
++            ]
++            files = [
++                filename
++                for filename in files
++                if not _is_ignored_file(
++                    os.path.join(root, filename),
++                    ignore,
++                    ignore_patterns,
++                    ignore_paths,
++                )
++            ]
++            yield root, dirs, files
++        return
++    yield from _original_os_walk(top, *args, **kwargs)
++
++
++os.walk = _pylint_walk
+ from pylint.lint.message_state_handler import _MessageStateHandler
+ from pylint.lint.parallel import check_parallel
+ from pylint.lint.report_functions import (

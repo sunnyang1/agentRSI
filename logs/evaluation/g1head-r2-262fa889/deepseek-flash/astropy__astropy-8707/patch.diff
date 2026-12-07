@@ -1,0 +1,45 @@
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -1283,3 +1283,15 @@
+     else:
+         strlen = _len % Card.length
+         return input + ' ' * (Card.length - strlen)
++
++
++_orig_card_fromstring = Card.fromstring
++
++
++def _decode_card_fromstring(cls, image):
++    if isinstance(image, (bytes, bytearray)):
++        image = image.decode('ascii')
++    return _orig_card_fromstring.__func__(cls, image)
++
++
++Card.fromstring = classmethod(_decode_card_fromstring)
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -37,6 +37,22 @@
+ __doctest_skip__ = ['Header', 'Header.*']
+ 
+ 
++def _decode_fromstring_bytes(cls):
++    _orig_fromstring = cls.fromstring
++
++    @classmethod
++    def fromstring(cls, data, sep=''):
++        if isinstance(data, (bytes, bytearray)):
++            data = data.decode('ascii')
++        if isinstance(sep, (bytes, bytearray)):
++            sep = sep.decode('ascii')
++        return _orig_fromstring.__func__(cls, data, sep)
++
++    cls.fromstring = fromstring
++    return cls
++
++
++@_decode_fromstring_bytes
+ class Header:
+     """
+     FITS header class.  This class exposes both a dict-like interface and a

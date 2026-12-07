@@ -1,0 +1,17 @@
+diff --git a/lib/matplotlib/cbook.py b/lib/matplotlib/cbook.py
+--- a/lib/matplotlib/cbook.py
++++ b/lib/matplotlib/cbook.py
+@@ -650,7 +650,12 @@
+             self.push(o)
+         return o
+ 
+-    def remove(self, o):
++class Grouper:
++    def __getstate__(self):
++        return {**vars(self), "_mapping": {}}
++
++    def __setstate__(self, state):
++        self.__dict__ = state
+         """
+         Remove *o* from the stack.
+ 

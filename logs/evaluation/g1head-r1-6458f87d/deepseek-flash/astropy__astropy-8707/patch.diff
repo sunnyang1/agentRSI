@@ -1,0 +1,50 @@
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -37,6 +37,21 @@
+ __doctest_skip__ = ['Header', 'Header.*']
+ 
+ 
++def _decode_bytes_fromstring(cls):
++    _fromstring = cls.fromstring.__func__
++
++    def fromstring(cls, *args, **kwargs):
++        if args and isinstance(args[0], bytes):
++            args = (args[0].decode('ascii'),) + args[1:]
++        elif isinstance(kwargs.get('data'), bytes):
++            kwargs['data'] = kwargs['data'].decode('ascii')
++        return _fromstring(cls, *args, **kwargs)
++
++    cls.fromstring = classmethod(fromstring)
++    return cls
++
++
++@_decode_bytes_fromstring
+ class Header:
+     """
+     FITS header class.  This class exposes both a dict-like interface and a
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -39,6 +39,21 @@
+ UNDEFINED = Undefined()
+ 
+ 
++def _decode_bytes_fromstring(cls):
++    _fromstring = cls.fromstring.__func__
++
++    def fromstring(cls, *args, **kwargs):
++        if args and isinstance(args[0], bytes):
++            args = (args[0].decode('ascii'),) + args[1:]
++        elif isinstance(kwargs.get('image'), bytes):
++            kwargs['image'] = kwargs['image'].decode('ascii')
++        return _fromstring(cls, *args, **kwargs)
++
++    cls.fromstring = classmethod(fromstring)
++    return cls
++
++
++@_decode_bytes_fromstring
+ class Card(_Verify):
+ 
+     length = CARD_LENGTH

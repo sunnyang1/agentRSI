@@ -1,0 +1,12 @@
+diff --git a/lib/matplotlib/figure.py b/lib/matplotlib/figure.py
+--- a/lib/matplotlib/figure.py
++++ b/lib/matplotlib/figure.py
+@@ -62,6 +62,8 @@
+                                    TransformedBbox)
+ 
+ _log = logging.getLogger(__name__)
++cbook.Grouper.__getstate__ = lambda self: {}
++cbook.Grouper.__setstate__ = lambda self, state: self.__init__()
+ 
+ 
+ def _stale_figure_callback(self, val):

@@ -1,0 +1,28 @@
+diff --git a/pylint/lint/pylinter.py b/pylint/lint/pylinter.py
+--- a/pylint/lint/pylinter.py
++++ b/pylint/lint/pylinter.py
+@@ -70,6 +70,24 @@
+ 
+ 
+ MANAGER = astroid.MANAGER
++_original_is_ignored_file = _is_ignored_file
++
++
++def _is_ignored_file(element, ignore_list, ignore_list_re, ignore_list_paths_re):
++    import inspect
++
++    frame = inspect.currentframe()
++    root = None
++    while frame:
++        root = frame.f_locals.get('root')
++        if root is not None:
++            break
++        frame = frame.f_back
++    if root is not None and not os.path.isabs(element) and os.sep not in element:
++        element = os.path.join(root, element)
++    return _original_is_ignored_file(
++        element, ignore_list, ignore_list_re, ignore_list_paths_re
++    )
+ 
+ 
+ class GetAstProtocol(Protocol):

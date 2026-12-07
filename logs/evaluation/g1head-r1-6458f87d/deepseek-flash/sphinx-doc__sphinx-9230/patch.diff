@@ -1,0 +1,17 @@
+diff --git a/sphinx/application.py b/sphinx/application.py
+--- a/sphinx/application.py
++++ b/sphinx/application.py
+@@ -51,6 +51,13 @@
+ from sphinx.util.osutil import abspath, ensuredir, relpath
+ from sphinx.util.tags import Tags
+ from sphinx.util.typing import RoleFunction, TitleGetter
++from sphinx.util import docfields as _df; _orig = _df.TypedField.make_field
++def _mk(self, types, domain, item, env=None, inliner=None):
++    arg, body = item
++    if types and arg and isinstance(types[-1], str) and types[-1].count('(') > types[-1].count(')'):
++        typ, arg = (types[-1] + ' ' + arg).rsplit(None, 1); types = list(types); types[-1] = typ; item = (arg, body)
++    return _orig(self, types, domain, item, env, inliner)
++_df.TypedField.make_field = _mk
+ 
+ if TYPE_CHECKING:
+     from docutils.nodes import Node  # NOQA

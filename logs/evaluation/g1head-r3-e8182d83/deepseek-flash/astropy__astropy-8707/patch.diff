@@ -1,0 +1,33 @@
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -1269,6 +1269,9 @@
+ def _pad(input):
+     """Pad blank space to the input string to be multiple of 80."""
+ 
++    if isinstance(input, bytes):
++        input = input.decode('ascii')
++
+     _len = len(input)
+     if _len == Card.length:
+         return input
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -37,7 +37,15 @@
+ __doctest_skip__ = ['Header', 'Header.*']
+ 
+ 
+-class Header:
++class _HeaderMeta(type):
++    def __new__(mcls, name, bases, ns):
++        if 'fromstring' in ns:
++            orig = ns['fromstring'].__func__
++            def fromstring(cls, data, *a, **k):
++                return orig(cls, decode_ascii(data) if isinstance(data, bytes) else data, *a, **k)
++            ns['fromstring'] = classmethod(fromstring)
++        return super().__new__(mcls, name, bases, ns)
++class Header(metaclass=_HeaderMeta):
+     """
+     FITS header class.  This class exposes both a dict-like interface and a
+     list-like interface to FITS headers.

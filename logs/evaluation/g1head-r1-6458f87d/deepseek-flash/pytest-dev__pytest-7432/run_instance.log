@@ -1,0 +1,380 @@
+2026-12-08 03:48:42,841 - INFO - Creating container for pytest-dev__pytest-7432...
+2026-12-08 03:48:42,939 - INFO - Container for pytest-dev__pytest-7432 created: 09fa16238d91bac3cf936e65dba9e6260a69bae34ff0575aa84b93e888f4656c
+2026-12-08 03:48:43,133 - INFO - Container for pytest-dev__pytest-7432 started: 09fa16238d91bac3cf936e65dba9e6260a69bae34ff0575aa84b93e888f4656c
+2026-12-08 03:48:43,138 - INFO - Intermediate patch for pytest-dev__pytest-7432 written to logs/evaluation/g1head-r1-6458f87d/deepseek-flash/pytest-dev__pytest-7432/patch.diff, now applying to container...
+2026-12-08 03:48:43,387 - INFO - >>>>> Applied Patch:
+Checking patch src/_pytest/skipping.py...
+Applied patch src/_pytest/skipping.py cleanly.
+
+2026-12-08 03:48:43,898 - INFO - Git diff before:
+diff --git a/src/_pytest/skipping.py b/src/_pytest/skipping.py
+index 7bd975e5a..f207bdffb 100644
+--- a/src/_pytest/skipping.py
++++ b/src/_pytest/skipping.py
+@@ -169,21 +169,17 @@ def evaluate_skip_marks(item: Item) -> Optional[Skip]:
+             reason = mark.kwargs.get("reason", "")
+             return Skip(reason)
+ 
+-        # If any of the conditions are true.
++        # If any of the conditions pass as true, skip the test.
+         for condition in conditions:
+             result, reason = evaluate_condition(item, mark, condition)
+             if result:
+                 return Skip(reason)
+ 
+     for mark in item.iter_markers(name="skip"):
+-        if "reason" in mark.kwargs:
+-            reason = mark.kwargs["reason"]
+-        elif mark.args:
+-            reason = mark.args[0]
+-        else:
+-            reason = "unconditional skip"
+-        return Skip(reason)
+-
++        try:
++            return Skip(reason=mark.kwargs["reason"])
++        except KeyError:
++            pass
+     return None
+ 
+ 
+@@ -194,7 +190,7 @@ class Xfail:
+     reason = attr.ib(type=str)
+     run = attr.ib(type=bool)
+     strict = attr.ib(type=bool)
+-    raises = attr.ib(type=Optional[Tuple["Type[BaseException]", ...]])
++    raises = attr.ib(type=Optional[Type[BaseException]])
+ 
+ 
+ def evaluate_xfail_marks(item: Item) -> Optional[Xfail]:
+@@ -213,7 +209,7 @@ def evaluate_xfail_marks(item: Item) -> Optional[Xfail]:
+             reason = mark.kwargs.get("reason", "")
+             return Xfail(reason, run, strict, raises)
+ 
+-        # If any of the conditions are true.
++        # If any of the conditions pass as true, fail the test.
+         for condition in conditions:
+             result, reason = evaluate_condition(item, mark, condition)
+             if result:
+@@ -222,93 +218,55 @@ def evaluate_xfail_marks(item: Item) -> Optional[Xfail]:
+     return None
+ 
+ 
+-# Whether skipped due to skip or skipif marks.
+-skipped_by_mark_key = StoreKey[bool]()
+-# Saves the xfail mark evaluation. Can be refreshed during call if None.
+-xfailed_key = StoreKey[Optional[Xfail]]()
+-unexpectedsuccess_key = StoreKey[str]()
++skipped_key = StoreKey["Skip"]()
++xfailed_key = StoreKey["Xfail"]()
+ 
+ 
+-@hookimpl(tryfirst=True)
+ def pytest_runtest_setup(item: Item) -> None:
+-    item._store[skipped_by_mark_key] = False
+-
+     skipped = evaluate_skip_marks(item)
+     if skipped:
+-        item._store[skipped_by_mark_key] = True
++        item._store[skipped_key] = skipped
+         skip(skipped.reason)
+ 
+-    if not item.config.option.runxfail:
+-        item._store[xfailed_key] = xfailed = evaluate_xfail_marks(item)
+-        if xfailed and not xfailed.run:
+-            xfail("[NOTRUN] " + xfailed.reason)
+-
++    item._store[xfailed_key] = xfailed = evaluate_xfail_marks(item)
++    if xfailed and not xfailed.run:
++        xfail("[NOTRUN] " + xfailed.reason)
+ 
+-@hookimpl(hookwrapper=True)
+-def pytest_runtest_call(item: Item) -> Generator[None, None, None]:
+-    xfailed = item._store.get(xfailed_key, None)
+-    if xfailed is None:
+-        item._store[xfailed_key] = xfailed = evaluate_xfail_marks(item)
+ 
+-    if not item.config.option.runxfail:
+-        if xfailed and not xfailed.run:
+-            xfail("[NOTRUN] " + xfailed.reason)
+-
+-    yield
+-
+-
+-@hookimpl(hookwrapper=True)
++@pytest.hookimpl(hookwrapper=True)
+ def pytest_runtest_makereport(item: Item, call: CallInfo[None]):
+     outcome = yield
+     rep = outcome.get_result()
+     xfailed = item._store.get(xfailed_key, None)
+-    # unittest special case, see setting of unexpectedsuccess_key
+-    if unexpectedsuccess_key in item._store and rep.when == "call":
+-        reason = item._store[unexpectedsuccess_key]
+-        if reason:
+-            rep.longrepr = "Unexpected success: {}".format(reason)
+-        else:
+-            rep.longrepr = "Unexpected success"
+-        rep.outcome = "failed"
+-    elif item.config.option.runxfail:
+-        pass  # don't interfere
+-    elif call.excinfo and isinstance(call.excinfo.value, xfail.Exception):
+-        assert call.excinfo.value.msg is not None
+-        rep.wasxfail = "reason: " + call.excinfo.value.msg
+-        rep.outcome = "skipped"
+-    elif not rep.skipped and xfailed:
++    if item.config.option.runxfail:
++        item._store[xfailed_key] = xfailed = evaluate_xfail_marks(item)
++    if xfailed and not item.config.option.runxfail and not xfailed.run:
++        xfail("[NOTRUN] " + xfailed.reason)
++
++    skipped = item._store.get(skipped_key, None)
++    if skipped is not None:
++        rep.longrepr = (item.location[0], item.location[1], skipped.reason)
++
++    if rep.skipped and xfailed:
+         if call.excinfo:
+-            raises = xfailed.raises
+-            if raises is not None and not isinstance(call.excinfo.value, raises):
+-                rep.outcome = "failed"
+-            else:
+-                rep.outcome = "skipped"
+-                rep.wasxfail = xfailed.reason
+-        elif call.when == "call":
+-            if xfailed.strict:
+-                rep.outcome = "failed"
+-                rep.longrepr = "[XPASS(strict)] " + xfailed.reason
+-            else:
+-                rep.outcome = "passed"
+-                rep.wasxfail = xfailed.reason
+-    elif (
+-        item._store.get(skipped_by_mark_key, True)
+-        and rep.skipped
+-        and type(rep.longrepr) is tuple
+-    ):
+-        # skipped by mark.skipif; change the location of the failure
+-        # to point to the item definition, otherwise it will display
+-        # the location of where the skip exception was raised within pytest
+-        _, _, reason = rep.longrepr
+-        filename, line = item.reportinfo()[:2]
+-        assert line is not None
+-        rep.longrepr = str(filename), line + 1, reason
+-
+-
+-def pytest_report_teststatus(report: BaseReport) -> Optional[Tuple[str, str, str]]:
+-    if hasattr(report, "wasxfail"):
+-        if report.skipped:
++            if call.excinfo.errisinstance(xfail.Exception):
++                rep.wasxfail = "reason: " + call.excinfo.value.msg
++            rep.outcome = "skipped"
++        elif item.config.option.runxfail:
++            rep.outcome = "skipped"
++        elif not rep.skipped and xfailed.run:
++            rep.outcome = "skipped"
++            rep.wasxfail = xfailed.reason
++    elif rep.passed and xfailed is not None and not xfailed.strict:
++        rep.outcome = "passed"
++        rep.wasxfail = xfailed.reason
++    return rep
++
++
++def pytest_report_teststatus(report):
++    if report.skipped:
++        if hasattr(report, "wasxfail"):
+             return "xfailed", "x", "XFAIL"
+-        elif report.passed:
+-            return "xpassed", "X", "XPASS"
+-    return None
++        return "skipped", "s", "SKIPPED"
++    elif report.passed and hasattr(report, "wasxfail"):
++        return "xpassed", "X", "XPASS"
+2026-12-08 03:48:43,903 - INFO - Eval script for pytest-dev__pytest-7432 written to logs/evaluation/g1head-r1-6458f87d/deepseek-flash/pytest-dev__pytest-7432/eval.sh; copying to container...
+2026-12-08 03:48:52,293 - INFO - Test runtime: 8.28 seconds
+2026-12-08 03:48:52,296 - INFO - Test output for pytest-dev__pytest-7432 written to logs/evaluation/g1head-r1-6458f87d/deepseek-flash/pytest-dev__pytest-7432/test_output.txt
+2026-12-08 03:48:52,368 - INFO - Git diff after:
+diff --git a/src/_pytest/skipping.py b/src/_pytest/skipping.py
+index 7bd975e5a..f207bdffb 100644
+--- a/src/_pytest/skipping.py
++++ b/src/_pytest/skipping.py
+@@ -169,21 +169,17 @@ def evaluate_skip_marks(item: Item) -> Optional[Skip]:
+             reason = mark.kwargs.get("reason", "")
+             return Skip(reason)
+ 
+-        # If any of the conditions are true.
++        # If any of the conditions pass as true, skip the test.
+         for condition in conditions:
+             result, reason = evaluate_condition(item, mark, condition)
+             if result:
+                 return Skip(reason)
+ 
+     for mark in item.iter_markers(name="skip"):
+-        if "reason" in mark.kwargs:
+-            reason = mark.kwargs["reason"]
+-        elif mark.args:
+-            reason = mark.args[0]
+-        else:
+-            reason = "unconditional skip"
+-        return Skip(reason)
+-
++        try:
++            return Skip(reason=mark.kwargs["reason"])
++        except KeyError:
++            pass
+     return None
+ 
+ 
+@@ -194,7 +190,7 @@ class Xfail:
+     reason = attr.ib(type=str)
+     run = attr.ib(type=bool)
+     strict = attr.ib(type=bool)
+-    raises = attr.ib(type=Optional[Tuple["Type[BaseException]", ...]])
++    raises = attr.ib(type=Optional[Type[BaseException]])
+ 
+ 
+ def evaluate_xfail_marks(item: Item) -> Optional[Xfail]:
+@@ -213,7 +209,7 @@ def evaluate_xfail_marks(item: Item) -> Optional[Xfail]:
+             reason = mark.kwargs.get("reason", "")
+             return Xfail(reason, run, strict, raises)
+ 
+-        # If any of the conditions are true.
++        # If any of the conditions pass as true, fail the test.
+         for condition in conditions:
+             result, reason = evaluate_condition(item, mark, condition)
+             if result:
+@@ -222,93 +218,55 @@ def evaluate_xfail_marks(item: Item) -> Optional[Xfail]:
+     return None
+ 
+ 
+-# Whether skipped due to skip or skipif marks.
+-skipped_by_mark_key = StoreKey[bool]()
+-# Saves the xfail mark evaluation. Can be refreshed during call if None.
+-xfailed_key = StoreKey[Optional[Xfail]]()
+-unexpectedsuccess_key = StoreKey[str]()
++skipped_key = StoreKey["Skip"]()
++xfailed_key = StoreKey["Xfail"]()
+ 
+ 
+-@hookimpl(tryfirst=True)
+ def pytest_runtest_setup(item: Item) -> None:
+-    item._store[skipped_by_mark_key] = False
+-
+     skipped = evaluate_skip_marks(item)
+     if skipped:
+-        item._store[skipped_by_mark_key] = True
++        item._store[skipped_key] = skipped
+         skip(skipped.reason)
+ 
+-    if not item.config.option.runxfail:
+-        item._store[xfailed_key] = xfailed = evaluate_xfail_marks(item)
+-        if xfailed and not xfailed.run:
+-            xfail("[NOTRUN] " + xfailed.reason)
+-
++    item._store[xfailed_key] = xfailed = evaluate_xfail_marks(item)
++    if xfailed and not xfailed.run:
++        xfail("[NOTRUN] " + xfailed.reason)
+ 
+-@hookimpl(hookwrapper=True)
+-def pytest_runtest_call(item: Item) -> Generator[None, None, None]:
+-    xfailed = item._store.get(xfailed_key, None)
+-    if xfailed is None:
+-        item._store[xfailed_key] = xfailed = evaluate_xfail_marks(item)
+ 
+-    if not item.config.option.runxfail:
+-        if xfailed and not xfailed.run:
+-            xfail("[NOTRUN] " + xfailed.reason)
+-
+-    yield
+-
+-
+-@hookimpl(hookwrapper=True)
++@pytest.hookimpl(hookwrapper=True)
+ def pytest_runtest_makereport(item: Item, call: CallInfo[None]):
+     outcome = yield
+     rep = outcome.get_result()
+     xfailed = item._store.get(xfailed_key, None)
+-    # unittest special case, see setting of unexpectedsuccess_key
+-    if unexpectedsuccess_key in item._store and rep.when == "call":
+-        reason = item._store[unexpectedsuccess_key]
+-        if reason:
+-            rep.longrepr = "Unexpected success: {}".format(reason)
+-        else:
+-            rep.longrepr = "Unexpected success"
+-        rep.outcome = "failed"
+-    elif item.config.option.runxfail:
+-        pass  # don't interfere
+-    elif call.excinfo and isinstance(call.excinfo.value, xfail.Exception):
+-        assert call.excinfo.value.msg is not None
+-        rep.wasxfail = "reason: " + call.excinfo.value.msg
+-        rep.outcome = "skipped"
+-    elif not rep.skipped and xfailed:
++    if item.config.option.runxfail:
++        item._store[xfailed_key] = xfailed = evaluate_xfail_marks(item)
++    if xfailed and not item.config.option.runxfail and not xfailed.run:
++        xfail("[NOTRUN] " + xfailed.reason)
++
++    skipped = item._store.get(skipped_key, None)
++    if skipped is not None:
++        rep.longrepr = (item.location[0], item.location[1], skipped.reason)
++
++    if rep.skipped and xfailed:
+         if call.excinfo:
+-            raises = xfailed.raises
+-            if raises is not None and not isinstance(call.excinfo.value, raises):
+-                rep.outcome = "failed"
+-            else:
+-                rep.outcome = "skipped"
+-                rep.wasxfail = xfailed.reason
+-        elif call.when == "call":
+-            if xfailed.strict:
+-                rep.outcome = "failed"
+-                rep.longrepr = "[XPASS(strict)] " + xfailed.reason
+-            else:
+-                rep.outcome = "passed"
+-                rep.wasxfail = xfailed.reason
+-    elif (
+-        item._store.get(skipped_by_mark_key, True)
+-        and rep.skipped
+-        and type(rep.longrepr) is tuple
+-    ):
+-        # skipped by mark.skipif; change the location of the failure
+-        # to point to the item definition, otherwise it will display
+-        # the location of where the skip exception was raised within pytest
+-        _, _, reason = rep.longrepr
+-        filename, line = item.reportinfo()[:2]
+-        assert line is not None
+-        rep.longrepr = str(filename), line + 1, reason
+-
+-
+-def pytest_report_teststatus(report: BaseReport) -> Optional[Tuple[str, str, str]]:
+-    if hasattr(report, "wasxfail"):
+-        if report.skipped:
++            if call.excinfo.errisinstance(xfail.Exception):
++                rep.wasxfail = "reason: " + call.excinfo.value.msg
++            rep.outcome = "skipped"
++        elif item.config.option.runxfail:
++            rep.outcome = "skipped"
++        elif not rep.skipped and xfailed.run:
++            rep.outcome = "skipped"
++            rep.wasxfail = xfailed.reason
++    elif rep.passed and xfailed is not None and not xfailed.strict:
++        rep.outcome = "passed"
++        rep.wasxfail = xfailed.reason
++    return rep
++
++
++def pytest_report_teststatus(report):
++    if report.skipped:
++        if hasattr(report, "wasxfail"):
+             return "xfailed", "x", "XFAIL"
+-        elif report.passed:
+-            return "xpassed", "X", "XPASS"
+-    return None
++        return "skipped", "s", "SKIPPED"
++    elif report.passed and hasattr(report, "wasxfail"):
++        return "xpassed", "X", "XPASS"
+2026-12-08 03:48:52,369 - INFO - Grading answer for pytest-dev__pytest-7432...
+2026-12-08 03:48:52,377 - INFO - report: {'pytest-dev__pytest-7432': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': False, 'resolved': False, 'infra_failure': False}}
+Result for pytest-dev__pytest-7432: resolved: False
+2026-12-08 03:48:52,381 - INFO - Attempting to stop container sweb.eval.pytest-dev__pytest-7432.g1head-r1-6458f87d...
+2026-12-08 03:49:07,736 - INFO - Container sweb.eval.pytest-dev__pytest-7432.g1head-r1-6458f87d stopped successfully.
+2026-12-08 03:49:07,737 - INFO - Attempting to remove container sweb.eval.pytest-dev__pytest-7432.g1head-r1-6458f87d...
+2026-12-08 03:49:07,826 - INFO - Container sweb.eval.pytest-dev__pytest-7432.g1head-r1-6458f87d removed successfully.

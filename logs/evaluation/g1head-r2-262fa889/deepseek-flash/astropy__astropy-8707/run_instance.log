@@ -1,0 +1,116 @@
+2026-12-08 04:29:47,723 - INFO - Creating container for astropy__astropy-8707...
+2026-12-08 04:29:47,870 - INFO - Container for astropy__astropy-8707 created: f435145679be90f82e3899a7878681518cb5c8b89399d88c9ec0ea6a9baa774c
+2026-12-08 04:29:48,222 - INFO - Container for astropy__astropy-8707 started: f435145679be90f82e3899a7878681518cb5c8b89399d88c9ec0ea6a9baa774c
+2026-12-08 04:29:48,226 - INFO - Intermediate patch for astropy__astropy-8707 written to logs/evaluation/g1head-r2-262fa889/deepseek-flash/astropy__astropy-8707/patch.diff, now applying to container...
+2026-12-08 04:29:48,453 - INFO - >>>>> Applied Patch:
+Checking patch astropy/io/fits/card.py...
+Checking patch astropy/io/fits/header.py...
+Applied patch astropy/io/fits/card.py cleanly.
+Applied patch astropy/io/fits/header.py cleanly.
+
+2026-12-08 04:29:49,730 - INFO - Git diff before:
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+index 8c1ac5d73..1a60eace0 100644
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -1283,3 +1283,15 @@ def _pad(input):
+     else:
+         strlen = _len % Card.length
+         return input + ' ' * (Card.length - strlen)
++
++
++_orig_card_fromstring = Card.fromstring
++
++
++def _decode_card_fromstring(cls, image):
++    if isinstance(image, (bytes, bytearray)):
++        image = image.decode('ascii')
++    return _orig_card_fromstring.__func__(cls, image)
++
++
++Card.fromstring = classmethod(_decode_card_fromstring)
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+index ad07e6d52..44df61037 100644
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -37,6 +37,22 @@ END_CARD = 'END' + ' ' * 77
+ __doctest_skip__ = ['Header', 'Header.*']
+ 
+ 
++def _decode_fromstring_bytes(cls):
++    _orig_fromstring = cls.fromstring
++
++    @classmethod
++    def fromstring(cls, data, sep=''):
++        if isinstance(data, (bytes, bytearray)):
++            data = data.decode('ascii')
++        if isinstance(sep, (bytes, bytearray)):
++            sep = sep.decode('ascii')
++        return _orig_fromstring.__func__(cls, data, sep)
++
++    cls.fromstring = fromstring
++    return cls
++
++
++@_decode_fromstring_bytes
+ class Header:
+     """
+     FITS header class.  This class exposes both a dict-like interface and a
+2026-12-08 04:29:49,736 - INFO - Eval script for astropy__astropy-8707 written to logs/evaluation/g1head-r2-262fa889/deepseek-flash/astropy__astropy-8707/eval.sh; copying to container...
+2026-12-08 04:30:20,517 - INFO - Test runtime: 30.68 seconds
+2026-12-08 04:30:20,528 - INFO - Test output for astropy__astropy-8707 written to logs/evaluation/g1head-r2-262fa889/deepseek-flash/astropy__astropy-8707/test_output.txt
+2026-12-08 04:30:20,692 - INFO - Git diff after:
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+index 8c1ac5d73..1a60eace0 100644
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -1283,3 +1283,15 @@ def _pad(input):
+     else:
+         strlen = _len % Card.length
+         return input + ' ' * (Card.length - strlen)
++
++
++_orig_card_fromstring = Card.fromstring
++
++
++def _decode_card_fromstring(cls, image):
++    if isinstance(image, (bytes, bytearray)):
++        image = image.decode('ascii')
++    return _orig_card_fromstring.__func__(cls, image)
++
++
++Card.fromstring = classmethod(_decode_card_fromstring)
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+index ad07e6d52..44df61037 100644
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -37,6 +37,22 @@ END_CARD = 'END' + ' ' * 77
+ __doctest_skip__ = ['Header', 'Header.*']
+ 
+ 
++def _decode_fromstring_bytes(cls):
++    _orig_fromstring = cls.fromstring
++
++    @classmethod
++    def fromstring(cls, data, sep=''):
++        if isinstance(data, (bytes, bytearray)):
++            data = data.decode('ascii')
++        if isinstance(sep, (bytes, bytearray)):
++            sep = sep.decode('ascii')
++        return _orig_fromstring.__func__(cls, data, sep)
++
++    cls.fromstring = fromstring
++    return cls
++
++
++@_decode_fromstring_bytes
+ class Header:
+     """
+     FITS header class.  This class exposes both a dict-like interface and a
+2026-12-08 04:30:20,694 - INFO - Grading answer for astropy__astropy-8707...
+2026-12-08 04:30:20,706 - INFO - report: {'astropy__astropy-8707': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': ['astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_card_from_bytes'], 'failure': []}, 'PASS_TO_PASS': {'success': ['astropy/io/fits/tests/test_header.py::test_shallow_copy', 'astropy/io/fits/tests/test_header.py::test_init_with_header', 'astropy/io/fits/tests/test_header.py::test_init_with_dict', 'astropy/io/fits/tests/test_header.py::test_init_with_ordereddict', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_rename_keyword', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_card_constructor_default_args', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_string_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_boolean_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_long_integer_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_floating_point_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_complex_value_card'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for astropy__astropy-8707: resolved: True
+2026-12-08 04:30:20,711 - INFO - Attempting to stop container sweb.eval.astropy__astropy-8707.g1head-r2-262fa889...
+2026-12-08 04:30:36,448 - INFO - Container sweb.eval.astropy__astropy-8707.g1head-r2-262fa889 stopped successfully.
+2026-12-08 04:30:36,449 - INFO - Attempting to remove container sweb.eval.astropy__astropy-8707.g1head-r2-262fa889...
+2026-12-08 04:30:36,620 - INFO - Container sweb.eval.astropy__astropy-8707.g1head-r2-262fa889 removed successfully.
