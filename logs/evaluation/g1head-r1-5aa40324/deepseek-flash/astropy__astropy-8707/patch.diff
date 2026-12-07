@@ -1,0 +1,14 @@
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -1283,3 +1283,10 @@
+     else:
+         strlen = _len % Card.length
+         return input + ' ' * (Card.length - strlen)
++
++_pad_orig = type(_pad)(_pad.__code__, _pad.__globals__, _pad.__name__)
++def _new_pad(input):
++    return _pad_orig(input.decode('ascii') if isinstance(input, bytes) else input)
++_pad.__code__ = _new_pad.__code__
++_orig = Card.fromstring.__func__
++Card.fromstring = classmethod(lambda cls, image: _orig(cls, image.decode('ascii') if isinstance(image, bytes) else image))

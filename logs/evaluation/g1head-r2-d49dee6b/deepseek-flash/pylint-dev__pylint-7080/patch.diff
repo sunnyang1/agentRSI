@@ -1,0 +1,18 @@
+diff --git a/pylint/lint/pylinter.py b/pylint/lint/pylinter.py
+--- a/pylint/lint/pylinter.py
++++ b/pylint/lint/pylinter.py
+@@ -523,6 +523,14 @@
+ 
+     def get_checkers(self) -> list[BaseChecker]:
+         """Return all available checkers as an ordered list."""
++        self._discover_files = lambda files_or_modules: (
++            filepath
++            for filepath in type(self)._discover_files(self, files_or_modules)
++            if not any(
++                pattern.match(filepath)
++                for pattern in self.config.ignore_paths or []
++            )
++        )
+         return sorted(c for _checkers in self._checkers.values() for c in _checkers)
+ 
+     def get_checker_names(self) -> list[str]:

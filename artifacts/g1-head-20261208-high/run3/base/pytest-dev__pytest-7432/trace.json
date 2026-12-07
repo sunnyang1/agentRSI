@@ -1,0 +1,103 @@
+{
+  "status": "model_prediction_generated_not_officially_evaluated",
+  "scaffold": "realfix-scaffold-v3",
+  "task": {
+    "instance_id": "pytest-dev__pytest-7432",
+    "repo": "pytest-dev/pytest",
+    "problem_statement": "skipping: --runxfail breaks pytest.mark.skip location reporting\npytest versions: 5.4.x, current master\r\n\r\nWhen `@pytest.mark.skip`/`skipif` marks are used to skip a test, for example\r\n\r\n```py\r\nimport pytest\r\n@pytest.mark.skip\r\ndef test_skip_location() -> None:\r\n    assert 0\r\n```\r\n\r\nthe expected skip location reported should point to the item itself, and this is indeed what happens when running with `pytest -rs`:\r\n\r\n```\r\nSKIPPED [1] test_it.py:3: unconditional skip\r\n```\r\n\r\nHowever, adding `pytest -rs --runxfail` breaks this:\r\n\r\n```\r\nSKIPPED [1] src/_pytest/skipping.py:238: unconditional skip\r\n```\r\n\r\nThe `--runxfail` is only about xfail and should not affect this at all.\r\n\r\n---\r\n\r\nHint: the bug is in `src/_pytest/skipping.py`, the `pytest_runtest_makereport` hook.",
+    "base_commit": "e6e300e729dd33956e5448d8be9a0b1540b4e53a",
+    "split": "dev"
+  },
+  "search": {
+    "arm": "base",
+    "final_patch": "diff --git a/src/_pytest/skipping.py b/src/_pytest/skipping.py\n--- a/src/_pytest/skipping.py\n+++ b/src/_pytest/skipping.py\n@@ -291,7 +291,7 @@\n             else:\n                 rep.outcome = \"passed\"\n                 rep.wasxfail = xfailed.reason\n-    elif (\n+    if (\n         item._store.get(skipped_by_mark_key, True)\n         and rep.skipped\n         and type(rep.longrepr) is tuple\n",
+    "candidates": [
+      {
+        "candidate_id": "candidate-0",
+        "patch": "",
+        "parent_id": null,
+        "generation": 0,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "REJECTED BEFORE SANDBOX: edits to src/_pytest/skipping.py produce invalid Python syntax at line 262: invalid syntax; return a complete replacement",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-1",
+        "patch": "",
+        "parent_id": null,
+        "generation": 1,
+        "evaluation": {
+          "admissible": false,
+          "failed_tests": 0,
+          "error_tests": 1,
+          "feedback": "REJECTED BEFORE SANDBOX: edits to src/_pytest/skipping.py produce invalid Python syntax at line 285: expected an indented block after 'else' statement on line 284; return a complete replacement",
+          "protected_paths": []
+        }
+      },
+      {
+        "candidate_id": "candidate-2",
+        "patch": "diff --git a/src/_pytest/skipping.py b/src/_pytest/skipping.py\n--- a/src/_pytest/skipping.py\n+++ b/src/_pytest/skipping.py\n@@ -291,7 +291,7 @@\n             else:\n                 rep.outcome = \"passed\"\n                 rep.wasxfail = xfailed.reason\n-    elif (\n+    if (\n         item._store.get(skipped_by_mark_key, True)\n         and rep.skipped\n         and type(rep.longrepr) is tuple\n",
+        "parent_id": null,
+        "generation": 2,
+        "evaluation": {
+          "admissible": true,
+          "failed_tests": 0,
+          "error_tests": 0,
+          "feedback": "Base candidate not executed during generation; official evaluation required.",
+          "protected_paths": []
+        }
+      }
+    ],
+    "incumbent_id": null,
+    "archive_ids": [],
+    "promotions": [],
+    "rejections": [
+      {
+        "candidate_id": "candidate-0",
+        "reason": "inadmissible"
+      },
+      {
+        "candidate_id": "candidate-1",
+        "reason": "inadmissible"
+      }
+    ]
+  },
+  "patch_pipeline": {
+    "scaffold": "realfix-scaffold-v3",
+    "normalizer": "realfix-patch-normalize-v1",
+    "applicability_gate": "realfix-applicability-gate-v2",
+    "repository_checked": true,
+    "edit_errors": 2,
+    "gate_stats": {
+      "checked": 1,
+      "invalid_diff": 0,
+      "protected": 0,
+      "path_missing": 0,
+      "strict_mismatch": 0,
+      "passed": 1
+    },
+    "smoke_check": "not_configured",
+    "smoke_stats": {
+      "checked": 0,
+      "passed": 0,
+      "rejected": 0,
+      "inconclusive": 0,
+      "import_checked": 0,
+      "import_passed": 0,
+      "import_rejected": 0,
+      "import_inconclusive": 0,
+      "test_checked": 0,
+      "test_passed": 0,
+      "test_rejected": 0,
+      "test_inconclusive": 0,
+      "total_seconds": 0.0,
+      "import_seconds": 0.0,
+      "test_seconds": 0.0
+    }
+  },
+  "official_evaluation": "not_run"
+}

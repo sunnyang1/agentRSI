@@ -1,0 +1,17 @@
+diff --git a/pylint/lint/pylinter.py b/pylint/lint/pylinter.py
+--- a/pylint/lint/pylinter.py
++++ b/pylint/lint/pylinter.py
+@@ -510,6 +510,13 @@
+ 
+         Error mode: enable only errors; no reports, no persistent.
+         """
++        if not hasattr(self, "_orig_discover_files"):
++            self._orig_discover_files = self._discover_files
++            def _discover_files(files_or_modules):
++                for filepath in self._orig_discover_files(files_or_modules):
++                    if os.path.isdir(filepath) or not _is_ignored_file(filepath, self.config.ignore, self.config.ignore_patterns, self.config.ignore_paths):
++                        yield filepath
++            self._discover_files = _discover_files
+         if not self._error_mode:
+             return
+ 

@@ -1,0 +1,5 @@
+{
+  "instance_id": "astropy__astropy-8707",
+  "model_name_or_path": "deepseek-flash",
+  "model_patch": "diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py\n--- a/astropy/io/fits/card.py\n+++ b/astropy/io/fits/card.py\n@@ -1283,3 +1283,10 @@\n     else:\n         strlen = _len % Card.length\n         return input + ' ' * (Card.length - strlen)\n+\n+_pad_orig = type(_pad)(_pad.__code__, _pad.__globals__, _pad.__name__)\n+def _new_pad(input):\n+    return _pad_orig(input.decode('ascii') if isinstance(input, bytes) else input)\n+_pad.__code__ = _new_pad.__code__\n+_orig = Card.fromstring.__func__\n+Card.fromstring = classmethod(lambda cls, image: _orig(cls, image.decode('ascii') if isinstance(image, bytes) else image))\n"
+}

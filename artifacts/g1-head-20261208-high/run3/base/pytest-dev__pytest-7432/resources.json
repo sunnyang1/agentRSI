@@ -1,0 +1,35 @@
+{
+  "model_calls": 3,
+  "prompt_tokens": 46482,
+  "completion_tokens": 130930,
+  "total_tokens": 177412,
+  "model_wall_time_ms": 518312.4,
+  "wall_time_ms": 518810.165,
+  "cost_usd": null,
+  "budget_exceeded": false,
+  "budget_caps": {
+    "token_budget": 300000,
+    "model_call_budget": 12
+  },
+  "call_records": [
+    {
+      "prompt_tokens": 15442,
+      "completion_tokens": 36598,
+      "total_tokens": 52040,
+      "model_wall_time_ms": 153628.466
+    },
+    {
+      "prompt_tokens": 15514,
+      "completion_tokens": 36012,
+      "total_tokens": 51526,
+      "model_wall_time_ms": 146539.889
+    },
+    {
+      "prompt_tokens": 15526,
+      "completion_tokens": 58320,
+      "total_tokens": 73846,
+      "model_wall_time_ms": 218144.045
+    }
+  ],
+  "budget_semantics": "Equal caps do not imply equal consumption. Base retries only after pre-execution rejections and stops at the first admissible candidate; compare the actual calls, tokens, wall time, and cost recorded for every arm."
+}

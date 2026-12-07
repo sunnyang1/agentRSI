@@ -1,0 +1,22 @@
+diff --git a/lib/matplotlib/figure.py b/lib/matplotlib/figure.py
+--- a/lib/matplotlib/figure.py
++++ b/lib/matplotlib/figure.py
+@@ -380,6 +380,18 @@
+         setattr(self, info['name'], suplab)
+         self.stale = True
+         return suplab
++
++    def _grouper_getstate(self):
++        return {"groups": [list(group) for group in self if group]}
++
++    def _grouper_setstate(self, state):
++        self.__init__()
++        for group in state["groups"]:
++            if group:
++                self.join(*group)
++
++    cbook.Grouper.__getstate__ = _grouper_getstate
++    cbook.Grouper.__setstate__ = _grouper_setstate
+ 
+     @_docstring.Substitution(x0=0.5, y0=0.98, name='suptitle', ha='center',
+                              va='top', rc='title')

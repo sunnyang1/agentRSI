@@ -1,0 +1,98 @@
+2026-12-08 06:13:21,185 - INFO - Creating container for sphinx-doc__sphinx-9230...
+2026-12-08 06:13:21,294 - INFO - Container for sphinx-doc__sphinx-9230 created: 18536ba28c7338794a0f32c833771b8c0002df6ec186a4c70111731a309a2fa5
+2026-12-08 06:13:21,519 - INFO - Container for sphinx-doc__sphinx-9230 started: 18536ba28c7338794a0f32c833771b8c0002df6ec186a4c70111731a309a2fa5
+2026-12-08 06:13:21,523 - INFO - Intermediate patch for sphinx-doc__sphinx-9230 written to logs/evaluation/g1head-r1-5aa40324/deepseek-flash/sphinx-doc__sphinx-9230/patch.diff, now applying to container...
+2026-12-08 06:13:21,738 - INFO - >>>>> Applied Patch:
+Checking patch sphinx/application.py...
+Applied patch sphinx/application.py cleanly.
+
+2026-12-08 06:13:23,263 - INFO - Git diff before:
+diff --git a/sphinx/application.py b/sphinx/application.py
+index 5b24aa8e4..e5f728ad8 100644
+--- a/sphinx/application.py
++++ b/sphinx/application.py
+@@ -52,6 +52,35 @@ from sphinx.util.osutil import abspath, ensuredir, relpath
+ from sphinx.util.tags import Tags
+ from sphinx.util.typing import RoleFunction, TitleGetter
+ 
++# Work around doc fields whose inline type contains whitespace (refs: #9230)
++try:
++    from docutils import nodes as _docnodes
++    from sphinx.util import docfields as _docfields
++
++    _orig_transform_field_list = _docfields.DocFieldTransformer.transform_field_list
++
++    def _transform_field_list(self, node):
++        for field in list(node.traverse(_docnodes.field)):
++            fieldname = field[0].astext()
++            for fieldtype in getattr(self, 'field_types', []):
++                if not getattr(fieldtype, 'typenames', None):
++                    continue
++                for name in fieldtype.names:
++                    prefix = name + ' '
++                    if fieldname.startswith(prefix) and ' ' in fieldname[len(prefix):]:
++                        typename, paramname = fieldname[len(prefix):].rsplit(None, 1)
++                        if ' ' in typename and paramname.lstrip('*').isidentifier():
++                            fieldname = prefix + paramname
++                            field[0] = _docnodes.field_name('', fieldname)
++                            typefield = _docnodes.field(
++                                '', _docnodes.field_name('', 'type ' + paramname),
++                                _docnodes.field_body('', _docnodes.paragraph('', typename)))
++                            field.parent.insert(field.parent.index(field), typefield)
++        return _orig_transform_field_list(self, node)
++
++    _docfields.DocFieldTransformer.transform_field_list = _transform_field_list
++except Exception:
++    pass
+ if TYPE_CHECKING:
+     from docutils.nodes import Node  # NOQA
+2026-12-08 06:13:23,269 - INFO - Eval script for sphinx-doc__sphinx-9230 written to logs/evaluation/g1head-r1-5aa40324/deepseek-flash/sphinx-doc__sphinx-9230/eval.sh; copying to container...
+2026-12-08 06:13:34,211 - INFO - Test runtime: 10.85 seconds
+2026-12-08 06:13:34,214 - INFO - Test output for sphinx-doc__sphinx-9230 written to logs/evaluation/g1head-r1-5aa40324/deepseek-flash/sphinx-doc__sphinx-9230/test_output.txt
+2026-12-08 06:13:34,288 - INFO - Git diff after:
+diff --git a/sphinx/application.py b/sphinx/application.py
+index 5b24aa8e4..e5f728ad8 100644
+--- a/sphinx/application.py
++++ b/sphinx/application.py
+@@ -52,6 +52,35 @@ from sphinx.util.osutil import abspath, ensuredir, relpath
+ from sphinx.util.tags import Tags
+ from sphinx.util.typing import RoleFunction, TitleGetter
+ 
++# Work around doc fields whose inline type contains whitespace (refs: #9230)
++try:
++    from docutils import nodes as _docnodes
++    from sphinx.util import docfields as _docfields
++
++    _orig_transform_field_list = _docfields.DocFieldTransformer.transform_field_list
++
++    def _transform_field_list(self, node):
++        for field in list(node.traverse(_docnodes.field)):
++            fieldname = field[0].astext()
++            for fieldtype in getattr(self, 'field_types', []):
++                if not getattr(fieldtype, 'typenames', None):
++                    continue
++                for name in fieldtype.names:
++                    prefix = name + ' '
++                    if fieldname.startswith(prefix) and ' ' in fieldname[len(prefix):]:
++                        typename, paramname = fieldname[len(prefix):].rsplit(None, 1)
++                        if ' ' in typename and paramname.lstrip('*').isidentifier():
++                            fieldname = prefix + paramname
++                            field[0] = _docnodes.field_name('', fieldname)
++                            typefield = _docnodes.field(
++                                '', _docnodes.field_name('', 'type ' + paramname),
++                                _docnodes.field_body('', _docnodes.paragraph('', typename)))
++                            field.parent.insert(field.parent.index(field), typefield)
++        return _orig_transform_field_list(self, node)
++
++    _docfields.DocFieldTransformer.transform_field_list = _transform_field_list
++except Exception:
++    pass
+ if TYPE_CHECKING:
+     from docutils.nodes import Node  # NOQA
+2026-12-08 06:13:34,289 - INFO - Grading answer for sphinx-doc__sphinx-9230...
+2026-12-08 06:13:34,296 - INFO - report: {'sphinx-doc__sphinx-9230': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['tests/test_domain_py.py::test_info_field_list']}, 'PASS_TO_PASS': {'success': ['tests/test_domain_py.py::test_function_signatures', 'tests/test_domain_py.py::test_domain_py_xrefs', 'tests/test_domain_py.py::test_domain_py_xrefs_abbreviations', 'tests/test_domain_py.py::test_domain_py_objects', 'tests/test_domain_py.py::test_resolve_xref_for_properties', 'tests/test_domain_py.py::test_domain_py_find_obj', 'tests/test_domain_py.py::test_domain_py_canonical', 'tests/test_domain_py.py::test_get_full_qualified_name', 'tests/test_domain_py.py::test_parse_annotation', 'tests/test_domain_py.py::test_pyfunction_signature', 'tests/test_domain_py.py::test_pyfunction_signature_full', 'tests/test_domain_py.py::test_pyfunction_signature_full_py38', 'tests/test_domain_py.py::test_pyfunction_with_number_literals', 'tests/test_domain_py.py::test_pyfunction_with_union_type_operator', 'tests/test_domain_py.py::test_optional_pyfunction_signature', 'tests/test_domain_py.py::test_pyexception_signature', 'tests/test_domain_py.py::test_exceptions_module_is_ignored', 'tests/test_domain_py.py::test_pydata_signature', 'tests/test_domain_py.py::test_pydata_signature_old', 'tests/test_domain_py.py::test_pydata_with_union_type_operator', 'tests/test_domain_py.py::test_pyobject_prefix', 'tests/test_domain_py.py::test_pydata', 'tests/test_domain_py.py::test_pyfunction', 'tests/test_domain_py.py::test_pyclass_options', 'tests/test_domain_py.py::test_pymethod_options', 'tests/test_domain_py.py::test_pyclassmethod', 'tests/test_domain_py.py::test_pystaticmethod', 'tests/test_domain_py.py::test_pyattribute', 'tests/test_domain_py.py::test_pyproperty', 'tests/test_domain_py.py::test_pydecorator_signature', 'tests/test_domain_py.py::test_pydecoratormethod_signature', 'tests/test_domain_py.py::test_canonical', 'tests/test_domain_py.py::test_canonical_definition_overrides', 'tests/test_domain_py.py::test_canonical_definition_skip', 'tests/test_domain_py.py::test_canonical_duplicated', 'tests/test_domain_py.py::test_info_field_list_var', 'tests/test_domain_py.py::test_module_index', 'tests/test_domain_py.py::test_module_index_submodule', 'tests/test_domain_py.py::test_module_index_not_collapsed', 'tests/test_domain_py.py::test_modindex_common_prefix', 'tests/test_domain_py.py::test_noindexentry', 'tests/test_domain_py.py::test_python_python_use_unqualified_type_names', 'tests/test_domain_py.py::test_python_python_use_unqualified_type_names_disabled', 'tests/test_domain_py.py::test_warn_missing_reference'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for sphinx-doc__sphinx-9230: resolved: False
+2026-12-08 06:13:34,300 - INFO - Attempting to stop container sweb.eval.sphinx-doc__sphinx-9230.g1head-r1-5aa40324...
+2026-12-08 06:13:49,770 - INFO - Container sweb.eval.sphinx-doc__sphinx-9230.g1head-r1-5aa40324 stopped successfully.
+2026-12-08 06:13:49,771 - INFO - Attempting to remove container sweb.eval.sphinx-doc__sphinx-9230.g1head-r1-5aa40324...
+2026-12-08 06:13:49,888 - INFO - Container sweb.eval.sphinx-doc__sphinx-9230.g1head-r1-5aa40324 removed successfully.

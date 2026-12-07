@@ -1,0 +1,54 @@
+{
+    "total_instances": 6,
+    "submitted_instances": 6,
+    "completed_instances": 6,
+    "resolved_instances": 3,
+    "unresolved_instances": 3,
+    "infra_failure_instances": 0,
+    "ambiguous_failure_instances": 0,
+    "empty_patch_instances": 0,
+    "error_instances": 0,
+    "completed_ids": [
+        "astropy__astropy-8707",
+        "matplotlib__matplotlib-25332",
+        "pylint-dev__pylint-7080",
+        "pytest-dev__pytest-7432",
+        "sphinx-doc__sphinx-9230",
+        "sympy__sympy-13798"
+    ],
+    "incomplete_ids": [],
+    "empty_patch_ids": [],
+    "submitted_ids": [
+        "astropy__astropy-8707",
+        "matplotlib__matplotlib-25332",
+        "pylint-dev__pylint-7080",
+        "pytest-dev__pytest-7432",
+        "sphinx-doc__sphinx-9230",
+        "sympy__sympy-13798"
+    ],
+    "resolved_ids": [
+        "astropy__astropy-8707",
+        "pylint-dev__pylint-7080",
+        "pytest-dev__pytest-7432"
+    ],
+    "unresolved_ids": [
+        "matplotlib__matplotlib-25332",
+        "sphinx-doc__sphinx-9230",
+        "sympy__sympy-13798"
+    ],
+    "infra_failure_ids": [],
+    "ambiguous_failure_ids": [],
+    "failure_reasons": {},
+    "error_ids": [],
+    "schema_version": 2,
+    "unstopped_instances": 0,
+    "unstopped_containers": [],
+    "unremoved_images": [
+        "swebench/sweb.eval.x86_64.astropy_1776_astropy-8707:latest",
+        "swebench/sweb.eval.x86_64.matplotlib_1776_matplotlib-25332:latest",
+        "swebench/sweb.eval.x86_64.pylint-dev_1776_pylint-7080:latest",
+        "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-7432:latest",
+        "swebench/sweb.eval.x86_64.sphinx-doc_1776_sphinx-9230:latest",
+        "swebench/sweb.eval.x86_64.sympy_1776_sympy-13798:latest"
+    ]
+}

@@ -1,0 +1,50 @@
+2026-12-08 06:11:43,008 - INFO - Creating container for astropy__astropy-8707...
+2026-12-08 06:11:43,148 - INFO - Container for astropy__astropy-8707 created: f97105ff6559f900a4f2fe04d96682e1bb27137414b9a25ef58cd18856aaa2d2
+2026-12-08 06:11:43,459 - INFO - Container for astropy__astropy-8707 started: f97105ff6559f900a4f2fe04d96682e1bb27137414b9a25ef58cd18856aaa2d2
+2026-12-08 06:11:43,464 - INFO - Intermediate patch for astropy__astropy-8707 written to logs/evaluation/g1head-r1-5aa40324/deepseek-flash/astropy__astropy-8707/patch.diff, now applying to container...
+2026-12-08 06:11:43,710 - INFO - >>>>> Applied Patch:
+Checking patch astropy/io/fits/card.py...
+Applied patch astropy/io/fits/card.py cleanly.
+
+2026-12-08 06:11:44,996 - INFO - Git diff before:
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+index 8c1ac5d73..db079dfb2 100644
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -1283,3 +1283,10 @@ def _pad(input):
+     else:
+         strlen = _len % Card.length
+         return input + ' ' * (Card.length - strlen)
++
++_pad_orig = type(_pad)(_pad.__code__, _pad.__globals__, _pad.__name__)
++def _new_pad(input):
++    return _pad_orig(input.decode('ascii') if isinstance(input, bytes) else input)
++_pad.__code__ = _new_pad.__code__
++_orig = Card.fromstring.__func__
++Card.fromstring = classmethod(lambda cls, image: _orig(cls, image.decode('ascii') if isinstance(image, bytes) else image))
+2026-12-08 06:11:45,000 - INFO - Eval script for astropy__astropy-8707 written to logs/evaluation/g1head-r1-5aa40324/deepseek-flash/astropy__astropy-8707/eval.sh; copying to container...
+2026-12-08 06:12:18,139 - INFO - Test runtime: 33.04 seconds
+2026-12-08 06:12:18,155 - INFO - Test output for astropy__astropy-8707 written to logs/evaluation/g1head-r1-5aa40324/deepseek-flash/astropy__astropy-8707/test_output.txt
+2026-12-08 06:12:18,407 - INFO - Git diff after:
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+index 8c1ac5d73..db079dfb2 100644
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -1283,3 +1283,10 @@ def _pad(input):
+     else:
+         strlen = _len % Card.length
+         return input + ' ' * (Card.length - strlen)
++
++_pad_orig = type(_pad)(_pad.__code__, _pad.__globals__, _pad.__name__)
++def _new_pad(input):
++    return _pad_orig(input.decode('ascii') if isinstance(input, bytes) else input)
++_pad.__code__ = _new_pad.__code__
++_orig = Card.fromstring.__func__
++Card.fromstring = classmethod(lambda cls, image: _orig(cls, image.decode('ascii') if isinstance(image, bytes) else image))
+2026-12-08 06:12:18,408 - INFO - Grading answer for astropy__astropy-8707...
+2026-12-08 06:12:18,427 - INFO - report: {'astropy__astropy-8707': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': ['astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_card_from_bytes'], 'failure': []}, 'PASS_TO_PASS': {'success': ['astropy/io/fits/tests/test_header.py::test_shallow_copy', 'astropy/io/fits/tests/test_header.py::test_init_with_header', 'astropy/io/fits/tests/test_header.py::test_init_with_dict', 'astropy/io/fits/tests/test_header.py::test_init_with_ordereddict', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_rename_keyword', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_card_constructor_default_args', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_string_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_boolean_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_long_integer_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_floating_point_value_card', 'astropy/io/fits/tests/test_header.py::TestHeaderFunctions::test_complex_value_card'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for astropy__astropy-8707: resolved: True
+2026-12-08 06:12:18,433 - INFO - Attempting to stop container sweb.eval.astropy__astropy-8707.g1head-r1-5aa40324...
+2026-12-08 06:12:34,237 - INFO - Container sweb.eval.astropy__astropy-8707.g1head-r1-5aa40324 stopped successfully.
+2026-12-08 06:12:34,240 - INFO - Attempting to remove container sweb.eval.astropy__astropy-8707.g1head-r1-5aa40324...
+2026-12-08 06:12:34,431 - INFO - Container sweb.eval.astropy__astropy-8707.g1head-r1-5aa40324 removed successfully.

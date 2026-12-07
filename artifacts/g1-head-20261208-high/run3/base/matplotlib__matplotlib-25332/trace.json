@@ -1,0 +1,68 @@
+{
+  "status": "model_prediction_generated_not_officially_evaluated",
+  "scaffold": "realfix-scaffold-v3",
+  "task": {
+    "instance_id": "matplotlib__matplotlib-25332",
+    "repo": "matplotlib/matplotlib",
+    "problem_statement": "[Bug]: Unable to pickle figure with aligned labels\n### Bug summary\r\n\r\n Unable to pickle figure after calling `align_labels()`\r\n\r\n### Code for reproduction\r\n\r\n```python\r\nimport matplotlib.pyplot as plt\r\nimport pickle\r\n\r\nfig = plt.figure()\r\nax1 = fig.add_subplot(211)\r\nax2 = fig.add_subplot(212)\r\ntime=[0,1,2,3,4]\r\nspeed=[40000,4300,4500,4700,4800]\r\nacc=[10,11,12,13,14]\r\nax1.plot(time,speed)\r\nax1.set_ylabel('speed')\r\nax2.plot(time,acc)\r\nax2.set_ylabel('acc')\r\n\r\nfig.align_labels() ##pickling works after removing this line \r\n\r\npickle.dumps(fig)\r\nplt.show()\r\n```\r\n\r\n\r\n### Actual outcome\r\n```\r\nalign.py\", line 16\r\npickle.dumps(fig)\r\nTypeError: cannot pickle 'weakref.ReferenceType' object\r\n```\r\n### Expected outcome\r\n\r\nPickling successful\r\n\r\n### Additional information\r\n\r\n_No response_\r\n\r\n### Operating system\r\n\r\nWindows\r\n\r\n### Matplotlib Version\r\n\r\n3.7.0\r\n\r\n### Matplotlib Backend\r\n\r\n_No response_\r\n\r\n### Python version\r\n\r\n_No response_\r\n\r\n### Jupyter version\r\n\r\n_No response_\r\n\r\n### Installation\r\n\r\nNone",
+    "base_commit": "66ba515e671638971bd11a34cff12c107a437e0b",
+    "split": "dev"
+  },
+  "search": {
+    "arm": "base",
+    "final_patch": "diff --git a/lib/matplotlib/__init__.py b/lib/matplotlib/__init__.py\n--- a/lib/matplotlib/__init__.py\n+++ b/lib/matplotlib/__init__.py\n@@ -1473,6 +1473,12 @@\n \n \n _log.debug('interactive is %s', is_interactive())\n+def _grouper_getstate(self):\n+    return {**self.__dict__, \"_mapping\": dict(self._mapping)}\n+def _grouper_setstate(self, state):\n+    self.__dict__.update(state)\n+cbook.Grouper.__getstate__ = _grouper_getstate\n+cbook.Grouper.__setstate__ = _grouper_setstate\n _log.debug('platform is %s', sys.platform)\n \n \n",
+    "candidates": [
+      {
+        "candidate_id": "candidate-0",
+        "patch": "diff --git a/lib/matplotlib/__init__.py b/lib/matplotlib/__init__.py\n--- a/lib/matplotlib/__init__.py\n+++ b/lib/matplotlib/__init__.py\n@@ -1473,6 +1473,12 @@\n \n \n _log.debug('interactive is %s', is_interactive())\n+def _grouper_getstate(self):\n+    return {**self.__dict__, \"_mapping\": dict(self._mapping)}\n+def _grouper_setstate(self, state):\n+    self.__dict__.update(state)\n+cbook.Grouper.__getstate__ = _grouper_getstate\n+cbook.Grouper.__setstate__ = _grouper_setstate\n _log.debug('platform is %s', sys.platform)\n \n \n",
+        "parent_id": null,
+        "generation": 0,
+        "evaluation": {
+          "admissible": true,
+          "failed_tests": 0,
+          "error_tests": 0,
+          "feedback": "Base candidate not executed during generation; official evaluation required.",
+          "protected_paths": []
+        }
+      }
+    ],
+    "incumbent_id": null,
+    "archive_ids": [],
+    "promotions": [],
+    "rejections": []
+  },
+  "patch_pipeline": {
+    "scaffold": "realfix-scaffold-v3",
+    "normalizer": "realfix-patch-normalize-v1",
+    "applicability_gate": "realfix-applicability-gate-v2",
+    "repository_checked": true,
+    "edit_errors": 0,
+    "gate_stats": {
+      "checked": 1,
+      "invalid_diff": 0,
+      "protected": 0,
+      "path_missing": 0,
+      "strict_mismatch": 0,
+      "passed": 1
+    },
+    "smoke_check": "not_configured",
+    "smoke_stats": {
+      "checked": 0,
+      "passed": 0,
+      "rejected": 0,
+      "inconclusive": 0,
+      "import_checked": 0,
+      "import_passed": 0,
+      "import_rejected": 0,
+      "import_inconclusive": 0,
+      "test_checked": 0,
+      "test_passed": 0,
+      "test_rejected": 0,
+      "test_inconclusive": 0,
+      "total_seconds": 0.0,
+      "import_seconds": 0.0,
+      "test_seconds": 0.0
+    }
+  },
+  "official_evaluation": "not_run"
+}

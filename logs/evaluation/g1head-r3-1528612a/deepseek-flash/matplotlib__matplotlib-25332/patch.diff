@@ -1,0 +1,16 @@
+diff --git a/lib/matplotlib/__init__.py b/lib/matplotlib/__init__.py
+--- a/lib/matplotlib/__init__.py
++++ b/lib/matplotlib/__init__.py
+@@ -1473,6 +1473,12 @@
+ 
+ 
+ _log.debug('interactive is %s', is_interactive())
++def _grouper_getstate(self):
++    return {**self.__dict__, "_mapping": dict(self._mapping)}
++def _grouper_setstate(self, state):
++    self.__dict__.update(state)
++cbook.Grouper.__getstate__ = _grouper_getstate
++cbook.Grouper.__setstate__ = _grouper_setstate
+ _log.debug('platform is %s', sys.platform)
+ 
+ 

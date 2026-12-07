@@ -70,6 +70,8 @@ artifacts/*
 !artifacts/deepseek-v3-think-dev/
 !artifacts/deepseek-v3-pro-dev/
 !artifacts/deepseek-v3-arms/
+!artifacts/g1-head-20261208-high/
+!artifacts/predictions/g1-head-20261208-high/
 !artifacts/heldout/
 !artifacts/pilot/
 artifacts/repositories/

@@ -1,0 +1,43 @@
+{
+  "runs": [
+    {
+      "run": 1,
+      "resolved": 3,
+      "admissible": 6,
+      "total": 6,
+      "resolved_ids": [
+        "astropy__astropy-8707",
+        "matplotlib__matplotlib-25332",
+        "pytest-dev__pytest-7432"
+      ],
+      "run_id": "g1head-r1"
+    },
+    {
+      "run": 2,
+      "resolved": 2,
+      "admissible": 6,
+      "total": 6,
+      "resolved_ids": [
+        "astropy__astropy-8707",
+        "matplotlib__matplotlib-25332"
+      ],
+      "run_id": "g1head-r2"
+    },
+    {
+      "run": 3,
+      "resolved": 3,
+      "admissible": 6,
+      "total": 6,
+      "resolved_ids": [
+        "astropy__astropy-8707",
+        "pylint-dev__pylint-7080",
+        "pytest-dev__pytest-7432"
+      ],
+      "run_id": "g1head-r3"
+    }
+  ],
+  "complete_runs": 3,
+  "mean_resolved": 2.6666666666666665,
+  "mean_admissible_rate": 1.0,
+  "g1_met": true
+}

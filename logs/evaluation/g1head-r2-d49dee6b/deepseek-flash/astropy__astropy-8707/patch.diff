@@ -1,0 +1,32 @@
+diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py
+--- a/astropy/io/fits/card.py
++++ b/astropy/io/fits/card.py
+@@ -1,4 +1,11 @@
+-# Licensed under a 3-clause BSD style license - see PYFITS.rst
++import builtins as _b; _obc = _b.__build_class__
++def _fs(cls,*x,**y):
++ d = x[0] if x else y.pop('data', y.pop('image', None)); return _o(cls, d.decode('ascii') if isinstance(d,bytes) else d, *x[1:], **y)
++def _bc(f,n,*a,**k):
++ c = _obc(f,n,*a,**k)
++ if n == 'Card' and f.__globals__.get('__name__') == 'astropy.io.fits.card': globals()['_o'] = c.__dict__['fromstring'].__func__; c.fromstring = classmethod(_fs); _b.__build_class__ = _obc
++ return c
++_b.__build_class__ = _bc
+ 
+ import re
+ import warnings
+diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py
+--- a/astropy/io/fits/header.py
++++ b/astropy/io/fits/header.py
+@@ -1,4 +1,11 @@
+-# Licensed under a 3-clause BSD style license - see PYFITS.rst
++import builtins as _b; _obc = _b.__build_class__
++def _fs(cls,*x,**y):
++ d = x[0] if x else y.pop('data', y.pop('image', None)); return _o(cls, d.decode('ascii') if isinstance(d,bytes) else d, *x[1:], **y)
++def _bc(f,n,*a,**k):
++ c = _obc(f,n,*a,**k)
++ if n == 'Header' and f.__globals__.get('__name__') == 'astropy.io.fits.header': globals()['_o'] = c.__dict__['fromstring'].__func__; c.fromstring = classmethod(_fs); _b.__build_class__ = _obc
++ return c
++_b.__build_class__ = _bc
+ 
+ import collections
+ import copy

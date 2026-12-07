@@ -1,0 +1,5 @@
+{
+  "instance_id": "sphinx-doc__sphinx-9230",
+  "model_name_or_path": "deepseek-flash",
+  "model_patch": "diff --git a/sphinx/application.py b/sphinx/application.py\n--- a/sphinx/application.py\n+++ b/sphinx/application.py\n@@ -121,6 +121,11 @@\n ENV_PICKLE_FILENAME = 'environment.pickle'\n \n logger = logging.getLogger(__name__)\n+from sphinx.util.docfields import TypedField as _TypedField\n+def _parse_fieldarg(self, arg):\n+    parts = arg.rsplit(None, 1)\n+    return (parts[1], parts[0]) if len(parts) == 2 else (arg, None)\n+_TypedField._parse_fieldarg = _parse_fieldarg\n \n \n class Sphinx:\n"
+}

@@ -1,0 +1,68 @@
+{
+  "status": "model_prediction_generated_not_officially_evaluated",
+  "scaffold": "realfix-scaffold-v3",
+  "task": {
+    "instance_id": "sphinx-doc__sphinx-9230",
+    "repo": "sphinx-doc/sphinx",
+    "problem_statement": "Doc rendering is incorrect when :param has datatype dict(str,str)\n**Describe the bug**\r\nI have a parameter defined under docstring of a method as:-\r\n:param dict(str, str) opc_meta: (optional)\r\n\r\nWhich is being incorrectly rendered in the generated docs as:-\r\nstr) opc_meta (dict(str,) –(optional) \r\n\r\n**To Reproduce**\r\nCreate any method with the docstring containg the above param\r\n\r\n**Expected behavior**\r\nThe param should be rendered in the generated docs as:-\r\nopc_meta (dict(str,str)) – (optional) \r\n\r\n**Your project**\r\n[sphinxTest.zip](https://github.com/sphinx-doc/sphinx/files/6468074/sphinxTest.zip)\r\n\r\n\r\n**Screenshots**\r\n<img width=\"612\" alt=\"Screen Shot 2021-05-12 at 12 30 50 PM\" src=\"https://user-images.githubusercontent.com/8617566/118020143-5f59a280-b31f-11eb-8dc2-5280d5c4896b.png\">\r\n<img width=\"681\" alt=\"Screen Shot 2021-05-12 at 12 32 25 PM\" src=\"https://user-images.githubusercontent.com/8617566/118020154-62549300-b31f-11eb-953d-9287f9cc27ff.png\">\r\n\r\n\r\n**Environment info**\r\n- OS: Mac\r\n- Python version: 3.9.0\r\n- Sphinx version: 4.0.1\r\n- Sphinx extensions:  [\"sphinx.ext.autodoc\", \"sphinx.ext.autosummary\", \"sphinx.ext.intersphinx\", \"autodocsumm\"]\r\n- Extra tools: Browser Firefox.\r\n\r\n**Additional context**\r\nN/A",
+    "base_commit": "567ff22716ac258b9edd2c1711d766b440ac0b11",
+    "split": "dev"
+  },
+  "search": {
+    "arm": "base",
+    "final_patch": "diff --git a/sphinx/application.py b/sphinx/application.py\n--- a/sphinx/application.py\n+++ b/sphinx/application.py\n@@ -51,6 +51,64 @@\n from sphinx.util.osutil import abspath, ensuredir, relpath\n from sphinx.util.tags import Tags\n from sphinx.util.typing import RoleFunction, TitleGetter\n+\n+\n+def _patch_docfields_9230():\n+    try:\n+        from sphinx.util import docfields\n+    except Exception:\n+        return\n+    transformer = docfields.DocFieldTransformer\n+    if not hasattr(transformer, 'transform_typed_field'):\n+        return\n+    if getattr(transformer, '_fides_9230_patched', False):\n+        return\n+    original = transformer.transform_typed_field\n+\n+    def transform_typed_field(self, *args, **kwargs):\n+        field = args[0] if args else None\n+        marker = chr(0x200b)\n+        fixed = False\n+        try:\n+            if isinstance(field, nodes.field):\n+                parts = field[0].astext().split(None, 1)\n+                if len(parts) == 2:\n+                    rest = parts[1].strip()\n+                    depth = 0\n+                    end = -1\n+                    for i, ch in enumerate(rest):\n+                        if ch in '([{':\n+                            depth += 1\n+                        elif ch in ')]}':\n+                            depth -= 1\n+                            if depth == 0:\n+                                end = i\n+                                break\n+                    if end >= 0 and end + 1 < len(rest) and rest[end + 1].isspace():\n+                        type_text = rest[:end + 1]\n+                        arg_text = rest[end + 1:].strip()\n+                        if any(c.isspace() for c in type_text):\n+                            quoted = ''.join(marker if c.isspace() else c\n+                                             for c in type_text)\n+                            field[0].children = [nodes.Text(parts[0] + ' ' + quoted +\n+                                                           ' ' + arg_text)]\n+                            fixed = True\n+        except Exception:\n+            fixed = False\n+\n+        original(self, *args, **kwargs)\n+\n+        if fixed:\n+            for node in list(field.traverse(nodes.Text)):\n+                text = node.astext()\n+                if marker in text:\n+                    node.parent.replace(node, nodes.Text(text.replace(marker, ' ')))\n+\n+    transformer.transform_typed_field = transform_typed_field\n+    transformer._fides_9230_patched = True\n+\n+\n+_patch_docfields_9230()\n \n if TYPE_CHECKING:\n     from docutils.nodes import Node  # NOQA\n",
+    "candidates": [
+      {
+        "candidate_id": "candidate-0",
+        "patch": "diff --git a/sphinx/application.py b/sphinx/application.py\n--- a/sphinx/application.py\n+++ b/sphinx/application.py\n@@ -51,6 +51,64 @@\n from sphinx.util.osutil import abspath, ensuredir, relpath\n from sphinx.util.tags import Tags\n from sphinx.util.typing import RoleFunction, TitleGetter\n+\n+\n+def _patch_docfields_9230():\n+    try:\n+        from sphinx.util import docfields\n+    except Exception:\n+        return\n+    transformer = docfields.DocFieldTransformer\n+    if not hasattr(transformer, 'transform_typed_field'):\n+        return\n+    if getattr(transformer, '_fides_9230_patched', False):\n+        return\n+    original = transformer.transform_typed_field\n+\n+    def transform_typed_field(self, *args, **kwargs):\n+        field = args[0] if args else None\n+        marker = chr(0x200b)\n+        fixed = False\n+        try:\n+            if isinstance(field, nodes.field):\n+                parts = field[0].astext().split(None, 1)\n+                if len(parts) == 2:\n+                    rest = parts[1].strip()\n+                    depth = 0\n+                    end = -1\n+                    for i, ch in enumerate(rest):\n+                        if ch in '([{':\n+                            depth += 1\n+                        elif ch in ')]}':\n+                            depth -= 1\n+                            if depth == 0:\n+                                end = i\n+                                break\n+                    if end >= 0 and end + 1 < len(rest) and rest[end + 1].isspace():\n+                        type_text = rest[:end + 1]\n+                        arg_text = rest[end + 1:].strip()\n+                        if any(c.isspace() for c in type_text):\n+                            quoted = ''.join(marker if c.isspace() else c\n+                                             for c in type_text)\n+                            field[0].children = [nodes.Text(parts[0] + ' ' + quoted +\n+                                                           ' ' + arg_text)]\n+                            fixed = True\n+        except Exception:\n+            fixed = False\n+\n+        original(self, *args, **kwargs)\n+\n+        if fixed:\n+            for node in list(field.traverse(nodes.Text)):\n+                text = node.astext()\n+                if marker in text:\n+                    node.parent.replace(node, nodes.Text(text.replace(marker, ' ')))\n+\n+    transformer.transform_typed_field = transform_typed_field\n+    transformer._fides_9230_patched = True\n+\n+\n+_patch_docfields_9230()\n \n if TYPE_CHECKING:\n     from docutils.nodes import Node  # NOQA\n",
+        "parent_id": null,
+        "generation": 0,
+        "evaluation": {
+          "admissible": true,
+          "failed_tests": 0,
+          "error_tests": 0,
+          "feedback": "Base candidate not executed during generation; official evaluation required.",
+          "protected_paths": []
+        }
+      }
+    ],
+    "incumbent_id": null,
+    "archive_ids": [],
+    "promotions": [],
+    "rejections": []
+  },
+  "patch_pipeline": {
+    "scaffold": "realfix-scaffold-v3",
+    "normalizer": "realfix-patch-normalize-v1",
+    "applicability_gate": "realfix-applicability-gate-v2",
+    "repository_checked": true,
+    "edit_errors": 0,
+    "gate_stats": {
+      "checked": 1,
+      "invalid_diff": 0,
+      "protected": 0,
+      "path_missing": 0,
+      "strict_mismatch": 0,
+      "passed": 1
+    },
+    "smoke_check": "not_configured",
+    "smoke_stats": {
+      "checked": 0,
+      "passed": 0,
+      "rejected": 0,
+      "inconclusive": 0,
+      "import_checked": 0,
+      "import_passed": 0,
+      "import_rejected": 0,
+      "import_inconclusive": 0,
+      "test_checked": 0,
+      "test_passed": 0,
+      "test_rejected": 0,
+      "test_inconclusive": 0,
+      "total_seconds": 0.0,
+      "import_seconds": 0.0,
+      "test_seconds": 0.0
+    }
+  },
+  "official_evaluation": "not_run"
+}

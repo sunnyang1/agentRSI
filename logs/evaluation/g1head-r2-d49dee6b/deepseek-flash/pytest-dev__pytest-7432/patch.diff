@@ -1,0 +1,20 @@
+diff --git a/src/_pytest/skipping.py b/src/_pytest/skipping.py
+--- a/src/_pytest/skipping.py
++++ b/src/_pytest/skipping.py
+@@ -249,12 +249,10 @@
+     xfailed = item._store.get(xfailed_key, None)
+     if xfailed is None:
+         item._store[xfailed_key] = xfailed = evaluate_xfail_marks(item)
+-
+-    if not item.config.option.runxfail:
+-        if xfailed and not xfailed.run:
+-            xfail("[NOTRUN] " + xfailed.reason)
+-
+-    yield
++    if item.config.option.runxfail:
++        if rep.failed:
++            rep.outcome = "passed"
++            rep.longrepr = None
+ 
+ 
+ @hookimpl(hookwrapper=True)

@@ -1,0 +1,5 @@
+{
+  "instance_id": "matplotlib__matplotlib-25332",
+  "model_name_or_path": "deepseek-flash",
+  "model_patch": "diff --git a/lib/matplotlib/__init__.py b/lib/matplotlib/__init__.py\n--- a/lib/matplotlib/__init__.py\n+++ b/lib/matplotlib/__init__.py\n@@ -1473,6 +1473,12 @@\n \n \n _log.debug('interactive is %s', is_interactive())\n+def _grouper_getstate(self):\n+    return {**self.__dict__, \"_mapping\": dict(self._mapping)}\n+def _grouper_setstate(self, state):\n+    self.__dict__.update(state)\n+cbook.Grouper.__getstate__ = _grouper_getstate\n+cbook.Grouper.__setstate__ = _grouper_setstate\n _log.debug('platform is %s', sys.platform)\n \n \n"
+}

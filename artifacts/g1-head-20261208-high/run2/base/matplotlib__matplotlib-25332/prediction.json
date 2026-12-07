@@ -1,0 +1,5 @@
+{
+  "instance_id": "matplotlib__matplotlib-25332",
+  "model_name_or_path": "deepseek-flash",
+  "model_patch": "diff --git a/lib/matplotlib/cbook.py b/lib/matplotlib/cbook.py\n--- a/lib/matplotlib/cbook.py\n+++ b/lib/matplotlib/cbook.py\n@@ -20,8 +20,24 @@\n import traceback\n import types\n import weakref\n+import copyreg\n \n import numpy as np\n+\n+\n+def _pickle_weakref(ref):\n+    obj = ref()\n+    if obj is None:\n+        raise TypeError(\"cannot pickle dead weakref\")\n+    return weakref.ref, (obj,)\n+\n+\n+def _pickle_weakkeydict(wkd):\n+    return weakref.WeakKeyDictionary, (dict(wkd),)\n+\n+\n+copyreg.pickle(weakref.ReferenceType, _pickle_weakref)\n+copyreg.pickle(weakref.WeakKeyDictionary, _pickle_weakkeydict)\n \n import matplotlib\n from matplotlib import _api, _c_internal_utils\n"
+}

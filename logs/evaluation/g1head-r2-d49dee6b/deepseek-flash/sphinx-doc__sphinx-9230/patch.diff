@@ -1,0 +1,15 @@
+diff --git a/sphinx/application.py b/sphinx/application.py
+--- a/sphinx/application.py
++++ b/sphinx/application.py
+@@ -121,6 +121,11 @@
+ ENV_PICKLE_FILENAME = 'environment.pickle'
+ 
+ logger = logging.getLogger(__name__)
++from sphinx.util.docfields import TypedField as _TypedField
++def _parse_fieldarg(self, arg):
++    parts = arg.rsplit(None, 1)
++    return (parts[1], parts[0]) if len(parts) == 2 else (arg, None)
++_TypedField._parse_fieldarg = _parse_fieldarg
+ 
+ 
+ class Sphinx:
