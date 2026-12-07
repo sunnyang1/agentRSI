@@ -190,6 +190,32 @@ def test_generate_returns_fields_raw_json_and_stable_decoding():
     assert "never-log-this-secret" not in repr(client)
 
 
+def test_generate_per_call_reasoning_effort_overrides_configured():
+    sdk = FakeSDK(FakeResponse(), FakeResponse())
+    client = OpenAICompatibleClient(
+        model="model-x",
+        reasoning_effort="max",
+        client=sdk,
+    )
+    messages = [{"role": "user", "content": "Fix the bug."}]
+
+    client.generate(messages, seed=1)
+    client.generate(messages, seed=2, reasoning_effort="low")
+
+    assert sdk.completions.calls[0]["reasoning_effort"] == "max"
+    assert sdk.completions.calls[1]["reasoning_effort"] == "low"
+
+
+def test_generate_rejects_invalid_per_call_reasoning_effort():
+    sdk = FakeSDK(FakeResponse())
+    client = OpenAICompatibleClient(model="model-x", client=sdk)
+    messages = [{"role": "user", "content": "Fix the bug."}]
+
+    with pytest.raises(RealFixError, match="reasoning_effort"):
+        client.generate(messages, seed=1, reasoning_effort="medium")
+    assert sdk.completions.calls == []
+
+
 def test_production_sdk_is_lazy_and_receives_connection_settings(monkeypatch):
     sdk = FakeSDK(FakeResponse())
     constructor_calls = []

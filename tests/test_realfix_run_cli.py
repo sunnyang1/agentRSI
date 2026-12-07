@@ -126,7 +126,7 @@ def test_offline_single_dev_cli_generation_is_not_an_official_eval(tmp_path, mon
         def __init__(self, **kwargs):
             self.kwargs = kwargs
 
-        def generate(self, messages, *, seed, max_tokens=None):
+        def generate(self, messages, *, seed, max_tokens=None, reasoning_effort=None):
             return ModelReply(
                 text=patch,
                 usage=ModelUsage(prompt_tokens=5, completion_tokens=7, total_tokens=12),
@@ -188,7 +188,7 @@ def _stub_generation(tmp_path, monkeypatch):
         def __init__(self, **kwargs):
             pass
 
-        def generate(self, messages, *, seed, max_tokens=None):
+        def generate(self, messages, *, seed, max_tokens=None, reasoning_effort=None):
             from experiments.realfix_model import ModelReply, ModelUsage
 
             return ModelReply(

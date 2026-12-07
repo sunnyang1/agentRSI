@@ -122,11 +122,22 @@ class OpenAICompatibleClient:
         messages: Sequence[Mapping[str, Any]],
         seed: int,
         max_tokens: int | None = None,
+        reasoning_effort: str | None = None,
     ) -> ModelReply:
-        """Generate one reply and require complete, internally consistent provider usage."""
+        """Generate one reply and require complete, internally consistent provider usage.
+
+        ``reasoning_effort`` overrides the client's configured effort for this
+        call only; ``None`` keeps the configured effort.
+        """
         completion_limit = (
             self.max_tokens if max_tokens is None else _positive_integer(max_tokens, "max_tokens")
         )
+        if reasoning_effort is None:
+            effort = self.reasoning_effort
+        elif reasoning_effort in {"low", "high", "max"}:
+            effort = reasoning_effort
+        else:
+            raise RealFixError("reasoning_effort must be one of low, high, max")
         options: dict[str, Any] = {
             "model": self.model,
             "messages": list(messages),
@@ -137,8 +148,8 @@ class OpenAICompatibleClient:
         }
         if self.extra_body is not None:
             options["extra_body"] = self.extra_body
-        if self.reasoning_effort is not None:
-            options["reasoning_effort"] = self.reasoning_effort
+        if effort is not None:
+            options["reasoning_effort"] = effort
         response = self._create_with_retries(options)
 
         try:

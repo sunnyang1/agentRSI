@@ -23,8 +23,40 @@ from experiments.realfix_smoke import SMOKE_VERSION, SmokeCheckEvaluator, SmokeS
 SCAFFOLD_VERSION = "realfix-scaffold-v3"
 PATCH_PIPELINE_VERSION = "realfix-patch-normalize-v1"
 MAX_OUTPUT_TOKENS = 4096
+# A call that starts with less than this many tokens left cannot emit a
+# usable structured-edit patch (a minimal patch is roughly 1-3k tokens),
+# so the search stops instead of spending the remainder on a call that
+# is guaranteed to truncate. Cost hygiene only: the observed doomed last
+# call (pytest-7432 r3) started with 8,165 tokens left, so this gate
+# alone would not have saved any of the three rerun tasks.
+MIN_REMAINING_TOKENS = 4096
 _TASK_FIELDS = ("instance_id", "repo", "problem_statement", "base_commit", "split")
 _SAFE_INSTANCE_ID = re.compile(r"^[A-Za-z0-9_.-]+$")
+
+_REASONING_LADDER = {"max": "high", "high": "low", "low": "low"}
+
+
+def _step_down_reasoning(effort: str | None) -> str | None:
+    """Drop one reasoning rung after a length-truncated call.
+
+    Reasoning tokens count toward the per-call output cap, so a call that
+    ends with finish_reason=length spent its whole output on reasoning
+    and emitted no patch. The next generation reasons less, leaving
+    output budget for the edit itself. Unknown or unset efforts pass
+    through unchanged.
+    """
+    return _REASONING_LADDER.get(effort, effort)
+
+
+def _finish_reason(raw_response: Any) -> str | None:
+    """Return the first choice's finish reason, or None when it is absent."""
+    if not isinstance(raw_response, dict):
+        return None
+    choices = raw_response.get("choices")
+    if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+        return None
+    reason = choices[0].get("finish_reason")
+    return reason if isinstance(reason, str) else None
 
 
 class SandboxInfraError(RealFixError):
@@ -206,6 +238,10 @@ class RealFixTaskRunner:
         last_feedback: str | None = None
         pending_edit_error: str | None = None
         edit_errors = 0
+        # Reasoning effort for the next call. It starts at the model's
+        # configured effort and steps down only after a length-truncated
+        # call, so a task that succeeds on the first attempt is unaffected.
+        reasoning_effort = getattr(self.model, "reasoning_effort", None)
         sandbox_evaluator = evaluator
 
         def evaluate(patch: str) -> Evaluation:
@@ -245,7 +281,7 @@ class RealFixTaskRunner:
             with responses_path.open("w", encoding="utf-8", newline="\n") as responses:
 
                 def propose(parent: Any, generation: int) -> str:
-                    nonlocal last_feedback, pending_edit_error
+                    nonlocal last_feedback, pending_edit_error, reasoning_effort
                     self._ledger.assert_can_call()
                     feedback, last_feedback = last_feedback, None
                     messages = _messages(
@@ -262,6 +298,7 @@ class RealFixTaskRunner:
                         messages,
                         seed=seed,
                         max_tokens=max_tokens,
+                        reasoning_effort=reasoning_effort,
                     )
                     model_wall_time = time.perf_counter() - call_started
                     self._ledger.record(reply.usage, model_wall_time)
@@ -272,6 +309,7 @@ class RealFixTaskRunner:
                         ),
                         "seed": seed,
                         "max_tokens": max_tokens,
+                        "reasoning_effort": reasoning_effort,
                         "messages": messages,
                         "response": reply.raw_response,
                         "usage": asdict(reply.usage),
@@ -279,6 +317,8 @@ class RealFixTaskRunner:
                     }
                     responses.write(json.dumps(entry, ensure_ascii=False) + "\n")
                     responses.flush()
+                    if _finish_reason(reply.raw_response) == "length":
+                        reasoning_effort = _step_down_reasoning(reasoning_effort)
                     try:
                         return _response_patch(reply.text, repository, public_task["base_commit"])
                     except EditFormatError as exc:
@@ -293,6 +333,14 @@ class RealFixTaskRunner:
                     should_stop=lambda: (
                         self._ledger.calls >= self._ledger.model_call_budget
                         or self._ledger.total_tokens >= self._ledger.token_budget
+                        or (
+                            # The floor is calibrated for production-scale
+                            # prompts; when the whole budget is smaller than
+                            # the floor, the configured budget governs alone.
+                            self._ledger.token_budget > MIN_REMAINING_TOKENS
+                            and self._ledger.calls > 0
+                            and self._ledger.remaining_tokens < MIN_REMAINING_TOKENS
+                        )
                     ),
                 )
 

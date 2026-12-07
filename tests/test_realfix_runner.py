@@ -10,9 +10,12 @@ import pytest
 
 from experiments.realfix_model import ModelReply, ModelUsage
 from experiments.realfix_runner import (
+    MIN_REMAINING_TOKENS,
     ExternalSandboxEvaluator,
     RealFixTaskRunner,
     SandboxInfraError,
+    _finish_reason,
+    _step_down_reasoning,
 )
 from experiments.realfix_search import Evaluation
 from experiments.realfix_smoke import SMOKE_VERSION, SmokeStats
@@ -39,24 +42,40 @@ def _common(calls: int = 3, tokens: int = 1000) -> dict:
 
 
 class _FakeModel:
-    def __init__(self, patches: list[str]):
+    def __init__(self, patches, reasoning_effort="max", finish_reasons=None, usage_total=20):
         self._patches = patches
+        self.reasoning_effort = reasoning_effort
+        self._finish_reasons = finish_reasons
+        self._usage_total = usage_total
         self.calls: list[dict] = []
 
-    def generate(self, messages, *, seed, max_tokens=None):
+    def generate(self, messages, *, seed, max_tokens=None, reasoning_effort=None):
         index = len(self.calls)
         self.calls.append(
             {
                 "messages": messages,
                 "seed": seed,
                 "max_tokens": max_tokens,
+                "reasoning_effort": reasoning_effort,
             }
         )
         patch = self._patches[min(index, len(self._patches) - 1)]
+        finish = (
+            self._finish_reasons[min(index, len(self._finish_reasons) - 1)]
+            if self._finish_reasons is not None
+            else "stop"
+        )
         return ModelReply(
             text=patch,
-            usage=ModelUsage(prompt_tokens=8, completion_tokens=12, total_tokens=20),
-            raw_response={"id": f"fake-{index}", "choices": [{"message": {"content": patch}}]},
+            usage=ModelUsage(
+                prompt_tokens=self._usage_total - 12,
+                completion_tokens=12,
+                total_tokens=self._usage_total,
+            ),
+            raw_response={
+                "id": f"fake-{index}",
+                "choices": [{"message": {"content": patch}, "finish_reason": finish}],
+            },
         )
 
 
@@ -258,6 +277,78 @@ def test_edit_error_is_retried_with_feedback(tmp_path):
     assert 'VALUE = "new"' in result.prediction["model_patch"]
     trace = json.loads(result.trace_path.read_text(encoding="utf-8"))
     assert trace["patch_pipeline"]["edit_errors"] == 1
+
+
+def test_step_down_reasoning_ladder():
+    assert _step_down_reasoning("max") == "high"
+    assert _step_down_reasoning("high") == "low"
+    assert _step_down_reasoning("low") == "low"
+    assert _step_down_reasoning(None) is None
+    assert _step_down_reasoning("bogus") == "bogus"
+    assert _finish_reason({"choices": [{"finish_reason": "length"}]}) == "length"
+    assert _finish_reason({"choices": [{"finish_reason": "stop"}]}) == "stop"
+    assert _finish_reason({"choices": []}) is None
+    assert _finish_reason({}) is None
+    assert _finish_reason(None) is None
+
+
+def test_length_finish_steps_down_reasoning_on_retry(tmp_path):
+    repository, commit = make_repository(tmp_path)
+    model = _FakeModel(["", VALID_PATCH], finish_reasons=["length", "stop"])
+    runner = RealFixTaskRunner(model, _common(calls=2), tmp_path / "work")
+    task = {**_task(), "base_commit": commit}
+    evaluated: list[str] = []
+
+    result = runner.run(
+        task,
+        arm="base",
+        repository_context="SOURCE CONTEXT",
+        evaluator=lambda patch: (
+            evaluated.append(patch) or Evaluation(admissible=True, failed_tests=0, error_tests=0)
+        ),
+        repository=repository,
+    )
+
+    assert len(model.calls) == 2
+    assert model.calls[0]["reasoning_effort"] == "max"
+    assert model.calls[1]["reasoning_effort"] == "high"
+    assert evaluated == [VALID_PATCH]
+    assert result.prediction["model_patch"] == VALID_PATCH
+    responses = [
+        json.loads(line) for line in result.responses_path.read_text(encoding="utf-8").splitlines()
+    ]
+    assert [entry["reasoning_effort"] for entry in responses] == ["max", "high"]
+
+
+def test_minimum_remaining_budget_stops_search(tmp_path):
+    repository, commit = make_repository(tmp_path)
+    model = _FakeModel([MISSING_PATH_PATCH], usage_total=1000)
+    runner = RealFixTaskRunner(model, _common(calls=3, tokens=5000), tmp_path / "work")
+    task = {**_task(), "base_commit": commit}
+
+    runner.run(
+        task,
+        arm="iterative",
+        repository_context="SOURCE CONTEXT",
+        evaluator=lambda patch: Evaluation(admissible=False, failed_tests=1, error_tests=0),
+        repository=repository,
+    )
+
+    # One call leaves 4,000 of 5,000 tokens, below the 4,096 floor.
+    assert len(model.calls) == 1
+
+    control = _FakeModel([MISSING_PATH_PATCH], usage_total=1000)
+    control_runner = RealFixTaskRunner(control, _common(calls=3, tokens=100000), tmp_path / "work2")
+    control_runner.run(
+        task,
+        arm="iterative",
+        repository_context="SOURCE CONTEXT",
+        evaluator=lambda patch: Evaluation(admissible=False, failed_tests=1, error_tests=0),
+        repository=repository,
+    )
+
+    assert len(control.calls) == 3
+    assert MIN_REMAINING_TOKENS == 4096
 
 
 def test_gate_rejects_bad_patch_and_retries_with_feedback(tmp_path):
