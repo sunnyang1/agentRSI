@@ -1,0 +1,37 @@
+{
+  "note": "Same code 9534bd5, same model/scaffold/tasks; only reasoning effort differs. Counts cover the three G1 runs (18 task runs per config).",
+  "configs": {
+    "max": {
+      "reasoning_effort": "max",
+      "max_output_tokens": 65536,
+      "runs_resolved": [
+        1,
+        2,
+        2
+      ],
+      "mean_resolved": 1.67,
+      "admissible": "16/18",
+      "admissible_rate": 0.889,
+      "model_responses_for_18_task_runs": 33,
+      "finish_reason_length": 8,
+      "finish_reason_stop": 25,
+      "total_tokens": 1872183
+    },
+    "high": {
+      "reasoning_effort": "high",
+      "max_output_tokens": 65536,
+      "runs_resolved": [
+        3,
+        2,
+        3
+      ],
+      "mean_resolved": 2.67,
+      "admissible": "18/18",
+      "admissible_rate": 1.0,
+      "model_responses_for_18_task_runs": 23,
+      "finish_reason_length": 0,
+      "finish_reason_stop": 23,
+      "total_tokens": 1048074
+    }
+  }
+}

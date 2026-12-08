@@ -240,8 +240,44 @@
         ],
         "summary": "experiments/results/g1-head-supervised-summary-high.json",
         "predictions": "artifacts/predictions/g1-head-20261208-high/",
-        "note": "max-config sample on the same HEAD was 1/6, 2/6, 2/6 (mean 1.67); G1 is met under reasoning high, not under the earlier recommended max config."
-      }
+        "note": "max-config sample on the same HEAD was 1/6, 2/6, 2/6 (mean 1.67); G1 is met under reasoning high, not under the earlier recommended max config.",
+        "response_stats": {
+          "max": {
+            "reasoning_effort": "max",
+            "max_output_tokens": 65536,
+            "runs_resolved": [
+              1,
+              2,
+              2
+            ],
+            "mean_resolved": 1.67,
+            "admissible": "16/18",
+            "admissible_rate": 0.889,
+            "model_responses_for_18_task_runs": 33,
+            "finish_reason_length": 8,
+            "finish_reason_stop": 25,
+            "total_tokens": 1872183
+          },
+          "high": {
+            "reasoning_effort": "high",
+            "max_output_tokens": 65536,
+            "runs_resolved": [
+              3,
+              2,
+              3
+            ],
+            "mean_resolved": 2.67,
+            "admissible": "18/18",
+            "admissible_rate": 1.0,
+            "model_responses_for_18_task_runs": 23,
+            "finish_reason_length": 0,
+            "finish_reason_stop": 23,
+            "total_tokens": 1048074
+          }
+        },
+        "why_evidence": "experiments/results/g1-max-vs-high.json"
+      },
+      "why_met": "Reasoning tokens count toward the 65536 per-call output cap. At reasoning=max, 8 of 33 responses ended with finish_reason=length (the model spent the whole output budget on reasoning and emitted no usable edit), forcing 33 responses for 18 task runs and triggering 10-20 minute provider stalls/timeouts; only 16/18 candidates were admissible. At reasoning=high, all 23 responses ended with stop, 18/18 candidates were admissible, and the mean resolved rose from 1.67/6 to 2.67/6. Same code (9534bd5), same model, same scaffold and tasks."
     },
     "G2": {
       "criterion": "On the 6 dev tasks at the recommended config (max reasoning, 300k token budget, 65536 max output, deepseek-flash, scaffold v3), a governed arm (fides_single_line or fides_full_archive) has a mean resolved count across >=3 independent runs that exceeds the best control arm's (base, iterative, greedy) mean by >=1 task, at identical budgets, with predictions that actually differ across arms (byte-identical predictions are no signal, not a win). In addition, at least one task must be resolved by the governed arm in a majority (>=2 of 3) of runs while no control arm resolves it in a majority of runs. A win from protected-path edits or empty patches does not count. Independent runs mean repeated runs, not different seed values: DeepSeek seed does not produce reproducible outputs (seed probe 2026-12-05).",
@@ -450,7 +486,7 @@
       "per_task_report": "logs/evaluation/pylint4661-appdirs-rescore/deepseek-flash/pylint-dev__pylint-4661/{report.json,test_output.txt}"
     }
   },
-  "updated_at": "2026-12-07T04:17:20+08:00",
+  "updated_at": "2026-12-08T09:20:00+08:00",
   "context_visibility_audit": {
     "date": "2026-12-06T21:45:00+08:00",
     "head": "64f606e2b69f2f922a91b462c0f9d0012aa81ee8",
