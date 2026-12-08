@@ -50,13 +50,13 @@
     "temperature": 0.0,
     "top_p": 1.0,
     "max_output_tokens_per_call": 65536,
-    "reasoning_effort": "max",
+    "reasoning_effort": "high",
     "structured_edits": "start_line/end_line over numbered SOURCE CONTEXT",
     "cli_flags": [
       "--max-output-tokens 65536",
-      "--reasoning-effort max"
+      "--reasoning-effort high"
     ],
-    "note": "RECOMMENDED: deepseek-flash + reasoning-effort max + max_output_tokens 65536 + token_budget 300000. Supersedes the 50k/low frozen v3 setting for reporting only."
+    "note": "RECOMMENDED: deepseek-flash + reasoning-effort high + max_output_tokens 65536 + token_budget 300000. Supersedes the 50k/low frozen v3 setting for reporting only. Reasoning max was the recommendation until 2026-12-08: G1 met under high (mean 2.67/6, 18/18 admissible) but not under max (mean 1.67/6, 16/18) on the same code 9534bd5; see experiments/results/g1-max-vs-high.json and status.json gates.G1.why_met (d933052)."
   },
   "calibration_evidence": {
     "dev_resolved": "4/6 (recalib-unbounded-max-20261205-lf)",
@@ -99,5 +99,5 @@
       "official_report": "logs/evaluation/realfix30-119460e7c5b5-fides_full_archive-seed1-<prediction-sha256-prefix>/results.json"
     }
   ],
-  "boundary": "RECOMMENDED CONFIGURATION FOR REPORTING, NOT A FROZEN CALIBRATION. Derived from v3 + unbounded-budget variant after empirical 3x2 sweep: max reasoning + 300k budget is required jointly (low+300k stays 1/6). Dev 4/6, held-out 11/24, combined 15/30. Held-out run is OUTSIDE plan v3 boundary and must be reported separately from frozen calibration. Historical 86/150 and 0/30 baselines are not comparable. Small sample: combined 15/30 has wide confidence interval; no significance claim. Includes post-calibration engineering fixes (resume/CRLF/timeout/retry/syntax gate) committed as 8387dc2."
+  "boundary": "RECOMMENDED CONFIGURATION FOR REPORTING, NOT A FROZEN CALIBRATION. Recommended config since 2026-12-08 is reasoning high + 300k budget: G1 met under high (mean 2.67/6, 18/18 admissible, code 9534bd5) while max on the same code scored mean 1.67/6, 16/18 admissible, because reasoning tokens count toward the 65536 output cap and max spent the budget on reasoning (8/33 responses finish_reason=length). The earlier 3x2 sweep finding (max+300k jointly required, low+300k stays 1/6) is superseded for the recommended config. Dev 4/6, held-out 11/24, combined 15/30 (max-config calibration runs, retained as history). Held-out runs are OUTSIDE plan v3 boundary and must be reported separately from frozen calibration. Historical 86/150 and 0/30 baselines are not comparable. Small sample: combined 15/30 has wide confidence interval; no significance claim. Includes post-calibration engineering fixes (resume/CRLF/timeout/retry/syntax gate) committed as 8387dc2."
 }
