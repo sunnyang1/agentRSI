@@ -15,6 +15,7 @@ are skipped).
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import datetime as dt
 import hashlib
 import json
@@ -36,12 +37,14 @@ RESULT_ROOT = ROOT / "experiments/m3"
 ARMS = ["base", "iterative", "greedy", "fides_single_line", "fides_full_archive"]
 ROUNDS = 3
 TASK_ATTEMPTS = 3
+TASK_WORKERS = int(os.environ.get("M3_TASK_WORKERS", "2"))
 MODEL_TIMEOUT = 300
 MAX_OUTPUT_TOKENS = "65536"
 REASONING_EFFORT = "high"
 BASE_URL = "https://api.deepseek.com/v1"
 TASK_TIMEOUT_SECONDS = 5400
-LOG_PATH = RESULT_ROOT / "m3_runlog.jsonl"
+LOG_PATH = RESULT_ROOT / "m3_supervisor.log"
+EVENTS_PATH = RESULT_ROOT / "m3_runlog.jsonl"
 
 
 def utc_now() -> str:
@@ -58,7 +61,7 @@ def log(message: str) -> None:
 
 def record_event(event: dict) -> None:
     entry = {"ts_utc": utc_now(), **event}
-    with LOG_PATH.open("a", encoding="utf-8") as handle:
+    with EVENTS_PATH.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
@@ -378,12 +381,21 @@ def main() -> int:
             "base_url": BASE_URL,
         },
         "rounds": args.rounds,
+        "task_workers": TASK_WORKERS,
         "arm_order": {str(r): arm_order(r) for r in range(1, args.rounds + 1)},
     }
-    (RESULT_ROOT / "m3_start.json").write_text(
-        json.dumps(start, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
-    log(f"M3 start code={code_sha} rounds={args.rounds} order={start['arm_order']}")
+    start_path = RESULT_ROOT / "m3_start.json"
+    if start_path.exists():
+        # Resume: keep the frozen first-start record, record the relaunch separately.
+        start["first_start"] = json.loads(start_path.read_text(encoding="utf-8"))
+        (RESULT_ROOT / "m3_resume.json").write_text(
+            json.dumps(start, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+    else:
+        start_path.write_text(
+            json.dumps(start, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+    log(f"M3 start code={code_sha} rounds={args.rounds} workers={TASK_WORKERS} order={start['arm_order']}")
     if args.dry_run:
         log("dry-run: no model calls")
         return 0
@@ -397,7 +409,12 @@ def main() -> int:
                 continue
             log(f"=== {run_id} start ===")
             started = time.time()
-            failures = [instance for instance in ids if not run_task(round_index, arm, instance)]
+            def run_one(instance: str, r: int = round_index, a: str = arm) -> bool:
+                return run_task(r, a, instance)
+
+            with concurrent.futures.ThreadPoolExecutor(max_workers=TASK_WORKERS) as pool:
+                outcomes = list(pool.map(run_one, ids))
+            failures = [instance for instance, ok in zip(ids, outcomes, strict=True) if not ok]
             if failures:
                 log(f"{run_id}: incomplete tasks {failures}; not scored (re-run to resume)")
                 continue
