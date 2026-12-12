@@ -37,7 +37,7 @@ RESULT_ROOT = ROOT / "experiments/m3"
 
 ARMS = ["base", "iterative", "greedy", "fides_single_line", "fides_full_archive"]
 ROUNDS = 3
-TASK_ATTEMPTS = 4
+TASK_ATTEMPTS = 5
 TASK_WORKERS = int(os.environ.get("M3_TASK_WORKERS", "2"))
 MODEL_TIMEOUT = 300
 MAX_OUTPUT_TOKENS = "65536"
@@ -205,7 +205,8 @@ def run_task(round_index: int, arm: str, instance: str) -> bool:
         shutil.rmtree(run_dir, ignore_errors=True)
         part.unlink(missing_ok=True)
         Path(str(part) + ".partial").unlink(missing_ok=True)
-        time.sleep(60 * attempt)
+        # exit 1 is almost always a model/API failure: back off longer
+        time.sleep(300 * attempt if code == 1 else 60 * attempt)
     record_event({"event": "task_failed", "round": round_index, "arm": arm, "instance": instance})
     return False
 
