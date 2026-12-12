@@ -21,6 +21,7 @@ import hashlib
 import json
 import os
 import shutil
+import signal
 import subprocess
 import time
 from pathlib import Path
@@ -175,9 +176,22 @@ def run_task(round_index: int, arm: str, instance: str) -> bool:
         wait_for_api()
         started = time.time()
         log(f"{run_id}/{instance}: attempt {attempt} start")
+        # Inherit stdio and run in a new session: a timed-out CLI that has
+        # spawned docker children must not leave the supervisor blocked on a
+        # pipe held open by those grandchildren. On timeout kill the whole
+        # process group instead of waiting for pipe EOF.
+        process = subprocess.Popen(command, cwd=ROOT, start_new_session=True)
         try:
-            code = subprocess.run(command, cwd=ROOT, timeout=TASK_TIMEOUT_SECONDS).returncode
+            code = process.wait(timeout=TASK_TIMEOUT_SECONDS)
         except subprocess.TimeoutExpired:
+            try:
+                os.killpg(os.getpgid(process.pid), signal.SIGKILL)
+            except OSError:
+                process.kill()
+            try:
+                process.wait(timeout=60)
+            except subprocess.TimeoutExpired:
+                pass
             code = 124
         elapsed = time.time() - started
         if code == 0 and part.exists() and part.stat().st_size > 0:
