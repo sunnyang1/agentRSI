@@ -36,13 +36,13 @@ RESULT_ROOT = ROOT / "experiments/m3"
 
 ARMS = ["base", "iterative", "greedy", "fides_single_line", "fides_full_archive"]
 ROUNDS = 3
-TASK_ATTEMPTS = 3
+TASK_ATTEMPTS = 4
 TASK_WORKERS = int(os.environ.get("M3_TASK_WORKERS", "2"))
 MODEL_TIMEOUT = 300
 MAX_OUTPUT_TOKENS = "65536"
 REASONING_EFFORT = "high"
 BASE_URL = "https://api.deepseek.com/v1"
-TASK_TIMEOUT_SECONDS = 5400
+TASK_TIMEOUT_SECONDS = 7200
 LOG_PATH = RESULT_ROOT / "m3_supervisor.log"
 EVENTS_PATH = RESULT_ROOT / "m3_runlog.jsonl"
 
