@@ -1,0 +1,172 @@
+{
+  "stopped_utc": "2026-12-14T01:21:00Z",
+  "reason": "user requested stop ('停止测试')",
+  "status": "interrupted; not a completed run and not a G2 verdict",
+  "preregistration": "experiments/m3_preregistration_zh.md",
+  "start": {
+    "started_utc": "2026-12-09T01:12:34Z",
+    "code_sha": "044f67ec7b2e3d8b927e8309cfdc3840e85631e6",
+    "experiments_tree_sha": "4f5e5b726fb990b5975a2d72faf544940aa5c7fa",
+    "plan": "experiments/realfix_30_plan_v3_recommended.json",
+    "config": {
+      "model": "deepseek-flash",
+      "scaffold": "realfix-scaffold-v3",
+      "reasoning_effort": "high",
+      "max_output_tokens": 65536,
+      "token_budget": 300000,
+      "model_call_budget": 12,
+      "base_url": "https://api.deepseek.com/v1"
+    },
+    "rounds": 3,
+    "arm_order": {
+      "1": [
+        "base",
+        "iterative",
+        "greedy",
+        "fides_single_line",
+        "fides_full_archive"
+      ],
+      "2": [
+        "greedy",
+        "fides_single_line",
+        "fides_full_archive",
+        "base",
+        "iterative"
+      ],
+      "3": [
+        "fides_full_archive",
+        "base",
+        "iterative",
+        "greedy",
+        "fides_single_line"
+      ]
+    }
+  },
+  "scored_runs": [
+    {
+      "run_id": "m3-r1-base-f165f663",
+      "resolved": 2,
+      "resolved_ids": [
+        "astropy__astropy-8707",
+        "matplotlib__matplotlib-25332"
+      ],
+      "errors": 0,
+      "empty": 0
+    },
+    {
+      "run_id": "m3-r1-fides_full_archive-1bc07586",
+      "resolved": 2,
+      "resolved_ids": [
+        "astropy__astropy-8707",
+        "sympy__sympy-13798"
+      ],
+      "errors": 0,
+      "empty": 0
+    },
+    {
+      "run_id": "m3-r1-fides_single_line-c0e763a9",
+      "resolved": 3,
+      "resolved_ids": [
+        "astropy__astropy-8707",
+        "pylint-dev__pylint-7080",
+        "sympy__sympy-13798"
+      ],
+      "errors": 0,
+      "empty": 1
+    },
+    {
+      "run_id": "m3-r1-greedy-79834dba-r2",
+      "resolved": 3,
+      "resolved_ids": [
+        "astropy__astropy-8707",
+        "pylint-dev__pylint-7080",
+        "sympy__sympy-13798"
+      ],
+      "errors": 1,
+      "empty": 1
+    },
+    {
+      "run_id": "m3-r1-iterative-652c1e59",
+      "resolved": 4,
+      "resolved_ids": [
+        "astropy__astropy-8707",
+        "matplotlib__matplotlib-25332",
+        "pylint-dev__pylint-7080",
+        "sympy__sympy-13798"
+      ],
+      "errors": 0,
+      "empty": 1
+    },
+    {
+      "run_id": "m3-r2-fides_single_line-b2a60baa",
+      "resolved": 3,
+      "resolved_ids": [
+        "astropy__astropy-8707",
+        "pylint-dev__pylint-7080",
+        "sympy__sympy-13798"
+      ],
+      "errors": 0,
+      "empty": 1
+    },
+    {
+      "run_id": "m3-r2-greedy-548c1f88",
+      "resolved": 3,
+      "resolved_ids": [
+        "astropy__astropy-8707",
+        "pylint-dev__pylint-7080",
+        "sympy__sympy-13798"
+      ],
+      "errors": 0,
+      "empty": 1
+    }
+  ],
+  "incomplete_runs": [
+    {
+      "run_id": "m3-r2-fides_full_archive",
+      "state": "attempted; not scored (API connection failures, Docker engine restarts)"
+    },
+    {
+      "run_id": "m3-r2-base",
+      "state": "not started"
+    },
+    {
+      "run_id": "m3-r2-iterative",
+      "state": "not started"
+    },
+    {
+      "run_id": "m3-r3-fides_full_archive",
+      "state": "not started"
+    },
+    {
+      "run_id": "m3-r3-base",
+      "state": "not started"
+    },
+    {
+      "run_id": "m3-r3-iterative",
+      "state": "not started"
+    },
+    {
+      "run_id": "m3-r3-greedy",
+      "state": "not started"
+    },
+    {
+      "run_id": "m3-r3-fides_single_line",
+      "state": "not started"
+    }
+  ],
+  "resume": {
+    "command": "wsl.exe -d Ubuntu -- bash /mnt/c/.../FIDES/scripts/m3_detach.sh",
+    "behavior": "supervisor skips already scored arm-runs and per-task completed traces; same frozen config/code required",
+    "requirements": "Docker engine running; DEEPSEEK_API_KEY in Windows user env; optional watchdog"
+  },
+  "interrupt_causes": [
+    "DeepSeek API intermittent APIConnectionError (many exit-1 attempts)",
+    "Docker Desktop auto-update restarted the engine and left it down",
+    "Windows Task Scheduler aborted wrapper processes (0x8007042B) until the supervisor was detached",
+    "matplotlib candidate evaluations are long (60-115 min per task)"
+  ],
+  "code": {
+    "experiments_tree_sha": "4f5e5b726fb990b5975a2d72faf544940aa5c7fa",
+    "note": "experiment code unchanged from the preregistered version; only orchestration scripts changed"
+  }
+}

@@ -710,7 +710,7 @@
     }
   },
   "m3_preregistration": {
-    "status": "preregistered, not_started",
+    "status": "started, interrupted by user request 2026-12-14 (no G2 verdict)",
     "registered_at": "2026-12-08",
     "registered_by": "zhou's decision 2026-12-08 ('change to high, proceed to M3')",
     "document": "experiments/m3_preregistration_zh.md",
@@ -740,6 +740,120 @@
     "verdict_rule": "G2 criterion in gates.G2: a governed arm's mean resolved across >=3 independent runs exceeds the best control arm's mean by >=1 task, at identical budgets, with predictions that actually differ across arms; plus at least one task resolved by the governed arm in a majority (>=2 of 3) of runs while no control arm resolves it in a majority of runs. A win from protected-path edits or empty patches does not count.",
     "verdict_wording_if_negative": "'No edge detected at this scale', not 'no edge'. The 3x6 design can only rule out a large edge; a small edge would need more tasks or runs (separate decision, not part of this pre-registration).",
     "scale": "3x6 (6 dev tasks, >=3 runs per arm) per the G2 criterion as written 2026-12-05. No held-out tuning; held-out stays scoring-only (G3 gate rule).",
-    "invalidates": "Any code change after the first M3 run starts, any tuning on dev after seeing M3 results, or any arm run at a different config — re-register before continuing."
+    "invalidates": "Any code change after the first M3 run starts, any tuning on dev after seeing M3 results, or any arm run at a different config — re-register before continuing.",
+    "stopped_at": "2026-12-14T01:21:00Z",
+    "scored_runs": [
+      {
+        "run_id": "m3-r1-base-f165f663",
+        "resolved": 2,
+        "resolved_ids": [
+          "astropy__astropy-8707",
+          "matplotlib__matplotlib-25332"
+        ],
+        "errors": 0,
+        "empty": 0
+      },
+      {
+        "run_id": "m3-r1-fides_full_archive-1bc07586",
+        "resolved": 2,
+        "resolved_ids": [
+          "astropy__astropy-8707",
+          "sympy__sympy-13798"
+        ],
+        "errors": 0,
+        "empty": 0
+      },
+      {
+        "run_id": "m3-r1-fides_single_line-c0e763a9",
+        "resolved": 3,
+        "resolved_ids": [
+          "astropy__astropy-8707",
+          "pylint-dev__pylint-7080",
+          "sympy__sympy-13798"
+        ],
+        "errors": 0,
+        "empty": 1
+      },
+      {
+        "run_id": "m3-r1-greedy-79834dba-r2",
+        "resolved": 3,
+        "resolved_ids": [
+          "astropy__astropy-8707",
+          "pylint-dev__pylint-7080",
+          "sympy__sympy-13798"
+        ],
+        "errors": 1,
+        "empty": 1
+      },
+      {
+        "run_id": "m3-r1-iterative-652c1e59",
+        "resolved": 4,
+        "resolved_ids": [
+          "astropy__astropy-8707",
+          "matplotlib__matplotlib-25332",
+          "pylint-dev__pylint-7080",
+          "sympy__sympy-13798"
+        ],
+        "errors": 0,
+        "empty": 1
+      },
+      {
+        "run_id": "m3-r2-fides_single_line-b2a60baa",
+        "resolved": 3,
+        "resolved_ids": [
+          "astropy__astropy-8707",
+          "pylint-dev__pylint-7080",
+          "sympy__sympy-13798"
+        ],
+        "errors": 0,
+        "empty": 1
+      },
+      {
+        "run_id": "m3-r2-greedy-548c1f88",
+        "resolved": 3,
+        "resolved_ids": [
+          "astropy__astropy-8707",
+          "pylint-dev__pylint-7080",
+          "sympy__sympy-13798"
+        ],
+        "errors": 0,
+        "empty": 1
+      }
+    ],
+    "incomplete_runs": [
+      {
+        "run_id": "m3-r2-fides_full_archive",
+        "state": "attempted; not scored (API connection failures, Docker engine restarts)"
+      },
+      {
+        "run_id": "m3-r2-base",
+        "state": "not started"
+      },
+      {
+        "run_id": "m3-r2-iterative",
+        "state": "not started"
+      },
+      {
+        "run_id": "m3-r3-fides_full_archive",
+        "state": "not started"
+      },
+      {
+        "run_id": "m3-r3-base",
+        "state": "not started"
+      },
+      {
+        "run_id": "m3-r3-iterative",
+        "state": "not started"
+      },
+      {
+        "run_id": "m3-r3-greedy",
+        "state": "not started"
+      },
+      {
+        "run_id": "m3-r3-fides_single_line",
+        "state": "not started"
+      }
+    ],
+    "stop_record": "experiments/m3/m3_stopped.json"
   }
 }

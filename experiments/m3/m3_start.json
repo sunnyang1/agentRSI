@@ -1,0 +1,39 @@
+{
+  "started_utc": "2026-12-09T01:12:34Z",
+  "code_sha": "044f67ec7b2e3d8b927e8309cfdc3840e85631e6",
+  "experiments_tree_sha": "4f5e5b726fb990b5975a2d72faf544940aa5c7fa",
+  "plan": "experiments/realfix_30_plan_v3_recommended.json",
+  "config": {
+    "model": "deepseek-flash",
+    "scaffold": "realfix-scaffold-v3",
+    "reasoning_effort": "high",
+    "max_output_tokens": 65536,
+    "token_budget": 300000,
+    "model_call_budget": 12,
+    "base_url": "https://api.deepseek.com/v1"
+  },
+  "rounds": 3,
+  "arm_order": {
+    "1": [
+      "base",
+      "iterative",
+      "greedy",
+      "fides_single_line",
+      "fides_full_archive"
+    ],
+    "2": [
+      "greedy",
+      "fides_single_line",
+      "fides_full_archive",
+      "base",
+      "iterative"
+    ],
+    "3": [
+      "fides_full_archive",
+      "base",
+      "iterative",
+      "greedy",
+      "fides_single_line"
+    ]
+  }
+}
