@@ -11,11 +11,11 @@ rejects the command, or the projection does not match the committed envelope,
 the write fails. Legacy read-only verification and experiment code can still
 use the binding functions directly.
 
-The Rust store is in-memory by default; set `ADLRSI_KERNEL_JOURNAL` (or pass
-`journal_path=`) to persist committed append requests to an append-only JSONL
-journal that is replayed into a fresh empty store on startup. A deployment
-must enable `ADLRSI_KERNEL_AUTHORITATIVE=1` so plain Python registries refuse
-to write at all.
+Authoritative commits go through `SqliteEventStore` (`db_path=` or
+`ADLRSI_KERNEL_DB`). The JSONL journal is an export / offline-audit format
+only and is refused as a write store. With `ADLRSI_KERNEL_AUTHORITATIVE=1`
+a missing database path, keyring file or binding fails at startup, and plain
+Python registries refuse to write.
 """
 
 from __future__ import annotations
@@ -35,6 +35,9 @@ from .maat.governed import GovernedTaskRegistry
 from .models import Event, EventChain, EventType
 
 AUTHORITATIVE_ENV = "ADLRSI_KERNEL_AUTHORITATIVE"
+DB_ENV = "ADLRSI_KERNEL_DB"
+KEYRING_ENV = "ADLRSI_KERNEL_KEYRING"
+# Legacy export-only variable; never accepted as an authoritative store.
 JOURNAL_ENV = "ADLRSI_KERNEL_JOURNAL"
 
 _ZERO_HASH = "0" * 64
@@ -262,16 +265,141 @@ class KernelAuthority:
     """Fail-closed adapter: Rust decides, creates and stores authoritative events."""
 
     anchor: AnchorSpec = field(default_factory=AnchorSpec)
+    db_path: str | None = None
+    keyring_path: str | None = None
+    # Export-only legacy parameter: passing it is a hard configuration error.
     journal_path: str | None = None
+    # Optional external gate evidence (ADR-011 §6). Passed verbatim to Rust,
+    # which validates schema_version and policy_revision == context.policy_ref.
+    context_snapshot: dict[str, Any] | None = None
     kernel: Any = field(default_factory=load_kernel)
     session: Any = None
     receipts: list[dict[str, Any]] = field(default_factory=list)
     skipped: int = 0
+    # Registry whose authoritative engine supplies evidence for the default
+    # DecisionContextSnapshot (identity / lineage / capabilities / resources).
+    registry: Any = field(default=None, repr=False, compare=False)
 
     def __post_init__(self) -> None:
+        production = kernel_enabled()
+        if self.journal_path is not None or (
+            production and os.environ.get(JOURNAL_ENV)
+        ):
+            raise RuntimeError(
+                "JSONL journal is export-only; authoritative commits require a SQLite db_path"
+            )
+        db_path = self.db_path or os.environ.get(DB_ENV) or None
+        keyring_path = self.keyring_path or os.environ.get(KEYRING_ENV) or None
+        if production:
+            if not db_path:
+                raise RuntimeError(
+                    f"{AUTHORITATIVE_ENV}=1 requires {DB_ENV} or explicit db_path"
+                )
+            if not keyring_path:
+                raise RuntimeError(
+                    f"{AUTHORITATIVE_ENV}=1 requires {KEYRING_ENV} or explicit keyring_path"
+                )
+            if not os.path.isfile(keyring_path):
+                raise RuntimeError(f"kernel keyring file not found: {keyring_path}")
         if self.session is None:
-            path = self.journal_path or os.environ.get(JOURNAL_ENV) or None
-            self.session = self.kernel.KernelSession(journal_path=path)
+            if db_path:
+                self.session = self.kernel.KernelSession(
+                    db_path=db_path, keyring_path=keyring_path
+                )
+            else:
+                self.session = self.kernel.KernelSession(keyring_path=keyring_path)
+        self.db_path = db_path
+        self.keyring_path = keyring_path
+
+    def attach_registry(self, registry: Any) -> None:
+        """Bind the registry providing immutable gate evidence for commits."""
+        if self.registry is None:
+            self.registry = registry
+
+    def _registry_snapshot(
+        self, command: dict[str, Any] | None = None
+    ) -> dict[str, Any] | None:
+        """Build a DecisionContextSnapshot from the attached Python registry.
+
+        The snapshot is evidence only: Rust validates its schema/policy
+        revision and runs every gate itself. Without a registry (or an
+        explicit snapshot) no evidence is supplied and Rust fails closed for
+        any gate that needs it.
+        """
+        registry = self.registry
+        if registry is None:
+            return None
+        from .agents.identity import AgentRegistry, AgentStatus, chain_kind
+
+        engine = getattr(registry, "engine", None)
+        if engine is None:
+            return None
+        known_capabilities: list[str] | None = None
+        known_caps = getattr(registry, "known_capabilities", None)
+        if callable(known_caps):
+            known_capabilities = sorted(known_caps())
+        known_parents: list[str] = []
+        active_actors: list[str] = []
+        agent_registry = getattr(registry, "agents", None)
+        if agent_registry is None:
+            agent_registry = AgentRegistry(engine)
+        for concept_id, chain in engine.chains.items():
+            kind = chain_kind(chain)
+            if kind == "task":
+                known_parents.append(concept_id)
+            elif kind == "agent":
+                if agent_registry.agent_status(concept_id) == AgentStatus.ACTIVE:
+                    active_actors.append(concept_id)
+        snapshot: dict[str, Any] = {
+            "schema_version": int(getattr(self.kernel, "DECISION_CONTEXT_SCHEMA_VERSION", 1)),
+            "policy_revision": _policy(self.anchor)["policy_ref"],
+            "known_capabilities": known_capabilities,
+            "known_parents": sorted(known_parents),
+            "active_actors": sorted(active_actors),
+        }
+        resource_id = None
+        if isinstance(command, dict):
+            claim = command.get("Claim")
+            if isinstance(claim, dict):
+                resource = claim.get("resource")
+                if isinstance(resource, dict):
+                    candidate = resource.get("resource_id")
+                    if isinstance(candidate, str) and candidate:
+                        resource_id = candidate
+        if resource_id and resource_id in self.anchor.shared_resources:
+            states = json.loads(self.session.resource_states_json())
+            current = next(
+                (s for s in states if s.get("resource_id") == resource_id),
+                None,
+            )
+            if current is None:
+                current = {
+                    "resource_id": resource_id,
+                    "holder": None,
+                    "task_id": None,
+                    "version": 0,
+                    "head_hash": _ZERO_HASH,
+                    "contention_count": 0,
+                }
+            snapshot["resource_state"] = current
+        return snapshot
+
+    def _snapshot(
+        self, command: dict[str, Any] | None = None
+    ) -> dict[str, Any] | None:
+        if self.context_snapshot is not None:
+            snapshot = dict(self.context_snapshot)
+            snapshot.setdefault(
+                "schema_version",
+                int(getattr(self.kernel, "DECISION_CONTEXT_SCHEMA_VERSION", 1)),
+            )
+            snapshot.setdefault("policy_revision", _policy(self.anchor)["policy_ref"])
+            return snapshot
+        return self._registry_snapshot(command)
+
+    def _snapshot_json(self, command: dict[str, Any] | None = None) -> str | None:
+        snapshot = self._snapshot(command)
+        return None if snapshot is None else json.dumps(snapshot)
 
     def _command_context(self, task_id: str, actor: str, events: list[Event]) -> dict[str, Any]:
         genesis = events[0].payload if events else {}
@@ -304,12 +432,22 @@ class KernelAuthority:
             )
         events = chain.events
         context = self._command_context(task_id, actor, events)
-        raw = self.session.commit(
-            task_id,
-            json.dumps(command),
-            json.dumps(context),
-            json.dumps(_policy(self.anchor)),
-        )
+        snapshot_json = self._snapshot_json(command)
+        if snapshot_json is None:
+            raw = self.session.commit(
+                task_id,
+                json.dumps(command),
+                json.dumps(context),
+                json.dumps(_policy(self.anchor)),
+            )
+        else:
+            raw = self.session.commit(
+                task_id,
+                json.dumps(command),
+                json.dumps(context),
+                json.dumps(_policy(self.anchor)),
+                snapshot_json,
+            )
         result = json.loads(raw)
         if result.get("outcome") != "accepted":
             raise GateViolationError(
@@ -345,14 +483,16 @@ class KernelAuthority:
         if command is None:
             self.skipped += 1
             return None
-        result = json.loads(
-            self.kernel.decide_json(
-                json.dumps(command),
-                json.dumps(_state(task_id, chain_events)),
-                json.dumps(_context(task_id, event.actor, event, chain_events, self.anchor)),
-                json.dumps(_policy(self.anchor)),
-            )
-        )
+        snapshot_json = self._snapshot_json(command)
+        decide_args = [
+            json.dumps(command),
+            json.dumps(_state(task_id, chain_events)),
+            json.dumps(_context(task_id, event.actor, event, chain_events, self.anchor)),
+            json.dumps(_policy(self.anchor)),
+        ]
+        if snapshot_json is not None:
+            decide_args.append(snapshot_json)
+        result = json.loads(self.kernel.decide_json(*decide_args))
         if result.get("outcome") != "accepted":
             raise GateViolationError(
                 f"rust_kernel:{result.get('code', 'unknown')}",
@@ -407,6 +547,7 @@ class KernelAuthoritativeMixin:
     def _init_authority(self, anchor: AnchorSpec | None = None) -> None:
         if getattr(self, "authority", None) is None:
             self.authority = KernelAuthority(anchor=anchor) if anchor else KernelAuthority()
+        self.authority.attach_registry(self)
 
     def create_task(
         self,

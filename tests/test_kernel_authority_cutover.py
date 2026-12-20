@@ -32,11 +32,11 @@ kernel = pytest.importorskip("agentrsi_py", reason="Rust kernel binding not buil
 
 
 def _lifecycle(registry: TaskRegistry) -> str:
-    task = registry.create_task("kernel cutover", created_by="did:key:planner")
-    registry.claim(task.task_id, "did:key:worker")
-    registry.submit(task.task_id, "did:key:worker", "result:1")
-    registry.validate_result(task.task_id, "did:key:validator", True)
-    registry.close(task.task_id, "did:key:planner", "accepted")
+    task = registry.create_task("kernel cutover", created_by="planner")
+    registry.claim(task.task_id, "worker")
+    registry.submit(task.task_id, "worker", "result:1")
+    registry.validate_result(task.task_id, "validator", True)
+    registry.close(task.task_id, "planner", "accepted")
     return task.task_id
 
 
@@ -66,36 +66,39 @@ def test_every_authoritative_write_has_kernel_receipt():
     assert len(authority.outbox()) == 5
 
 
-def test_journal_rebuilds_store_and_projection_from_empty(tmp_path):
-    journal = tmp_path / "kernel-journal.jsonl"
-    authority = KernelAuthority(journal_path=str(journal))
+def test_sqlite_rebuilds_store_and_projection_from_empty(tmp_path):
+    db = tmp_path / "kernel.sqlite"
+    authority = KernelAuthority(db_path=str(db))
     registry = KernelBackedTaskRegistry(authority=authority)
     task_id = _lifecycle(registry)
     original = registry.engine.chains[task_id]
 
-    fresh = KernelAuthority(journal_path=str(journal))
+    fresh = KernelAuthority(db_path=str(db))
     assert fresh.state(task_id)["version"] == 5
     rebuilt = fresh.rebuild_projection(task_id)
     assert [e.event_id for e in rebuilt.events] == [e.event_id for e in original.events]
     assert [e.event_type for e in rebuilt.events] == [e.event_type for e in original.events]
     assert [dict(e.payload) for e in rebuilt.events] == [dict(e.payload) for e in original.events]
 
-    # The journal envelopes re-verify through the independent Rust audit.
-    envelopes = [
-        json.loads(line)["events"][0] for line in journal.read_text(encoding="utf-8").splitlines()
-    ]
+    # Committed envelopes re-verify through the independent Rust audit.
     stream = tmp_path / "replayed.jsonl"
-    stream.write_text("\n".join(json.dumps(e) for e in envelopes) + "\n", encoding="utf-8")
-    options = {"policy": _policy(authority.anchor)}
+    stream.write_text(
+        "\n".join(json.dumps(e) for e in fresh.stream_events(task_id)) + "\n",
+        encoding="utf-8",
+    )
+    options = {"policy": _policy(authority.anchor), "mode": "hash_only"}
     reports = json.loads(kernel.verify_jsonl_binding(str(stream), json.dumps(options)))
     assert [r["status"] for r in reports] == ["pass"]
     assert reports[0]["event_count"] == 5
     # Missing policy evidence is never a silent pass.
-    reports = json.loads(kernel.verify_jsonl_binding(str(stream), "{}"))
+    reports = json.loads(kernel.verify_jsonl_binding(str(stream), '{"mode": "hash_only"}'))
     assert [r["status"] for r in reports] == ["missing_evidence"]
+    # The JSONL journal is export-only; it is refused as a write store.
+    with pytest.raises(RuntimeError):
+        KernelAuthority(journal_path=str(tmp_path / "kernel-journal.jsonl"))
 
 
-def test_authoritative_switch_closes_plain_python_registry(monkeypatch):
+def test_authoritative_switch_closes_plain_python_registry(monkeypatch, tmp_path):
     """ADLRSI_KERNEL_AUTHORITATIVE=1 makes the Python writer unavailable."""
     from adl_lite import kernel_authority as ka
     from adl_lite.maat.governed import GovernedTaskRegistry
@@ -112,9 +115,14 @@ def test_authoritative_switch_closes_plain_python_registry(monkeypatch):
         with pytest.raises(GateViolationError):
             GovernedTaskRegistry(anchor=AnchorSpec(enforce_identity=False)).create_task("blocked")
         # Kernel-backed registry remains writable under the same switch.
-        authority = KernelAuthority()
+        keyring = tmp_path / "keyring.json"
+        keyring.write_text('{"keys": []}', encoding="utf-8")
+        authority = KernelAuthority(
+            db_path=str(tmp_path / "authoritative.sqlite"),
+            keyring_path=str(keyring),
+        )
         registry = KernelBackedTaskRegistry(authority=authority)
-        registry.create_task("allowed", created_by="did:key:planner")
+        registry.create_task("allowed", created_by="planner")
         assert len(authority.receipts) == 1
     finally:
         TaskRegistry._append = original_append
@@ -126,7 +134,7 @@ def test_authoritative_switch_closes_plain_python_registry(monkeypatch):
 def test_python_write_is_refused_without_kernel_commit():
     authority = KernelAuthority()
     registry = KernelBackedTaskRegistry(authority=authority)
-    task = registry.create_task("no silent fallback", created_by="did:key:planner")
+    task = registry.create_task("no silent fallback", created_by="planner")
     chain = registry.engine.chains[task.task_id]
     before = len(chain.events)
 
@@ -135,20 +143,20 @@ def test_python_write_is_refused_without_kernel_commit():
 
     authority.commit = refuse
     with pytest.raises(GateViolationError):
-        registry.claim(task.task_id, "did:key:worker")
+        registry.claim(task.task_id, "worker")
     assert len(chain.events) == before
 
 
 def test_kernel_rejection_leaves_projection_untouched():
     authority = KernelAuthority()
     registry = KernelBackedTaskRegistry(authority=authority)
-    task = registry.create_task("structure gate", created_by="did:key:planner")
+    task = registry.create_task("structure gate", created_by="planner")
     chain = registry.engine.chains[task.task_id]
     before = len(chain.events)
     # Bypass the Python transition guard: the Rust structure gate must refuse
     # a submit without result_ref, and nothing may enter the projection.
     with pytest.raises(GateViolationError) as excinfo:
-        registry._append(task.task_id, EventType.TASK_SUBMIT, "did:key:worker", {})
+        registry._append(task.task_id, EventType.TASK_SUBMIT, "worker", {})
     assert "InvalidStructure" in str(excinfo.value)
     assert len(chain.events) == before
     assert authority.state(task.task_id)["version"] == before
@@ -219,7 +227,7 @@ def test_governed_registry_commits_through_rust_without_python_audit_writes():
 def test_commit_is_idempotent_for_retried_command():
     authority = KernelAuthority()
     task_id = "task:idempotent"
-    context = authority._command_context(task_id, "did:key:planner", [])
+    context = authority._command_context(task_id, "planner", [])
     fixed = dict(context)
     fixed["command_id"] = "cmd-fixed-1"
     command = {

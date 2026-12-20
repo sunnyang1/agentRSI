@@ -79,12 +79,20 @@ def test_decide_json_matches_python_gatekeeper(vector):
     context["actor"] = vector["actor"]
     state = dict(FIXTURES["state"])
     state["status"] = vector["current_status"]
+    snapshot = {
+        "schema_version": kernel.DECISION_CONTEXT_SCHEMA_VERSION,
+        "policy_revision": FIXTURES["policy"]["policy_ref"],
+        "known_capabilities": [],
+        "known_parents": [],
+        "active_actors": [vector["actor"]],
+    }
     result = json.loads(
         kernel.decide_json(
             json.dumps(_command(vector)),
             json.dumps(state),
             json.dumps(context),
             json.dumps(FIXTURES["policy"]),
+            json.dumps(snapshot),
         )
     )
     assert (result["outcome"] == "accepted") is vector["allowed"], (vector["name"], result)
@@ -127,7 +135,12 @@ def test_verify_jsonl_binding_detects_tampering():
     tmp = Path(tempfile.mkdtemp(prefix="agentrsi-binding-"))
     good = tmp / "good.jsonl"
     good.write_text(json.dumps(envelope) + "\n", encoding="utf-8")
+    # Default mode is full: unsigned fixtures are missing evidence.
     reports = json.loads(kernel.verify_jsonl_binding(str(good), "{}"))
+    assert len(reports) == 1
+    assert reports[0]["status"] == "missing_evidence"
+    # Legacy unsigned fixtures require the explicit hash_only mode.
+    reports = json.loads(kernel.verify_jsonl_binding(str(good), '{"mode": "hash_only"}'))
     assert len(reports) == 1
     assert reports[0]["status"] == "pass"
 
@@ -135,5 +148,5 @@ def test_verify_jsonl_binding_detects_tampering():
     tampered["hash"] = "0" * 64
     bad = tmp / "bad.jsonl"
     bad.write_text(json.dumps(tampered) + "\n", encoding="utf-8")
-    reports = json.loads(kernel.verify_jsonl_binding(str(bad), "{}"))
+    reports = json.loads(kernel.verify_jsonl_binding(str(bad), '{"mode": "hash_only"}'))
     assert reports[0]["status"] != "pass"
