@@ -39,6 +39,9 @@ DB_ENV = "ADLRSI_KERNEL_DB"
 KEYRING_ENV = "ADLRSI_KERNEL_KEYRING"
 # Legacy export-only variable; never accepted as an authoritative store.
 JOURNAL_ENV = "ADLRSI_KERNEL_JOURNAL"
+# Contract version exported by the compiled binding. A stale .pyd that lacks
+# tenant-scoped storage/read methods must fail at load time, not at commit.
+EXPECTED_KERNEL_CONTRACT_VERSION = "adr-011-tenant-scoped-v2"
 
 _ZERO_HASH = "0" * 64
 
@@ -102,6 +105,13 @@ def load_kernel():
         raise RuntimeError(
             "authoritative Rust kernel is unavailable; refusing to write via Python"
         ) from exc
+    contract = getattr(kernel, "KERNEL_CONTRACT_VERSION", None)
+    if contract != EXPECTED_KERNEL_CONTRACT_VERSION:
+        raise RuntimeError(
+            "incompatible agentrsi_py binding: "
+            f"contract {contract!r}, expected {EXPECTED_KERNEL_CONTRACT_VERSION!r}; "
+            "rebuild the Rust extension (stale .pyd is refused)"
+        )
     return kernel
 
 
@@ -279,6 +289,8 @@ class KernelAuthority:
     # Registry whose authoritative engine supplies evidence for the default
     # DecisionContextSnapshot (identity / lineage / capabilities / resources).
     registry: Any = field(default=None, repr=False, compare=False)
+    # Task stream tenant observed at commit time (streams are tenant-scoped).
+    _task_tenants: dict[str, str] = field(default_factory=dict, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         production = kernel_enabled()
@@ -454,6 +466,7 @@ class KernelAuthority:
                 f"rust_kernel:{result.get('code', 'unknown')}",
                 str(result.get("detail", "")),
             )
+        self._task_tenants[task_id] = str(context.get("tenant") or "research")
         projected: list[Event] = []
         for envelope in result.get("events", []):
             projected.append(_project_envelope(task_id, envelope, chain))
@@ -507,11 +520,15 @@ class KernelAuthority:
         self.receipts.append(receipt)
         return receipt
 
-    def stream_events(self, task_id: str) -> list[dict[str, Any]]:
-        return json.loads(self.session.stream_events_json(task_id))
+    def stream_events(
+        self, task_id: str, tenant: str | None = None
+    ) -> list[dict[str, Any]]:
+        resolved = tenant or self._task_tenants.get(task_id, "research")
+        return json.loads(self.session.stream_events_json(task_id, resolved))
 
-    def state(self, task_id: str) -> dict[str, Any]:
-        return json.loads(self.session.state_json(task_id))
+    def state(self, task_id: str, tenant: str | None = None) -> dict[str, Any]:
+        resolved = tenant or self._task_tenants.get(task_id, "research")
+        return json.loads(self.session.state_json(task_id, resolved))
 
     def audit_records(self) -> list[dict[str, Any]]:
         return json.loads(self.session.audit_records_json())

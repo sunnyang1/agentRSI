@@ -787,3 +787,131 @@ def test_session_keyring_file_must_load_and_journal_is_rejected(tmp_path):
         kernel.KernelSession(journal_path=str(tmp_path / "journal.jsonl"))
     with pytest.raises(ValueError):
         kernel.KernelSession(db_path="   ")
+
+
+# ---------------------------------------------------------------------------
+# P0.1 acceptance probes: tenant ownership and audit namespace
+# ---------------------------------------------------------------------------
+
+
+def test_cross_tenant_streams_and_rejection_audits_are_isolated():
+    _anchor, policy = _anchor_policy()
+    snapshot = _snapshot(policy)
+    session = kernel.KernelSession()
+
+    # Tenant A creates task:shared at version 1.
+    created_a = _commit(
+        session,
+        "task:shared",
+        _create("owned by tenant A"),
+        _context(policy, command_id="cmd-a-create", tenant="tenant-a"),
+        policy,
+        snapshot,
+    )
+    assert created_a["outcome"] == "accepted", created_a
+
+    # Tenant B observed version 1 and tries to Claim the same stream id.
+    # It must be rejected against tenant B's own empty namespace.
+    claim_b = _commit(
+        session,
+        "task:shared",
+        _claim(),
+        _context(
+            policy,
+            actor="worker",
+            expected=1,
+            command_id="cmd-b-claim",
+            tenant="tenant-b",
+        ),
+        policy,
+        snapshot,
+    )
+    assert claim_b["outcome"] == "rejected", claim_b
+    assert claim_b["code"] == "VersionConflict", claim_b
+
+    # B cannot read A's stream under its own namespace.
+    assert json.loads(session.head_json("task:shared", "tenant-b")) is None
+    assert json.loads(session.state_json("task:shared", "tenant-b"))["version"] == 0
+    assert json.loads(session.stream_events_json("task:shared", "tenant-b")) == []
+
+    # A's stream still contains exactly its own event.
+    head_a = json.loads(session.head_json("task:shared", "tenant-a"))
+    assert head_a["version"] == 1
+    events_a = json.loads(session.stream_events_json("task:shared", "tenant-a"))
+    assert len(events_a) == 1
+    assert events_a[0]["content"]["tenant"] == "tenant-a"
+
+    # B may create its own independent stream with the same stream id.
+    created_b = _commit(
+        session,
+        "task:shared",
+        _create("owned by tenant B"),
+        _context(policy, command_id="cmd-b-create", tenant="tenant-b"),
+        policy,
+        snapshot,
+    )
+    assert created_b["outcome"] == "accepted", created_b
+    events_b = json.loads(session.stream_events_json("task:shared", "tenant-b"))
+    assert len(events_b) == 1
+    assert events_b[0]["content"]["tenant"] == "tenant-b"
+    assert len(json.loads(session.stream_events_json("task:shared", "tenant-a"))) == 1
+
+    # Same command_id rejected for two tenants => independent receipts/audit.
+    session2 = kernel.KernelSession()
+    for tenant, stream, create_cmd in [
+        ("tenant-a", "task:reject-a", "cmd-ra-create"),
+        ("tenant-b", "task:reject-b", "cmd-rb-create"),
+    ]:
+        setup = _commit(
+            session2,
+            stream,
+            _create("reject setup"),
+            _context(policy, command_id=create_cmd, tenant=tenant),
+            policy,
+            snapshot,
+        )
+        assert setup["outcome"] == "accepted", setup
+
+    submit = {"Submit": {"result_ref": "r1", "summary": "s", "confidence": 500000}}
+    for tenant, stream in [
+        ("tenant-a", "task:reject-a"),
+        ("tenant-b", "task:reject-b"),
+    ]:
+        rejected = _commit(
+            session2,
+            stream,
+            submit,
+            _context(
+                policy,
+                actor="worker",
+                expected=1,
+                command_id="cmd-same-reject",
+                tenant=tenant,
+            ),
+            policy,
+            snapshot,
+        )
+        assert rejected["outcome"] == "rejected", (tenant, rejected)
+        assert rejected.get("code") != "StoreError", (tenant, rejected)
+        assert rejected.get("decision_hash") not in (None, ZERO), (tenant, rejected)
+        record = json.loads(
+            session2.command_record_json(tenant, "cmd-same-reject")
+        )
+        assert record is not None, (tenant, record)
+        assert record["outcome"] == "rejected"
+        assert record["decision_hash"] == rejected["decision_hash"]
+
+    audits = json.loads(session2.audit_records_json())
+    assert len(audits) == 2, audits
+    audit_ids = {a["audit_id"] for a in audits}
+    assert len(audit_ids) == 2, audits
+    assert any("tenant-a" in audit_id for audit_id in audit_ids), audits
+    assert any("tenant-b" in audit_id for audit_id in audit_ids), audits
+
+
+def test_stale_binding_without_contract_version_is_refused(monkeypatch):
+    bound = pytest.importorskip("agentrsi_py")
+    assert bound.KERNEL_CONTRACT_VERSION == ka.EXPECTED_KERNEL_CONTRACT_VERSION
+    monkeypatch.delattr(bound, "KERNEL_CONTRACT_VERSION")
+    with pytest.raises(RuntimeError, match="incompatible agentrsi_py binding"):
+        ka.load_kernel()
