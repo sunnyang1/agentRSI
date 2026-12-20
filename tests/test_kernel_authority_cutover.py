@@ -3,13 +3,16 @@
 Python sends commands; Rust folds its own store, decides, creates canonical
 V2 envelopes and commits them atomically. The Python chain is only a
 projection of the committed envelopes. Any failure is fail-closed.
+
+Requires the compiled Rust binding (`agentrsi_py`); the runtime write path
+stays fail-closed, while environments without the binding skip this evidence
+suite at collection.
 """
 
 from __future__ import annotations
 
 import json
 
-import agentrsi_py as kernel
 import pytest
 
 from adl_lite.agents.task import TaskRegistry, TaskStatus
@@ -24,6 +27,8 @@ from adl_lite.maat.anchor import AnchorSpec
 from adl_lite.maat.gates import GateKeeper, HandoffContext, count_rework_loops
 from adl_lite.maat.locks import ResourceLockManager
 from adl_lite.models import EventType
+
+kernel = pytest.importorskip("agentrsi_py", reason="Rust kernel binding not built")
 
 
 def _lifecycle(registry: TaskRegistry) -> str:

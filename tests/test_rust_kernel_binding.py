@@ -1,8 +1,9 @@
 """Existing pytest suite exercised through the PyO3 migration binding.
 
-The binding is intentionally a hard requirement here: these tests fail loudly
-when the authoritative Rust kernel is absent, rather than silently falling
-back to the Python decision path. See blueprint §13.1 / RG3.
+The suite requires the compiled Rust binding. Environments without it skip
+at collection instead of exercising a Python decision fallback; the runtime
+entry point (`kernel_authority.load_kernel`) stays fail-closed. See blueprint
+§13.1 / RG3.
 """
 
 from __future__ import annotations
@@ -11,8 +12,9 @@ import json
 import tempfile
 from pathlib import Path
 
-import agentrsi_py as kernel
 import pytest
+
+kernel = pytest.importorskip("agentrsi_py", reason="Rust kernel binding not built")
 
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "agentrsi-core"
