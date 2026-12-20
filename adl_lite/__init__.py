@@ -57,6 +57,10 @@ from .exceptions import (  # noqa: F401
 )
 from .execution_log import ExecutionLog  # noqa: F401
 from .jsonld_export import export_jsonld  # noqa: F401
+
+# Deployment switch (RG3/RG5): when ADLRSI_KERNEL_AUTHORITATIVE=1, plain
+# Python task registries refuse authoritative writes. No-op by default.
+from .kernel_authority import enforce_authoritative_writes  # noqa: E402
 from .key_registry import GitSignatureVerifier, KeyRegistry, TransparencyAnchor  # noqa: F401
 from .l2_template import L2Template, L2TemplateValidator  # noqa: F401
 from .ld_proof import create_event_proof, sign_event, verify_event_proof  # noqa: F401
@@ -113,6 +117,8 @@ from .replay import (  # noqa: F401
 from .shacl_validation import validate_adl_document  # noqa: F401
 from .validator import ADLValidator  # noqa: F401
 from .vector_index import VectorIndex  # noqa: F401
+
+enforce_authoritative_writes()
 
 __all__ = [
     "ActionDef",
