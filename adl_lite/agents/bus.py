@@ -32,7 +32,7 @@ class MessageBus:
     def __init__(self, backend: str = "local", redis_url: str | None = None) -> None:
         self._backend = backend
         self._subs: dict[str, list[Callable[[dict[str, Any]], Awaitable[None]]]] = {}
-        self._pending: dict[int, asyncio.Future] = {}
+        self._pending: dict[int, asyncio.Future[dict[str, Any]]] = {}
         self._redis = None
         if backend == "redis":
             try:
@@ -72,7 +72,7 @@ class MessageBus:
     ) -> dict[str, Any]:
         """Request/reply with an in-process Future (single-process deployment
         only; see P1-4 in the implementation plan)."""
-        fut = asyncio.get_running_loop().create_future()
+        fut: asyncio.Future[dict[str, Any]] = asyncio.get_running_loop().create_future()
         self._pending[id(fut)] = fut
         await self.publish(f"{channel}:req", {**message, "_req_id": id(fut)})
         try:

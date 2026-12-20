@@ -25,7 +25,7 @@ import os
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, cast
 
 from .agents.task import Task, TaskRegistry, TaskStatus, derive_task_status
 from .exceptions import ADLConsensusError, GateViolationError
@@ -99,9 +99,9 @@ def enforce_authoritative_writes() -> None:
             )
         return original_create(self, *args, **kwargs)
 
-    TaskRegistry._append = guarded_append
-    TaskRegistry.create_task = guarded_create
-    TaskRegistry._kernel_write_guard = True
+    TaskRegistry._append = guarded_append  # type: ignore[method-assign]
+    TaskRegistry.create_task = guarded_create  # type: ignore[method-assign]
+    TaskRegistry._kernel_write_guard = True  # type: ignore[attr-defined]
 
 
 def load_kernel():
@@ -543,17 +543,19 @@ class KernelAuthority:
 
     def stream_events(self, task_id: str, tenant: str | None = None) -> list[dict[str, Any]]:
         resolved = tenant or self._task_tenants.get(task_id, "research")
-        return json.loads(self.session.stream_events_json(task_id, resolved))
+        return cast(
+            list[dict[str, Any]], json.loads(self.session.stream_events_json(task_id, resolved))
+        )
 
     def state(self, task_id: str, tenant: str | None = None) -> dict[str, Any]:
         resolved = tenant or self._task_tenants.get(task_id, "research")
-        return json.loads(self.session.state_json(task_id, resolved))
+        return cast(dict[str, Any], json.loads(self.session.state_json(task_id, resolved)))
 
     def audit_records(self) -> list[dict[str, Any]]:
-        return json.loads(self.session.audit_records_json())
+        return cast(list[dict[str, Any]], json.loads(self.session.audit_records_json()))
 
     def outbox(self) -> list[dict[str, Any]]:
-        return json.loads(self.session.outbox_json())
+        return cast(list[dict[str, Any]], json.loads(self.session.outbox_json()))
 
     def rebuild_projection(self, task_id: str) -> EventChain:
         """Rebuild a Python EventChain from the Rust event store."""
@@ -576,10 +578,13 @@ class KernelAuthority:
             if "keyring" not in resolved and "keyring_path" not in resolved:
                 if self.keyring_path:
                     resolved["keyring_path"] = self.keyring_path
-        return json.loads(self.kernel.verify_jsonl_binding(path, json.dumps(resolved)))
+        return cast(
+            list[dict[str, Any]],
+            json.loads(self.kernel.verify_jsonl_binding(path, json.dumps(resolved))),
+        )
 
     def legacy_hash(self, event: dict[str, Any]) -> str:
-        return self.kernel.legacy_hash_json(json.dumps(event))
+        return cast(str, self.kernel.legacy_hash_json(json.dumps(event)))
 
 
 class KernelAuthoritativeMixin:
@@ -590,6 +595,7 @@ class KernelAuthoritativeMixin:
     """
 
     authority: KernelAuthority
+    engine: Any
 
     def _init_authority(self, anchor: AnchorSpec | None = None) -> None:
         if getattr(self, "authority", None) is None:
@@ -647,7 +653,7 @@ class KernelBackedTaskRegistry(KernelAuthoritativeMixin, TaskRegistry):
 
     def __init__(self, *args: Any, authority: KernelAuthority | None = None, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
-        self.authority = authority
+        self.authority = authority if authority is not None else KernelAuthority()
         self._init_authority()
 
 
@@ -662,6 +668,11 @@ class KernelBackedGovernedTaskRegistry(KernelAuthoritativeMixin, GovernedTaskReg
     def __init__(self, *args: Any, authority: KernelAuthority | None = None, **kwargs: Any) -> None:
         kwargs["audit_gates"] = False
         super().__init__(*args, **kwargs)
+        if authority is None:
+            initial_anchor = getattr(self, "anchor", None)
+            authority = (
+                KernelAuthority(anchor=initial_anchor) if initial_anchor else KernelAuthority()
+            )
         self.authority = authority
         self._init_authority(getattr(self, "anchor", None))
         # One governing contract: the Python projection gates and the Rust

@@ -53,7 +53,7 @@ class CheckpointKind(str, Enum):
 # Checkpoint approval registry (single-process only, P1-4)
 # ----------------------------------------------------------------------
 
-_CHECKPOINT_FUTURES: dict[str, asyncio.Future] = {}
+_CHECKPOINT_FUTURES: dict[str, asyncio.Future[bool]] = {}
 
 
 def checkpoint_handler() -> Callable[[dict[str, Any]], Awaitable[bool]]:
@@ -65,7 +65,7 @@ def checkpoint_handler() -> Callable[[dict[str, Any]], Awaitable[bool]]:
 
     async def _handler(req: dict[str, Any]) -> bool:
         loop = asyncio.get_running_loop()
-        fut = loop.create_future()
+        fut: asyncio.Future[bool] = loop.create_future()
         task_id = req["task_id"]
         _CHECKPOINT_FUTURES[task_id] = fut
         try:
