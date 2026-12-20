@@ -30,6 +30,45 @@ from adl_lite.models import EventType
 
 kernel = pytest.importorskip("agentrsi_py", reason="Rust kernel binding not built")
 
+WRITER_SIGNER = "did:key:runbook-writer"
+WRITER_KEY_VERSION = 1
+WRITER_SEED_HEX = "57" * 32
+WRITER_PUBLIC_HEX = "c84069fa2216c6edc1d52ca83aa11c267dd5440afa526090ca43ebd0ca86a9cf"
+
+
+def _write_signing_key(tmp_path, name="signing-key.json"):
+    path = tmp_path / name
+    path.write_text(
+        json.dumps(
+            {
+                "signer": WRITER_SIGNER,
+                "key_version": WRITER_KEY_VERSION,
+                "private_key_hex": WRITER_SEED_HEX,
+            }
+        ),
+        encoding="utf-8",
+    )
+    return path
+
+
+def _write_writer_keyring(tmp_path, name="kernel-keyring.json"):
+    path = tmp_path / name
+    path.write_text(
+        json.dumps(
+            {
+                "keys": [
+                    {
+                        "signer": WRITER_SIGNER,
+                        "key_version": WRITER_KEY_VERSION,
+                        "public_key": WRITER_PUBLIC_HEX,
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    return path
+
 
 def _lifecycle(registry: TaskRegistry) -> str:
     task = registry.create_task("kernel cutover", created_by="planner")
@@ -115,15 +154,19 @@ def test_authoritative_switch_closes_plain_python_registry(monkeypatch, tmp_path
         with pytest.raises(GateViolationError):
             GovernedTaskRegistry(anchor=AnchorSpec(enforce_identity=False)).create_task("blocked")
         # Kernel-backed registry remains writable under the same switch.
-        keyring = tmp_path / "keyring.json"
-        keyring.write_text('{"keys": []}', encoding="utf-8")
+        keyring = _write_writer_keyring(tmp_path)
+        signing_key = _write_signing_key(tmp_path)
         authority = KernelAuthority(
             db_path=str(tmp_path / "authoritative.sqlite"),
             keyring_path=str(keyring),
+            signing_key_path=str(signing_key),
         )
         registry = KernelBackedTaskRegistry(authority=authority)
-        registry.create_task("allowed", created_by="planner")
+        task = registry.create_task("allowed", created_by="planner")
         assert len(authority.receipts) == 1
+        committed = authority.stream_events(task.task_id)
+        assert len(committed[0]["signatures"]) == 1
+        assert committed[0]["signatures"][0]["signer"] == WRITER_SIGNER
     finally:
         TaskRegistry._append = original_append
         TaskRegistry.create_task = original_create

@@ -25,6 +25,45 @@ from adl_lite.kernel_authority import (  # noqa: E402
 from adl_lite.maat.anchor import AnchorSpec  # noqa: E402
 
 ZERO = "0" * 64
+WRITER_SIGNER = "did:key:runbook-writer"
+WRITER_KEY_VERSION = 1
+WRITER_SEED_HEX = "57" * 32
+WRITER_PUBLIC_HEX = "c84069fa2216c6edc1d52ca83aa11c267dd5440afa526090ca43ebd0ca86a9cf"
+SNAPSHOT_PUBLIC_HEX = "dac31ebca159d283f8341fd90d7fa1cd95bf5eccab657f7952662e67e56afbe3"
+
+
+def _write_signing_key(tmp_path, name="signing-key.json"):
+    path = tmp_path / name
+    path.write_text(
+        json.dumps(
+            {
+                "signer": WRITER_SIGNER,
+                "key_version": WRITER_KEY_VERSION,
+                "private_key_hex": WRITER_SEED_HEX,
+            }
+        ),
+        encoding="utf-8",
+    )
+    return path
+
+
+def _write_writer_keyring(tmp_path, name="kernel-keyring.json"):
+    path = tmp_path / name
+    path.write_text(
+        json.dumps(
+            {
+                "keys": [
+                    {
+                        "signer": WRITER_SIGNER,
+                        "key_version": WRITER_KEY_VERSION,
+                        "public_key": WRITER_PUBLIC_HEX,
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    return path
 
 
 def _anchor_policy(shared_resources=None):
@@ -376,6 +415,11 @@ def test_shared_resource_claims_bind_to_store_version_and_head():
         _snapshot(policy, resource_state=initial_state),
     )
     assert claim_a["outcome"] == "accepted", claim_a
+    assert [e["content"]["event_type"] for e in claim_a["events"]] == [
+        "resource.claimed",
+        "task.claimed",
+    ]
+    assert claim_a["events"][1]["content"]["stream_version"] == 3
     states = json.loads(session.resource_states_json())
     state_v1 = next(s for s in states if s["resource_id"] == "res-1")
     assert state_v1["version"] == 1
@@ -433,11 +477,16 @@ def test_shared_resource_claims_bind_to_store_version_and_head():
         session,
         "task:res-a",
         {"Close": {"outcome": "cancelled", "reason": "release"}},
-        _context(policy, actor="planner", expected=2, command_id="cmd-res-close-a"),
+        _context(policy, actor="planner", expected=3, command_id="cmd-res-close-a"),
         policy,
         _snapshot(policy, resource_state=state_v1),
     )
     assert closed["outcome"] == "accepted", closed
+    assert [e["content"]["event_type"] for e in closed["events"]] == [
+        "resource.released",
+        "task.closed",
+    ]
+    assert json.loads(session.state_json("task:res-a"))["version"] == 5
     state_v2 = next(
         s
         for s in json.loads(session.resource_states_json())
@@ -708,6 +757,7 @@ def test_production_configuration_requires_db_keyring_and_binding(tmp_path, monk
     monkeypatch.setenv(ka.AUTHORITATIVE_ENV, "1")
     monkeypatch.delenv(ka.DB_ENV, raising=False)
     monkeypatch.delenv(ka.KEYRING_ENV, raising=False)
+    monkeypatch.delenv(ka.SIGNING_KEY_ENV, raising=False)
     monkeypatch.delenv(ka.JOURNAL_ENV, raising=False)
     with pytest.raises(RuntimeError):
         KernelAuthority()
@@ -722,12 +772,21 @@ def test_production_configuration_requires_db_keyring_and_binding(tmp_path, monk
     with pytest.raises(RuntimeError):
         KernelAuthority()
 
-    keyring = tmp_path / "keyring.json"
-    keyring.write_text('{"keys": []}', encoding="utf-8")
+    keyring = _write_writer_keyring(tmp_path)
     monkeypatch.setenv(ka.KEYRING_ENV, str(keyring))
+    # Keyring alone is not enough: production commits must be signed.
+    with pytest.raises(RuntimeError):
+        KernelAuthority()
+    missing_signing = tmp_path / "missing-signing.json"
+    monkeypatch.setenv(ka.SIGNING_KEY_ENV, str(missing_signing))
+    with pytest.raises(RuntimeError):
+        KernelAuthority()
+    signing_key = _write_signing_key(tmp_path)
+    monkeypatch.setenv(ka.SIGNING_KEY_ENV, str(signing_key))
     authority = KernelAuthority()
     assert authority.db_path == str(db)
-    assert authority.session.keyring_len() == 0
+    assert authority.signing_key_path == str(signing_key)
+    assert authority.session.signing_enabled() is True
     # Journal stays export-only even under production configuration.
     with pytest.raises(RuntimeError):
         KernelAuthority(journal_path=str(tmp_path / "journal.jsonl"))
@@ -759,11 +818,12 @@ def test_production_closes_plain_python_registries(monkeypatch, tmp_path):
         ka.enforce_authoritative_writes()
         with pytest.raises(GateViolationError):
             TaskRegistry().create_task("blocked")
-        keyring = tmp_path / "keyring.json"
-        keyring.write_text('{"keys": []}', encoding="utf-8")
+        keyring = _write_writer_keyring(tmp_path)
+        signing_key = _write_signing_key(tmp_path)
         authority = KernelAuthority(
             db_path=str(tmp_path / "prod.sqlite"),
             keyring_path=str(keyring),
+            signing_key_path=str(signing_key),
         )
         registry = KernelBackedTaskRegistry(authority=authority)
         task = registry.create_task("allowed", created_by="planner")
@@ -915,3 +975,215 @@ def test_stale_binding_without_contract_version_is_refused(monkeypatch):
     monkeypatch.delattr(bound, "KERNEL_CONTRACT_VERSION")
     with pytest.raises(RuntimeError, match="incompatible agentrsi_py binding"):
         ka.load_kernel()
+
+
+# ---------------------------------------------------------------------------
+# P1.1 / P1.2 acceptance probes: signed evidence, production gate, read faults
+# ---------------------------------------------------------------------------
+
+
+def test_p1_signed_commits_full_verify_and_keyring_binding(tmp_path):
+    _anchor, policy = _anchor_policy()
+    keyring = _write_writer_keyring(tmp_path)
+    signing_key = _write_signing_key(tmp_path)
+    db = tmp_path / "signed.sqlite"
+    session = kernel.KernelSession(
+        db_path=str(db),
+        keyring_path=str(keyring),
+        signing_key_path=str(signing_key),
+    )
+    assert session.signing_enabled() is True
+    result = _commit(
+        session,
+        "task:p1-signed",
+        _create("signed"),
+        _context(policy, command_id="cmd-p1-signed-0"),
+        policy,
+        _snapshot(policy),
+    )
+    assert result["outcome"] == "accepted", result
+    events = json.loads(session.stream_events_json("task:p1-signed"))
+    assert len(events) == 1 and len(events[0]["signatures"]) == 1
+    assert events[0]["signatures"][0]["signer"] == WRITER_SIGNER
+    assert events[0]["signatures"][0]["key_version"] == WRITER_KEY_VERSION
+
+    stream_file = tmp_path / "signed_stream.jsonl"
+    stream_file.write_text(
+        "\n".join(json.dumps(e) for e in events) + "\n", encoding="utf-8"
+    )
+    full = json.loads(
+        kernel.verify_jsonl_binding(
+            str(stream_file),
+            json.dumps({"policy": policy, "keyring_path": str(keyring), "mode": "full"}),
+        )
+    )
+    assert [r["status"] for r in full] == ["pass"]
+    assert full[0]["mode"] == "full"
+    assert full[0]["signature_summary"]["verified"] == 1
+    assert full[0]["signature_summary"]["unsigned"] == 0
+    assert full[0]["policy_summary"]["missing_policy"] == 0
+
+    missing_key = json.loads(
+        kernel.verify_jsonl_binding(str(stream_file), json.dumps({"policy": policy}))
+    )
+    assert [r["status"] for r in missing_key] == ["missing_evidence"]
+    assert missing_key[0]["signature_summary"]["missing_key"] == 1
+    legacy = json.loads(
+        kernel.verify_jsonl_binding(
+            str(stream_file), json.dumps({"policy": policy, "mode": "hash_only"})
+        )
+    )
+    assert [r["status"] for r in legacy] == ["pass"]
+    assert legacy[0]["mode"] == "hash_only"
+
+    # Keyring must register the exact signing key (no silent mismatch).
+    wrong_keyring = tmp_path / "wrong-keyring.json"
+    wrong_keyring.write_text(
+        json.dumps(
+            {
+                "keys": [
+                    {
+                        "signer": WRITER_SIGNER,
+                        "key_version": 1,
+                        "public_key": SNAPSHOT_PUBLIC_HEX,
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError):
+        kernel.KernelSession(
+            keyring_path=str(wrong_keyring), signing_key_path=str(signing_key)
+        )
+    empty_keyring = tmp_path / "empty-keyring.json"
+    empty_keyring.write_text('{"keys": []}', encoding="utf-8")
+    with pytest.raises(ValueError):
+        kernel.KernelSession(
+            keyring_path=str(empty_keyring), signing_key_path=str(signing_key)
+        )
+
+    # Bad signing key files fail closed at startup.
+    for name, payload in [
+        (
+            "bad-seed.json",
+            {"signer": WRITER_SIGNER, "key_version": 1, "private_key_hex": "11"},
+        ),
+        (
+            "zero-version.json",
+            {"signer": WRITER_SIGNER, "key_version": 0, "private_key_hex": WRITER_SEED_HEX},
+        ),
+        ("no-signer.json", {"key_version": 1, "private_key_hex": WRITER_SEED_HEX}),
+    ]:
+        bad = tmp_path / name
+        bad.write_text(json.dumps(payload), encoding="utf-8")
+        with pytest.raises(ValueError):
+            kernel.KernelSession(signing_key_path=str(bad))
+    with pytest.raises(ValueError):
+        kernel.KernelSession(signing_key_path=str(tmp_path / "missing.json"))
+
+
+def test_p1_production_gate_requires_signing_and_refuses_hash_only(tmp_path, monkeypatch):
+    monkeypatch.setenv(ka.AUTHORITATIVE_ENV, "1")
+    monkeypatch.delenv(ka.DB_ENV, raising=False)
+    monkeypatch.delenv(ka.KEYRING_ENV, raising=False)
+    monkeypatch.delenv(ka.SIGNING_KEY_ENV, raising=False)
+    monkeypatch.delenv(ka.JOURNAL_ENV, raising=False)
+    db = tmp_path / "prod-signed.sqlite"
+    keyring = _write_writer_keyring(tmp_path)
+    signing_key = _write_signing_key(tmp_path)
+    monkeypatch.setenv(ka.DB_ENV, str(db))
+    monkeypatch.setenv(ka.KEYRING_ENV, str(keyring))
+    # Missing signing key refuses startup.
+    with pytest.raises(RuntimeError):
+        KernelAuthority()
+    monkeypatch.setenv(ka.SIGNING_KEY_ENV, str(signing_key))
+    authority = KernelAuthority()
+    registry = KernelBackedTaskRegistry(authority=authority)
+    task = registry.create_task("signed production", created_by="planner")
+    events = authority.stream_events(task.task_id)
+    assert len(events) == 1
+    assert events[0]["signatures"][0]["signer"] == WRITER_SIGNER
+    stream_file = tmp_path / "prod_stream.jsonl"
+    stream_file.write_text(
+        "\n".join(json.dumps(e) for e in events) + "\n", encoding="utf-8"
+    )
+    policy = _policy(authority.anchor)
+    reports = authority.verify_jsonl(str(stream_file), {"policy": policy})
+    assert [r["status"] for r in reports] == ["pass"]
+    assert reports[0]["signature_summary"]["verified"] == 1
+    with pytest.raises(RuntimeError):
+        authority.verify_jsonl(str(stream_file), {"policy": policy, "mode": "hash_only"})
+
+
+def test_p1_sqlite_read_faults_raise_in_python(tmp_path):
+    import sqlite3
+
+    _anchor, policy = _anchor_policy()
+
+    def seeded(tag):
+        db = tmp_path / f"{tag}.sqlite"
+        session = kernel.KernelSession(db_path=str(db))
+        result = _commit(
+            session,
+            "task:fault",
+            _create("fault"),
+            _context(policy, command_id=f"cmd-{tag}"),
+            policy,
+            _snapshot(policy),
+        )
+        assert result["outcome"] == "accepted", result
+        if tag == "fault-audit":
+            submit = {"Submit": {"result_ref": "r1", "summary": "s", "confidence": 500000}}
+            rejected = _commit(
+                session,
+                "task:fault",
+                submit,
+                _context(
+                    policy,
+                    actor="worker",
+                    expected=1,
+                    command_id="cmd-fault-audit-reject",
+                ),
+                policy,
+                _snapshot(policy),
+            )
+            assert rejected["outcome"] == "rejected", rejected
+            assert rejected.get("decision_hash") not in (None, ZERO), rejected
+        return db, session
+
+    db, session = seeded("fault-audit")
+    assert json.loads(session.audit_records_json()) != []
+    with sqlite3.connect(db) as conn:
+        conn.execute("UPDATE audit_records SET record_bytes = X'C3'")
+    with pytest.raises(ValueError):
+        session.audit_records_json()
+
+    db, session = seeded("fault-outbox")
+    with sqlite3.connect(db) as conn:
+        conn.execute("DROP TABLE outbox")
+    with pytest.raises(ValueError):
+        session.outbox_json()
+
+    db, session = seeded("fault-commands")
+    with sqlite3.connect(db) as conn:
+        conn.execute("DROP TABLE commands")
+    with pytest.raises(ValueError):
+        session.command_record_json("research", "cmd-fault-commands")
+    # Commit path cannot silently skip the idempotency lookup either.
+    attempted = _commit(
+        session,
+        "task:fault",
+        _create("again"),
+        _context(policy, expected=1, command_id="cmd-after-drop"),
+        policy,
+        _snapshot(policy),
+    )
+    assert attempted["outcome"] == "rejected"
+    assert attempted["code"] == "StoreError"
+
+    db, session = seeded("fault-evidence")
+    with sqlite3.connect(db) as conn:
+        conn.execute("DROP TABLE decision_evidence")
+    with pytest.raises(ValueError):
+        session.decision_evidence_json("research", "cmd-fault-evidence")

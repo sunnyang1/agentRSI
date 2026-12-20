@@ -37,11 +37,13 @@ from .models import Event, EventChain, EventType
 AUTHORITATIVE_ENV = "ADLRSI_KERNEL_AUTHORITATIVE"
 DB_ENV = "ADLRSI_KERNEL_DB"
 KEYRING_ENV = "ADLRSI_KERNEL_KEYRING"
+SIGNING_KEY_ENV = "ADLRSI_KERNEL_SIGNING_KEY"
 # Legacy export-only variable; never accepted as an authoritative store.
 JOURNAL_ENV = "ADLRSI_KERNEL_JOURNAL"
 # Contract version exported by the compiled binding. A stale .pyd that lacks
-# tenant-scoped storage/read methods must fail at load time, not at commit.
-EXPECTED_KERNEL_CONTRACT_VERSION = "adr-011-tenant-scoped-v2"
+# tenant-scoped storage/read methods or signing closure must fail at load
+# time, not at commit.
+EXPECTED_KERNEL_CONTRACT_VERSION = "adr-011-p1-signed-evidence-v3"
 
 _ZERO_HASH = "0" * 64
 
@@ -52,6 +54,11 @@ _RUST_TO_PYTHON = {
     "task.submitted": EventType.TASK_SUBMIT,
     "task.validated": EventType.TASK_VALIDATE,
     "task.closed": EventType.TASK_CLOSE,
+    # Shared-resource transitions are committed events in the Rust stream.
+    # The Python read-model has no dedicated type; they are projected as
+    # message events so chain length/version stays aligned with Rust.
+    "resource.claimed": EventType.MESSAGE,
+    "resource.released": EventType.MESSAGE,
 }
 
 
@@ -277,6 +284,9 @@ class KernelAuthority:
     anchor: AnchorSpec = field(default_factory=AnchorSpec)
     db_path: str | None = None
     keyring_path: str | None = None
+    # Ed25519 writer identity (JSON with signer/key_version/private_key_hex).
+    # Private keys never enter the event store; only signatures are persisted.
+    signing_key_path: str | None = None
     # Export-only legacy parameter: passing it is a hard configuration error.
     journal_path: str | None = None
     # Optional external gate evidence (ADR-011 §6). Passed verbatim to Rust,
@@ -302,6 +312,7 @@ class KernelAuthority:
             )
         db_path = self.db_path or os.environ.get(DB_ENV) or None
         keyring_path = self.keyring_path or os.environ.get(KEYRING_ENV) or None
+        signing_key_path = self.signing_key_path or os.environ.get(SIGNING_KEY_ENV) or None
         if production:
             if not db_path:
                 raise RuntimeError(
@@ -313,15 +324,33 @@ class KernelAuthority:
                 )
             if not os.path.isfile(keyring_path):
                 raise RuntimeError(f"kernel keyring file not found: {keyring_path}")
+            if not signing_key_path:
+                raise RuntimeError(
+                    f"{AUTHORITATIVE_ENV}=1 requires {SIGNING_KEY_ENV} or "
+                    "explicit signing_key_path (unsigned production commits are refused)"
+                )
+            if not os.path.isfile(signing_key_path):
+                raise RuntimeError(f"kernel signing key file not found: {signing_key_path}")
         if self.session is None:
             if db_path:
                 self.session = self.kernel.KernelSession(
-                    db_path=db_path, keyring_path=keyring_path
+                    db_path=db_path,
+                    keyring_path=keyring_path,
+                    signing_key_path=signing_key_path,
                 )
             else:
-                self.session = self.kernel.KernelSession(keyring_path=keyring_path)
+                self.session = self.kernel.KernelSession(
+                    keyring_path=keyring_path,
+                    signing_key_path=signing_key_path,
+                )
         self.db_path = db_path
         self.keyring_path = keyring_path
+        self.signing_key_path = signing_key_path
+        if production and not self.session.signing_enabled():
+            raise RuntimeError(
+                "authoritative kernel session has no signing identity; "
+                "production commits must be signed"
+            )
 
     def attach_registry(self, registry: Any) -> None:
         """Bind the registry providing immutable gate evidence for commits."""
@@ -546,7 +575,20 @@ class KernelAuthority:
     def verify_jsonl(
         self, path: str, options: dict[str, Any] | None = None
     ) -> list[dict[str, Any]]:
-        return json.loads(self.kernel.verify_jsonl_binding(path, json.dumps(options or {})))
+        resolved = dict(options or {})
+        if kernel_enabled():
+            mode = resolved.get("mode", "full")
+            if mode != "full":
+                raise RuntimeError(
+                    "production verification requires mode=full; "
+                    f"hash_only/legacy mode {mode!r} is refused"
+                )
+            if "keyring" not in resolved and "keyring_path" not in resolved:
+                if self.keyring_path:
+                    resolved["keyring_path"] = self.keyring_path
+        return json.loads(
+            self.kernel.verify_jsonl_binding(path, json.dumps(resolved))
+        )
 
     def legacy_hash(self, event: dict[str, Any]) -> str:
         return self.kernel.legacy_hash_json(json.dumps(event))
