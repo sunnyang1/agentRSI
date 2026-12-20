@@ -18,6 +18,9 @@ kernel = pytest.importorskip("agentrsi_py", reason="Rust kernel binding not buil
 
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "agentrsi-core"
+if not (CORE / "golden" / "binding_fixtures.json").is_file():
+    # CI layout: FIDES is checked out inside the agentrsi-core repository.
+    CORE = ROOT
 FIXTURES = json.loads((CORE / "golden" / "binding_fixtures.json").read_text(encoding="utf-8"))
 DECISIONS = json.loads((CORE / "golden" / "decisions.json").read_text(encoding="utf-8"))
 
