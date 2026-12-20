@@ -488,9 +488,7 @@ def test_shared_resource_claims_bind_to_store_version_and_head():
     ]
     assert json.loads(session.state_json("task:res-a"))["version"] == 5
     state_v2 = next(
-        s
-        for s in json.loads(session.resource_states_json())
-        if s["resource_id"] == "res-1"
+        s for s in json.loads(session.resource_states_json()) if s["resource_id"] == "res-1"
     )
     assert state_v2["version"] > state_v1["version"]
     assert state_v2["holder"] is None
@@ -505,9 +503,7 @@ def test_shared_resource_claims_bind_to_store_version_and_head():
     )
     assert acquired["outcome"] == "accepted", acquired
     state_v3 = next(
-        s
-        for s in json.loads(session.resource_states_json())
-        if s["resource_id"] == "res-1"
+        s for s in json.loads(session.resource_states_json()) if s["resource_id"] == "res-1"
     )
     assert state_v3["task_id"] == "task:res-b"
     assert state_v3["version"] == state_v2["version"] + 1
@@ -536,9 +532,10 @@ def test_sqlite_session_persists_receipt_events_evidence_and_replays(tmp_path):
     event_id = first["events"][0]["content"]["event_id"]
     decision_hash = first["decision_hash"]
     assert decision_hash != ZERO
-    assert json.loads(session.command_record_json("research", "cmd-persist"))[
-        "decision_hash"
-    ] == decision_hash
+    assert (
+        json.loads(session.command_record_json("research", "cmd-persist"))["decision_hash"]
+        == decision_hash
+    )
     evidence = json.loads(session.decision_evidence_json("research", "cmd-persist"))
     assert evidence["decision_hash"] == decision_hash
     assert len(evidence["events"]) == 1
@@ -555,9 +552,7 @@ def test_sqlite_session_persists_receipt_events_evidence_and_replays(tmp_path):
     assert record["decision_hash"] == decision_hash
     assert record["outcome"] == "accepted"
     assert record["event_range"] == [1, 1]
-    reopened_evidence = json.loads(
-        reopened.decision_evidence_json("research", "cmd-persist")
-    )
+    reopened_evidence = json.loads(reopened.decision_evidence_json("research", "cmd-persist"))
     assert reopened_evidence["decision_hash"] == decision_hash
 
     # Retrying the same command after reopening replays the original receipt.
@@ -602,15 +597,11 @@ def test_sqlite_session_persists_receipt_events_evidence_and_replays(tmp_path):
     assert rejected["code"] == "InvalidTransition"
     assert rejected["decision_hash"] != ZERO
     assert json.loads(reopened.head_json("task:rejected-only")) is None
-    rejected_record = json.loads(
-        reopened.command_record_json("research", "cmd-rejected")
-    )
+    rejected_record = json.loads(reopened.command_record_json("research", "cmd-rejected"))
     assert rejected_record["outcome"] == "rejected"
     assert rejected_record["decision_hash"] == rejected["decision_hash"]
     assert rejected_record["recorded_at"] == "2030-01-01T00:00:00Z"
-    rejected_evidence = json.loads(
-        reopened.decision_evidence_json("research", "cmd-rejected")
-    )
+    rejected_evidence = json.loads(reopened.decision_evidence_json("research", "cmd-rejected"))
     assert rejected_evidence["outcome"] == "rejected"
     assert rejected_evidence["reason"]["code"] == "InvalidTransition"
 
@@ -731,9 +722,7 @@ def test_governed_registry_snapshot_tracks_identity_parents_and_capabilities():
         admin_public_keys={"did:key:admin": "00"},
         admin_calls_allowed=True,
     )
-    admin.validate_agent(
-        "did:key:worker-agent", "did:key:admin", "active", admin=True
-    )
+    admin.validate_agent("did:key:worker-agent", "did:key:admin", "active", admin=True)
     parent = registry.create_task("parent", created_by="planner")
     child = registry.create_task(
         "child",
@@ -954,9 +943,7 @@ def test_cross_tenant_streams_and_rejection_audits_are_isolated():
         assert rejected["outcome"] == "rejected", (tenant, rejected)
         assert rejected.get("code") != "StoreError", (tenant, rejected)
         assert rejected.get("decision_hash") not in (None, ZERO), (tenant, rejected)
-        record = json.loads(
-            session2.command_record_json(tenant, "cmd-same-reject")
-        )
+        record = json.loads(session2.command_record_json(tenant, "cmd-same-reject"))
         assert record is not None, (tenant, record)
         assert record["outcome"] == "rejected"
         assert record["decision_hash"] == rejected["decision_hash"]
@@ -1008,9 +995,7 @@ def test_p1_signed_commits_full_verify_and_keyring_binding(tmp_path):
     assert events[0]["signatures"][0]["key_version"] == WRITER_KEY_VERSION
 
     stream_file = tmp_path / "signed_stream.jsonl"
-    stream_file.write_text(
-        "\n".join(json.dumps(e) for e in events) + "\n", encoding="utf-8"
-    )
+    stream_file.write_text("\n".join(json.dumps(e) for e in events) + "\n", encoding="utf-8")
     full = json.loads(
         kernel.verify_jsonl_binding(
             str(stream_file),
@@ -1053,15 +1038,11 @@ def test_p1_signed_commits_full_verify_and_keyring_binding(tmp_path):
         encoding="utf-8",
     )
     with pytest.raises(ValueError):
-        kernel.KernelSession(
-            keyring_path=str(wrong_keyring), signing_key_path=str(signing_key)
-        )
+        kernel.KernelSession(keyring_path=str(wrong_keyring), signing_key_path=str(signing_key))
     empty_keyring = tmp_path / "empty-keyring.json"
     empty_keyring.write_text('{"keys": []}', encoding="utf-8")
     with pytest.raises(ValueError):
-        kernel.KernelSession(
-            keyring_path=str(empty_keyring), signing_key_path=str(signing_key)
-        )
+        kernel.KernelSession(keyring_path=str(empty_keyring), signing_key_path=str(signing_key))
 
     # Bad signing key files fail closed at startup.
     for name, payload in [
@@ -1105,9 +1086,7 @@ def test_p1_production_gate_requires_signing_and_refuses_hash_only(tmp_path, mon
     assert len(events) == 1
     assert events[0]["signatures"][0]["signer"] == WRITER_SIGNER
     stream_file = tmp_path / "prod_stream.jsonl"
-    stream_file.write_text(
-        "\n".join(json.dumps(e) for e in events) + "\n", encoding="utf-8"
-    )
+    stream_file.write_text("\n".join(json.dumps(e) for e in events) + "\n", encoding="utf-8")
     policy = _policy(authority.anchor)
     reports = authority.verify_jsonl(str(stream_file), {"policy": policy})
     assert [r["status"] for r in reports] == ["pass"]

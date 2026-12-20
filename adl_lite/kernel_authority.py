@@ -304,9 +304,7 @@ class KernelAuthority:
 
     def __post_init__(self) -> None:
         production = kernel_enabled()
-        if self.journal_path is not None or (
-            production and os.environ.get(JOURNAL_ENV)
-        ):
+        if self.journal_path is not None or (production and os.environ.get(JOURNAL_ENV)):
             raise RuntimeError(
                 "JSONL journal is export-only; authoritative commits require a SQLite db_path"
             )
@@ -315,9 +313,7 @@ class KernelAuthority:
         signing_key_path = self.signing_key_path or os.environ.get(SIGNING_KEY_ENV) or None
         if production:
             if not db_path:
-                raise RuntimeError(
-                    f"{AUTHORITATIVE_ENV}=1 requires {DB_ENV} or explicit db_path"
-                )
+                raise RuntimeError(f"{AUTHORITATIVE_ENV}=1 requires {DB_ENV} or explicit db_path")
             if not keyring_path:
                 raise RuntimeError(
                     f"{AUTHORITATIVE_ENV}=1 requires {KEYRING_ENV} or explicit keyring_path"
@@ -357,9 +353,7 @@ class KernelAuthority:
         if self.registry is None:
             self.registry = registry
 
-    def _registry_snapshot(
-        self, command: dict[str, Any] | None = None
-    ) -> dict[str, Any] | None:
+    def _registry_snapshot(self, command: dict[str, Any] | None = None) -> dict[str, Any] | None:
         """Build a DecisionContextSnapshot from the attached Python registry.
 
         The snapshot is evidence only: Rust validates its schema/policy
@@ -425,9 +419,7 @@ class KernelAuthority:
             snapshot["resource_state"] = current
         return snapshot
 
-    def _snapshot(
-        self, command: dict[str, Any] | None = None
-    ) -> dict[str, Any] | None:
+    def _snapshot(self, command: dict[str, Any] | None = None) -> dict[str, Any] | None:
         if self.context_snapshot is not None:
             snapshot = dict(self.context_snapshot)
             snapshot.setdefault(
@@ -549,9 +541,7 @@ class KernelAuthority:
         self.receipts.append(receipt)
         return receipt
 
-    def stream_events(
-        self, task_id: str, tenant: str | None = None
-    ) -> list[dict[str, Any]]:
+    def stream_events(self, task_id: str, tenant: str | None = None) -> list[dict[str, Any]]:
         resolved = tenant or self._task_tenants.get(task_id, "research")
         return json.loads(self.session.stream_events_json(task_id, resolved))
 
@@ -586,9 +576,7 @@ class KernelAuthority:
             if "keyring" not in resolved and "keyring_path" not in resolved:
                 if self.keyring_path:
                     resolved["keyring_path"] = self.keyring_path
-        return json.loads(
-            self.kernel.verify_jsonl_binding(path, json.dumps(resolved))
-        )
+        return json.loads(self.kernel.verify_jsonl_binding(path, json.dumps(resolved)))
 
     def legacy_hash(self, event: dict[str, Any]) -> str:
         return self.kernel.legacy_hash_json(json.dumps(event))
