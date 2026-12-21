@@ -43,7 +43,7 @@ JOURNAL_ENV = "ADLRSI_KERNEL_JOURNAL"
 # Contract version exported by the compiled binding. A stale .pyd that lacks
 # tenant-scoped storage/read methods or signing closure must fail at load
 # time, not at commit.
-EXPECTED_KERNEL_CONTRACT_VERSION = "adr-011-p0.4-tenant-audit-v4"
+EXPECTED_KERNEL_CONTRACT_VERSION = "adr-011-p2.0-tenant-audit-v5"
 
 _ZERO_HASH = "0" * 64
 
@@ -551,7 +551,11 @@ class KernelAuthority:
         resolved = tenant or self._task_tenants.get(task_id, "research")
         return cast(dict[str, Any], json.loads(self.session.state_json(task_id, resolved)))
 
-    def audit_records(self) -> list[dict[str, Any]]:
+    def audit_records(self, tenant: str | None = None) -> list[dict[str, Any]]:
+        if tenant is not None:
+            return cast(
+                list[dict[str, Any]], json.loads(self.session.audit_records_for_json(tenant))
+            )
         return cast(list[dict[str, Any]], json.loads(self.session.audit_records_json()))
 
     def outbox(self) -> list[dict[str, Any]]:

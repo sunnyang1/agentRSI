@@ -954,6 +954,10 @@ def test_cross_tenant_streams_and_rejection_audits_are_isolated():
     assert len(audit_ids) == 2, audits
     assert any("tenant-a" in audit_id for audit_id in audit_ids), audits
     assert any("tenant-b" in audit_id for audit_id in audit_ids), audits
+    for tenant in ("tenant-a", "tenant-b"):
+        scoped = json.loads(session2.audit_records_for_json(tenant))
+        assert len(scoped) == 1, (tenant, scoped)
+        assert tenant in scoped[0]["audit_id"], (tenant, scoped)
 
 
 def test_stale_binding_without_contract_version_is_refused(monkeypatch):
