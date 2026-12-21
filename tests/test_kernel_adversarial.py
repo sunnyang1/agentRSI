@@ -1009,6 +1009,7 @@ def test_cross_tenant_streams_and_rejection_audits_are_isolated():
 def test_stale_binding_without_contract_version_is_refused(monkeypatch):
     bound = pytest.importorskip("agentrsi_py")
     assert bound.KERNEL_CONTRACT_VERSION == ka.EXPECTED_KERNEL_CONTRACT_VERSION
+    assert callable(bound.migrate_sqlite_to_postgres_json)
     monkeypatch.delattr(bound, "KERNEL_CONTRACT_VERSION")
     with pytest.raises(RuntimeError, match="incompatible agentrsi_py binding"):
         ka.load_kernel()

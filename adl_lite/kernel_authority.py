@@ -45,7 +45,7 @@ JOURNAL_ENV = "ADLRSI_KERNEL_JOURNAL"
 # Contract version exported by the compiled binding. A stale .pyd that lacks
 # tenant-scoped storage/read methods or signing closure must fail at load
 # time, not at commit.
-EXPECTED_KERNEL_CONTRACT_VERSION = "adr-011-p2.0-outbox-v7"
+EXPECTED_KERNEL_CONTRACT_VERSION = "adr-011-p2.0-migration-v8"
 
 _ZERO_HASH = "0" * 64
 
