@@ -922,6 +922,35 @@ def test_cross_tenant_streams_and_rejection_audits_are_isolated():
     assert events_b[0]["content"]["tenant"] == "tenant-b"
     assert len(json.loads(session.stream_events_json("task:shared", "tenant-a"))) == 1
 
+    # Outbox rows carry tenant identity and the lease/ack API is tenant-scoped.
+    outbox_a = json.loads(session.outbox_for_json("tenant-a"))
+    outbox_b = json.loads(session.outbox_for_json("tenant-b"))
+    assert len(outbox_a) == 1 and outbox_a[0]["tenant"] == "tenant-a", outbox_a
+    assert len(outbox_b) == 1 and outbox_b[0]["tenant"] == "tenant-b", outbox_b
+    claimed_a = json.loads(
+        session.claim_outbox_json(
+            "tenant-a", "py-consumer", 1, "2030-01-01T00:00:02Z", "2030-01-01T00:05:00Z"
+        )
+    )
+    assert len(claimed_a) == 1 and claimed_a[0]["tenant"] == "tenant-a", claimed_a
+    assert session.ack_outbox(
+        "tenant-a", claimed_a[0]["message_id"], "py-consumer", "2030-01-01T00:00:03Z"
+    )
+    assert (
+        json.loads(
+            session.claim_outbox_json(
+                "tenant-a", "other", 1, "2030-01-01T00:00:04Z", "2030-01-01T00:05:00Z"
+            )
+        )
+        == []
+    )
+    claimed_b = json.loads(
+        session.claim_outbox_json(
+            "tenant-b", "py-consumer", 1, "2030-01-01T00:00:02Z", "2030-01-01T00:05:00Z"
+        )
+    )
+    assert len(claimed_b) == 1 and claimed_b[0]["tenant"] == "tenant-b", claimed_b
+
     # Same command_id rejected for two tenants => independent receipts/audit.
     session2 = kernel.KernelSession()
     for tenant, stream, create_cmd in [

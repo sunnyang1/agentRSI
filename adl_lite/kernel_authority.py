@@ -45,7 +45,7 @@ JOURNAL_ENV = "ADLRSI_KERNEL_JOURNAL"
 # Contract version exported by the compiled binding. A stale .pyd that lacks
 # tenant-scoped storage/read methods or signing closure must fail at load
 # time, not at commit.
-EXPECTED_KERNEL_CONTRACT_VERSION = "adr-011-p2.0-postgres-session-v6"
+EXPECTED_KERNEL_CONTRACT_VERSION = "adr-011-p2.0-outbox-v7"
 
 _ZERO_HASH = "0" * 64
 
@@ -577,7 +577,9 @@ class KernelAuthority:
             )
         return cast(list[dict[str, Any]], json.loads(self.session.audit_records_json()))
 
-    def outbox(self) -> list[dict[str, Any]]:
+    def outbox(self, tenant: str | None = None) -> list[dict[str, Any]]:
+        if tenant is not None:
+            return cast(list[dict[str, Any]], json.loads(self.session.outbox_for_json(tenant)))
         return cast(list[dict[str, Any]], json.loads(self.session.outbox_json()))
 
     def rebuild_projection(self, task_id: str) -> EventChain:
