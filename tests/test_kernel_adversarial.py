@@ -745,6 +745,7 @@ def test_governed_registry_snapshot_tracks_identity_parents_and_capabilities():
 def test_production_configuration_requires_db_keyring_and_binding(tmp_path, monkeypatch):
     monkeypatch.setenv(ka.AUTHORITATIVE_ENV, "1")
     monkeypatch.delenv(ka.DB_ENV, raising=False)
+    monkeypatch.delenv(ka.POSTGRES_URL_ENV, raising=False)
     monkeypatch.delenv(ka.KEYRING_ENV, raising=False)
     monkeypatch.delenv(ka.SIGNING_KEY_ENV, raising=False)
     monkeypatch.delenv(ka.JOURNAL_ENV, raising=False)
@@ -823,6 +824,22 @@ def test_production_closes_plain_python_registries(monkeypatch, tmp_path):
         TaskRegistry.create_task = original_create
         if hasattr(TaskRegistry, "_kernel_write_guard"):
             delattr(TaskRegistry, "_kernel_write_guard")
+
+
+def test_postgres_url_configuration_is_exclusive_and_checked_in_production(tmp_path, monkeypatch):
+    monkeypatch.delenv(ka.DB_ENV, raising=False)
+    monkeypatch.setenv(ka.POSTGRES_URL_ENV, "postgresql://postgres@127.0.0.1:1/postgres")
+    with pytest.raises(RuntimeError, match="exactly one authoritative store"):
+        KernelAuthority(db_path=str(tmp_path / "both.sqlite"))
+    monkeypatch.setenv(ka.AUTHORITATIVE_ENV, "1")
+    with pytest.raises(RuntimeError, match="requires"):
+        KernelAuthority()
+    with pytest.raises(ValueError, match="exactly one authoritative store"):
+        kernel.KernelSession(
+            db_path=":memory:", postgres_url="postgresql://postgres@127.0.0.1:1/postgres"
+        )
+    with pytest.raises(ValueError, match="postgres_url must not be empty"):
+        kernel.KernelSession(postgres_url="   ")
 
 
 def test_session_keyring_file_must_load_and_journal_is_rejected(tmp_path):

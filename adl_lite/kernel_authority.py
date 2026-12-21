@@ -12,9 +12,10 @@ the write fails. Legacy read-only verification and experiment code can still
 use the binding functions directly.
 
 Authoritative commits go through `SqliteEventStore` (`db_path=` or
-`ADLRSI_KERNEL_DB`). The JSONL journal is an export / offline-audit format
-only and is refused as a write store. With `ADLRSI_KERNEL_AUTHORITATIVE=1`
-a missing database path, keyring file or binding fails at startup, and plain
+`ADLRSI_KERNEL_DB`) or `PostgresEventStore` (`postgres_url=` or
+`ADLRSI_KERNEL_POSTGRES_URL`). The JSONL journal is an export / offline-audit
+format only and is refused as a write store. With `ADLRSI_KERNEL_AUTHORITATIVE=1`
+a missing store, keyring file or binding fails at startup, and plain
 Python registries refuse to write.
 """
 
@@ -36,6 +37,7 @@ from .models import Event, EventChain, EventType
 
 AUTHORITATIVE_ENV = "ADLRSI_KERNEL_AUTHORITATIVE"
 DB_ENV = "ADLRSI_KERNEL_DB"
+POSTGRES_URL_ENV = "ADLRSI_KERNEL_POSTGRES_URL"
 KEYRING_ENV = "ADLRSI_KERNEL_KEYRING"
 SIGNING_KEY_ENV = "ADLRSI_KERNEL_SIGNING_KEY"
 # Legacy export-only variable; never accepted as an authoritative store.
@@ -43,7 +45,7 @@ JOURNAL_ENV = "ADLRSI_KERNEL_JOURNAL"
 # Contract version exported by the compiled binding. A stale .pyd that lacks
 # tenant-scoped storage/read methods or signing closure must fail at load
 # time, not at commit.
-EXPECTED_KERNEL_CONTRACT_VERSION = "adr-011-p2.0-tenant-audit-v5"
+EXPECTED_KERNEL_CONTRACT_VERSION = "adr-011-p2.0-postgres-session-v6"
 
 _ZERO_HASH = "0" * 64
 
@@ -283,6 +285,8 @@ class KernelAuthority:
 
     anchor: AnchorSpec = field(default_factory=AnchorSpec)
     db_path: str | None = None
+    # PostgreSQL authoritative store URL. Mutually exclusive with db_path.
+    postgres_url: str | None = None
     keyring_path: str | None = None
     # Ed25519 writer identity (JSON with signer/key_version/private_key_hex).
     # Private keys never enter the event store; only signatures are persisted.
@@ -306,14 +310,22 @@ class KernelAuthority:
         production = kernel_enabled()
         if self.journal_path is not None or (production and os.environ.get(JOURNAL_ENV)):
             raise RuntimeError(
-                "JSONL journal is export-only; authoritative commits require a SQLite db_path"
+                "JSONL journal is export-only; authoritative commits require a SQLite db_path or PostgreSQL postgres_url"
             )
         db_path = self.db_path or os.environ.get(DB_ENV) or None
+        postgres_url = self.postgres_url or os.environ.get(POSTGRES_URL_ENV) or None
+        if db_path and postgres_url:
+            raise RuntimeError(
+                "pass exactly one authoritative store: db_path (SQLite) or postgres_url (PostgreSQL)"
+            )
         keyring_path = self.keyring_path or os.environ.get(KEYRING_ENV) or None
         signing_key_path = self.signing_key_path or os.environ.get(SIGNING_KEY_ENV) or None
         if production:
-            if not db_path:
-                raise RuntimeError(f"{AUTHORITATIVE_ENV}=1 requires {DB_ENV} or explicit db_path")
+            if not db_path and not postgres_url:
+                raise RuntimeError(
+                    f"{AUTHORITATIVE_ENV}=1 requires {DB_ENV} / explicit db_path or "
+                    f"{POSTGRES_URL_ENV} / explicit postgres_url"
+                )
             if not keyring_path:
                 raise RuntimeError(
                     f"{AUTHORITATIVE_ENV}=1 requires {KEYRING_ENV} or explicit keyring_path"
@@ -328,7 +340,13 @@ class KernelAuthority:
             if not os.path.isfile(signing_key_path):
                 raise RuntimeError(f"kernel signing key file not found: {signing_key_path}")
         if self.session is None:
-            if db_path:
+            if postgres_url:
+                self.session = self.kernel.KernelSession(
+                    postgres_url=postgres_url,
+                    keyring_path=keyring_path,
+                    signing_key_path=signing_key_path,
+                )
+            elif db_path:
                 self.session = self.kernel.KernelSession(
                     db_path=db_path,
                     keyring_path=keyring_path,
@@ -340,6 +358,7 @@ class KernelAuthority:
                     signing_key_path=signing_key_path,
                 )
         self.db_path = db_path
+        self.postgres_url = postgres_url
         self.keyring_path = keyring_path
         self.signing_key_path = signing_key_path
         if production and not self.session.signing_enabled():
