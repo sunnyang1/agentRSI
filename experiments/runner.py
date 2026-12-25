@@ -202,10 +202,10 @@ def main(argv: list[str] | None = None) -> None:
     if args.command == "verify-all":
         all_warnings = verify_all_experiments()
         any_warnings = False
-        for eid, warnings in sorted(all_warnings.items()):
-            if warnings:
+        for eid, issues in sorted(all_warnings.items()):
+            if issues:
                 any_warnings = True
-                print(f"[WARN] {eid}: {'; '.join(warnings)}")
+                print(f"[WARN] {eid}: {'; '.join(issues)}")
             else:
                 print(f"[OK]   {eid}")
         if any_warnings:
