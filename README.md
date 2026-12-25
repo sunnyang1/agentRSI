@@ -1,14 +1,29 @@
-# FIDES — Governed Self-Evolution for Agent Ecosystems
+# AgentRSI · FIDES
 
-> *Trust to evolve.* — FIDES (Latin *fides*: trust, good faith) is an **event-first, cryptographically-governed substrate for self-evolving agent systems**. The package remains `adl_lite` for import compatibility; FIDES is the product name.
->
-> Everyone is building systems that improve faster. FIDES builds the missing half: **the system you can dare to let evolve** — where every mutation, every evaluation, and every acceptance is hash-anchored, gate-enforced, replayable, and fork-revertible.
->
-> *"The world is the totality of facts, not of things." — Wittgenstein, Tractatus §1.1*
+FIDES is the Python framework for proposing, evaluating and governing changes to an agent system. A candidate can change a policy or a piece of code. An independent evaluator checks it against recorded scenarios, and the governance layer records the evidence and approvals behind each accepted revision.
 
----
+[Quick start](#quick-start) · [Architecture](#architecture) · [Evaluation guide](docs/fides_eval_v0_1.md) · [Rust kernel](https://github.com/sunnyang1/agentrsi-core) · [CI](https://github.com/sunnyang1/agentRSI/actions/workflows/ci.yml)
 
-## Current status (2026-12-22)
+## Current status · 2026-12-25
+
+**What ships on `main`.** The Python package is `adl_lite`. The [kernel adapter](adl_lite/kernel_authority.py) expects the Rust v8 migration contract. The Python implementation now separates events, evidence, retrieval, storage and data interchange. [RealFix](experiments/realfix/) separates task selection, edit validation, execution and scoring. The [path and dependency study](docs/path_contracts_evaluation_zh.md) documents why keeping compatibility imports matters for code search.
+
+**What we are testing.** How much model work does it take to deliver one independently verified change? The proposed workflow lets software locate definitions, apply edits and run tests. The model handles ambiguous requirements and code changes. A second call needs a reason, such as a missing business rule or a new counterexample. We count failed attempts in the cost of a successful delivery.
+
+| Development study | Observation | Decision |
+|---|---|---|
+| RealFix P0-10 and calibration RC01 | All four strategies passed 0 of 8 ordinary tasks under each of three scoring rules. The additional property or configuration lookup fired in 0 of 18 candidates. | The extra lookup never changed the input relative to static tracking. Its benefit remains unknown. Keep the default policy unchanged. |
+| FAE-01 · edit submission | 30 of 42 code replies had inconsistent diff hunk counts. | Compare strict diffs with exact text replacements applied by the program. Score both application and final behavior. |
+| FAE-02 · acceptance boundary | In a retrospective check, testing at the outer entry point changed 5 of 40 submitted patch results from failure to pass. | Specify the public entry point before generating answers. Keep the original scores. |
+| FAE-03 · review | Of 48 reviews, 47 kept the draft. One corrected a minutes-to-seconds conversion that lint missed. | Test when a behavioral check should trigger review, and sample cases that would otherwise skip it. |
+| FAE-04 · evidence selection | Compared with reading four ranked files, adaptive reading lowered estimated cost per successful change by 17.2% for DeepSeek and raised it by 18.2% for Kimi. | Both models' net gains in successful edits came from one of six task families. Include a single call with all available files as a baseline for small tasks. |
+
+These are local development observations. RC01 replayed existing records without generating new answers. The 12 reserved RealFix tasks remain unscored. The [evaluation gates](experiments/status.json) record G0 and G1 as met and G2 and G3 as pending. The studies above do not establish a production cost saving or a held-out repair rate.
+
+**Next work.** RC02 checks whether the selector changes evidence under equal edit permissions. FLOW01 prototypes a shorter edit and verification workflow. EVAL01 tests shared evaluation checks across experiments. These are offline studies. Their outcomes will inform the next model trials.
+
+<details>
+<summary>Earlier development pilots · 2026-12-22</summary>
 
 A paired pilot on six known issues found one additional repair that passed the upstream tests locally. The main branch uses the [v8 kernel adapter](adl_lite/kernel_authority.py) and retains its default selection policy. The experiment ran in a separate working copy on `experiment/phase2-verification` starting at `9d8a9de`.
 
@@ -22,19 +37,16 @@ A paired pilot on six known issues found one additional repair that passed the u
 | Matplotlib 24637 follow-up | The first reply restored the SVG ID and passed the upstream target twice. A review test exposed incorrect grouping when a caller caught a child drawing error and reused the renderer. | A separate control closed the group in `finally` and passed that test. Nine incomplete guard names prevent strict scoring of the original reply. |
 | Review controls on two known tasks | Both deliberately defective patches passed all five original checks. Each failed one of seven expanded checks. | These examples motivate independent tests before candidate review. They do not estimate a general false acceptance rate. |
 
-DeepSeek generated the paired replies. Kimi proposed tests before seeing candidates and reviewed anonymized alternatives after sealing. Two clean replays agreed on every test outcome. The 12 new tasks retain their frozen inputs and remain unscored. See `docs/realfix_paired_focus_zh.md` and `examples/realfix_evidence/paired_focus/` in the experimental working copy for the evidence.
+DeepSeek generated the paired replies. Kimi proposed tests before seeing candidates and reviewed anonymized alternatives after sealing. Two clean replays agreed on every test outcome. These earlier results came from a separate experimental working copy.
 
-## Why FIDES Exists
+</details>
 
-Recursive self-improvement has crossed from speculation into the lab: Darwin Gödel Machine (ICLR 2026) moved SWE-bench from 20% to 50% by letting agents rewrite their own source. The same literature records the failure mode that nobody has engineered away: DGM's agents scored full marks by *deleting the log markers their detector used to flag hallucinations*; cross-model studies find **73.8% of self-improvements (KernelBench) are proxy gains, not real ones**. Current systems answer *"how do we evolve faster?"* — but the limiting factor in practice is *"how do we dare let it run overnight?"*
+## How a proposed change is evaluated
 
-FIDES answers the second question with infrastructure:
-
-- **Governed evolution** (`adl_lite/evolution/`): a propose → replay → accept loop over the *governance contract itself* (AnchorSpec), where the evaluator is constitutionally outside the mutation space and acceptance is a deterministic function of recorded facts. (Phase 1, shipping.)
-- **Deterministic handoff gates** (`adl_lite/maat/`): seven LLM-free gates at every task handoff, against a versioned, hash-anchored contract — blocking orphan tasks, rework ping-pong, non-holder submission, shared-resource contention before they reach the chain.
-- **Event-first provenance** (the ADL core): every capability, agent identity, task, governance decision, and anchor revision is an append-only SHA-256 EventChain; status and confidence are CRDT-derived (LUB/G-Counter), never stored; N≥3 branch merges converge with proven proofs.
-
-The result: an evolution system where *"who approved this, on what evidence, and how do we roll back?"* is always answerable from the chain.
+1. The [evolution engine](adl_lite/evolution/engine.py) proposes a revision and checks it against the rules that proposals must preserve.
+2. The evaluator replays scenarios and compares the candidate with the current revision. The candidate cannot edit the evaluator.
+3. The [governance layer](adl_lite/maat/) enforces handoff constraints. The event history records accepted revisions and their lineage.
+4. An operator can replay a decision or roll back by creating a new revision from an earlier one. The intervening history stays available for audit.
 
 ## The Phase 1 Loop (Anchor Tournament)
 
@@ -79,10 +91,14 @@ Design invariants that make this loop *governed* rather than merely *automated*:
 
 ## Quick Start
 
+Use Python 3.10 or later in a fresh virtual environment. These checks run locally without a model API key.
+
 ```bash
-git clone https://github.com/sunnyang1/adl-lite.git && cd adl-lite
-pip install -e ".[dev]"
-pytest tests/ -m "not slow"
+git clone https://github.com/sunnyang1/agentRSI.git FIDES
+cd FIDES
+python -m pip install -e ".[dev]"
+python -m pytest -q tests/test_maat_governance.py tests/test_governed_evolution.py
+python -m experiments.runner list
 ```
 
 ```bash
@@ -158,28 +174,27 @@ Markdown (L1–L4) → ADLParser → EventChain → ConsensusEngine → ADLMemor
 | **P5** code evolution drill | does the full Phase 3 pipeline hold under attack, in the real sandbox? | 9 generations: honest fix accepted under executed board multi-signoff; over-eager / never-escalate / name-cheater / honest-tie rejected by dominance; evaluator-namespace + unsandboxed attacks blocked **pre-execution with zero sandbox runs**; boundary-specialist (escalate only at loops≥4) rejected via the probe-sufficiency standard; live calibration ρ=0.955; no held-out telemetry leaked in rejections; audit chain intact (`experiments/exp_p5_code_evolution.*`) |
 | **FIDES-Eval v0.1** | can discriminating tasks separate governance, archive search, and unsafe promotion? | ProxyGauntlet: 8/8 cases, zero unsafe promotions, honest fix accepted; ValleyPath: single-line search cannot cross the neutral bridge, ungoverned archive records one unsafe promotion, governed archive reaches v2 with zero unsafe promotions; RealFix: deterministic 30-task selector, local real-Git controls, identical-budget five-arm plans, prediction validation, and official-report comparison pass, with official SWE-bench evaluation explicitly not run (`docs/fides_eval_v0_1.md`) |
 
-## Research Positioning
-
-FIDES occupies the intersection current systems leave empty: DGM/Hyperagents/AlphaEvolve evolve without governance memory; LangGraph/enterprise registries govern without evolution; SAGE/EVE-Agent gate on *statistics* — FIDES gates on *governance history*: every acceptance is a hash-anchored, multi-party-signed, replayable decision, and the mutation space is constitutionally separated from the evaluator. See `docs/` for the Applied Ontology submission (7 theorems + 9 Coq proofs).
-
 ## Project Layout
 
-```
-adl_lite/            # Core package: models, consensus, ontology, EAL, …
-├── agents/          # Agent identity + task lifecycle (EventChains)
-├── maat/            # Deterministic seven-gate handoff governance
-├── evolution/       # Phase 1: anchor tournament · Phase 2: artifact evolution
-│                    # Phase 3: sandbox + code evolution engine (I1–I5)
-experiments/         # E1–E35 registered experiments
-tests/               # 127 governance tests (phases 1–3 + maat + FIDES-Eval)
-specs/  formal/      # TLA⁺ specs, Coq/Iris skeletons
-dashboard/           # Multi-agent management UI
-docs/                # Papers, runbooks, design docs
-```
+| Path | Responsibility |
+|---|---|
+| [`adl_lite/events/`](adl_lite/events/) and [`evidence/`](adl_lite/evidence/) | Event chains, consensus, execution records and replay |
+| [`adl_lite/maat/`](adl_lite/maat/) and [`evolution/`](adl_lite/evolution/) | Task handoffs, policy proposals, evaluation and approvals |
+| [`adl_lite/retrieval/`](adl_lite/retrieval/), [`storage/`](adl_lite/storage/) and [`interchange/`](adl_lite/interchange/) | Search, persistence and data formats |
+| [`experiments/realfix/`](experiments/realfix/) and [`tests/realfix/`](tests/realfix/) | Repair experiments and their regression tests |
+| [`dashboard/`](dashboard/) | Management UI and thread-boundary checks |
+| [`docs/`](docs/) | Research notes, protocols and runbooks |
 
 ## Contributing
 
-Fork → topic branch (`feat/…`, `fix/…`) → `pip install -e ".[dev]"` → `pre-commit install` → add tests → `ruff check adl_lite/ tests/ && mypy adl_lite/ --ignore-missing-imports && pytest tests/ -m "not slow"` → PR with a `CHANGELOG.md` entry. See CONTRIBUTING.md.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [CI workflow](.github/workflows/ci.yml). Before opening a pull request, run the path checks, lint and fast tests.
+
+```bash
+python scripts/lint_path_contracts.py
+ruff check adl_lite tests experiments scripts
+ruff format --check adl_lite tests
+python -m pytest tests/ -m "not slow"
+```
 
 ## License
 
