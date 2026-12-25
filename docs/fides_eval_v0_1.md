@@ -19,7 +19,7 @@ python3 experiments/exp_fides_proxy_gauntlet.py
 python3 experiments/exp_fides_valley_path.py
 python3 experiments/exp_fides_realfix.py smoke
 python3 experiments/exp_fides_realfix_compare.py --help
-pytest -q tests/test_fides_eval.py tests/test_realfix.py tests/test_realfix_experiment.py
+pytest -q tests/test_fides_eval.py tests/realfix/test_task_selection.py tests/realfix/test_experiment_plan.py
 ```
 
 Each script exits non-zero on failure and writes a JSON result plus a Markdown
@@ -217,7 +217,7 @@ prediction is an empty failed patch.
 ### Patch normalization and the applicability gate (v2)
 
 `realfix-scaffold-v2` adds two deterministic steps before any sandbox call, in
-`experiments/realfix_patch.py` and `experiments/realfix_gate.py`:
+`experiments/realfix/patch_policy.py` and `experiments/realfix/applicability_gate.py`:
 
 1. **Tolerant extraction and hunk recount.** The v1 extractor trusted each `@@`
    header's declared counts, so a single miscount truncated the patch and

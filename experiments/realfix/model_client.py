@@ -25,6 +25,12 @@ def _is_retryable(exc: Exception) -> bool:
     return type(exc).__name__ in _RETRYABLE_NAMES
 
 
+def _token_count(value: object) -> int:
+    if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+        raise RealFixError("model usage token counts must be non-negative integers")
+    return value
+
+
 @dataclass(frozen=True)
 class ModelUsage:
     """Token counts reported by the model provider, never locally estimated."""
@@ -35,10 +41,8 @@ class ModelUsage:
 
     def __post_init__(self) -> None:
         values = (self.prompt_tokens, self.completion_tokens, self.total_tokens)
-        if any(
-            not isinstance(value, int) or isinstance(value, bool) or value < 0 for value in values
-        ):
-            raise RealFixError("model usage token counts must be non-negative integers")
+        for value in values:
+            _token_count(value)
         if self.total_tokens != self.prompt_tokens + self.completion_tokens:
             raise RealFixError(
                 "model usage total_tokens must equal prompt_tokens plus completion_tokens"
@@ -163,9 +167,9 @@ class OpenAICompatibleClient:
         if raw_usage is None:
             raise RealFixError("model response did not include token usage")
         usage = ModelUsage(
-            prompt_tokens=getattr(raw_usage, "prompt_tokens", None),
-            completion_tokens=getattr(raw_usage, "completion_tokens", None),
-            total_tokens=getattr(raw_usage, "total_tokens", None),
+            prompt_tokens=_token_count(getattr(raw_usage, "prompt_tokens", None)),
+            completion_tokens=_token_count(getattr(raw_usage, "completion_tokens", None)),
+            total_tokens=_token_count(getattr(raw_usage, "total_tokens", None)),
         )
         raw_response = response.model_dump(mode="json")
         if not isinstance(raw_response, dict):

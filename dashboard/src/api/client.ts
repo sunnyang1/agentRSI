@@ -1,5 +1,5 @@
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
-import { useAuthStore } from '@/store/authStore';
+import { useAuthStore } from '@/store/auth_main_thread';
 
 const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? '';
 

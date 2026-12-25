@@ -29,6 +29,7 @@ from adl_lite.quota import (
     configure_quota,
     get_quota_config,
 )
+from tests.metering_support import temporary_meter
 
 TEST_SECRET = "test-jwt-secret-quota"
 TEST_API_KEYS = {"key-acme", "key-widgetco"}
@@ -44,8 +45,7 @@ def quota_app() -> Iterator[TestClient]:
     """Auth-enabled app with two tenants mapped via API keys, no quota by default."""
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as f:
         state_path = f.name
-    with tempfile.TemporaryDirectory() as td:
-        meter_db = str(Path(td) / "meter.db")
+    with temporary_meter() as meter_db:
         app = create_app(
             state_path=state_path,
             auth_enabled=True,

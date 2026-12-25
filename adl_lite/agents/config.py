@@ -12,7 +12,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from ..canonicalization import (
+from ..retrieval.canonicalization import (
     AnthropicLLMBackend,
     LLMBackend,
     OpenAILLMBackend,

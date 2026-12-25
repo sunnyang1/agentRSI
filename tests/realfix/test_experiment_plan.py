@@ -7,7 +7,7 @@ import json
 import pytest
 
 from experiments.realfix import RealFixError, build_selection_manifest, load_tasks_jsonl
-from experiments.realfix_experiment import (
+from experiments.realfix.experiment_plan import (
     ARMS,
     _load_manifest,
     build_experiment_plan,
@@ -16,7 +16,7 @@ from experiments.realfix_experiment import (
     normalize_official_report,
     validate_predictions,
 )
-from tests.test_realfix import _task_records
+from tests.realfix.test_task_selection import _task_records
 
 
 def _manifest(tmp_path):

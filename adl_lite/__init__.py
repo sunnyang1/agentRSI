@@ -13,27 +13,6 @@ __version__ = "0.9.0-alpha.maat-dev"
 
 from .action_executor import ActionExecutor  # noqa: F401
 from .agents.identity import chain_kind  # noqa: F401
-from .attestation import (  # noqa: F401
-    AttestationIndex,
-    AttestationValidator,
-    attested_confidence,
-    capability_backed,
-    feed_calibrator,
-    refute_status,
-)
-from .calibration import (  # noqa: F401
-    CalibrationProfile,
-    MARGINCalibrator,
-    aggregated_confidence,
-    calibrated_confidence,
-)
-from .canonicalization import (  # noqa: F401
-    CanonicalizationEngine,
-    LLMBackend,
-    OpenAILLMBackend,
-)
-from .consensus import ConsensusEngine, ForkManager, ForkResolution  # noqa: F401
-from .crdt import CRDTState, StatusOrder, merge_event_chains  # noqa: F401
 from .did_resolver import (  # noqa: F401
     DIDDocument,
     DIDResolver,
@@ -45,7 +24,30 @@ from .did_resolver import (  # noqa: F401
     resolve_did_web,
     verify_did_signature,
 )
-from .embeddings import EmbeddingBackend, OpenAIBackend, SentenceTransformerBackend  # noqa: F401
+from .events.calibration import (  # noqa: F401
+    CalibrationProfile,
+    MARGINCalibrator,
+    aggregated_confidence,
+    calibrated_confidence,
+)
+from .events.consensus import ConsensusEngine, ForkManager, ForkResolution  # noqa: F401
+from .events.crdt import CRDTState, StatusOrder, merge_event_chains  # noqa: F401
+from .evidence.attestation import (  # noqa: F401
+    AttestationIndex,
+    AttestationValidator,
+    attested_confidence,
+    capability_backed,
+    feed_calibrator,
+    refute_status,
+)
+from .evidence.execution_log import ExecutionLog  # noqa: F401
+from .evidence.merkle import MerkleProof, MerkleTree, compute_chain_merkle_root  # noqa: F401
+from .evidence.replay import (  # noqa: F401
+    ReplayHarness,
+    append_attestation,
+    build_attest_event,
+    sha256_commitment,
+)
 from .exceptions import (  # noqa: F401
     ADLConfigError,
     ADLConsensusError,
@@ -55,8 +57,11 @@ from .exceptions import (  # noqa: F401
     ADLTemplateError,
     ADLValidationError,
 )
-from .execution_log import ExecutionLog  # noqa: F401
-from .jsonld_export import export_jsonld  # noqa: F401
+from .interchange.jsonld_export import export_jsonld  # noqa: F401
+from .interchange.owl_export import export_owl  # noqa: F401
+from .interchange.owl_import import parse_owl_rdfxml, parse_owl_turtle  # noqa: F401
+from .interchange.rdfstar_export import document_to_rdfstar_turtle, sparqlstar_query_template  # noqa: F401
+from .interchange.shacl_validation import validate_adl_document  # noqa: F401
 
 # Deployment switch (RG3/RG5): when ADLRSI_KERNEL_AUTHORITATIVE=1, plain
 # Python task registries refuse authoritative writes. No-op by default.
@@ -66,7 +71,6 @@ from .l2_template import L2Template, L2TemplateValidator  # noqa: F401
 from .ld_proof import create_event_proof, sign_event, verify_event_proof  # noqa: F401
 from .logging_config import get_logger  # noqa: F401
 from .memory import ADLMemory, HotIndex, WarmIndex  # noqa: F401
-from .merkle import MerkleProof, MerkleTree, compute_chain_merkle_root  # noqa: F401
 from .models import (  # noqa: F401
     ActionDef,
     ActionExecStatus,
@@ -91,14 +95,7 @@ from .models import (  # noqa: F401
     MechanismType,
     PreconditionRule,
 )
-from .near_duplicate import (  # noqa: F401
-    check_near_duplicate,
-    check_near_duplicate_embedding,
-    suggest_merge,
-)
 from .ontology import OntologyManager  # noqa: F401
-from .owl_export import export_owl  # noqa: F401
-from .owl_import import parse_owl_rdfxml, parse_owl_turtle  # noqa: F401
 from .parser import (  # noqa: F401
     ADLParseError,
     ADLParser,
@@ -106,17 +103,20 @@ from .parser import (  # noqa: F401
     parse_file,
     parse_text,
 )
-from .rdfstar_export import document_to_rdfstar_turtle, sparqlstar_query_template  # noqa: F401
 from .relation_validator import RelationValidator  # noqa: F401
-from .replay import (  # noqa: F401
-    ReplayHarness,
-    append_attestation,
-    build_attest_event,
-    sha256_commitment,
+from .retrieval.canonicalization import (  # noqa: F401
+    CanonicalizationEngine,
+    LLMBackend,
+    OpenAILLMBackend,
 )
-from .shacl_validation import validate_adl_document  # noqa: F401
+from .retrieval.embeddings import EmbeddingBackend, OpenAIBackend, SentenceTransformerBackend  # noqa: F401
+from .retrieval.near_duplicate import (  # noqa: F401
+    check_near_duplicate,
+    check_near_duplicate_embedding,
+    suggest_merge,
+)
+from .retrieval.vector_index import VectorIndex  # noqa: F401
 from .validator import ADLValidator  # noqa: F401
-from .vector_index import VectorIndex  # noqa: F401
 
 enforce_authoritative_writes()
 

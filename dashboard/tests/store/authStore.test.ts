@@ -1,15 +1,15 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { AUTH_TOKEN_KEY, AUTH_USER_KEY } from '@/store/authStore';
-import { isAdminUser } from '@/store/authStore';
+import { AUTH_TOKEN_KEY, AUTH_USER_KEY } from '@/store/auth_main_thread';
+import { isAdminUser } from '@/store/auth_main_thread';
 
 /**
  * Load a fresh module instance of the auth store. The store reads
  * localStorage at module scope, so `vi.resetModules()` + dynamic import is
  * used to exercise the persistence-restore path deterministically.
  */
-async function loadFreshStore(): Promise<typeof import('@/store/authStore')> {
+async function loadFreshStore(): Promise<typeof import('@/store/auth_main_thread')> {
   vi.resetModules();
-  return import('@/store/authStore');
+  return import('@/store/auth_main_thread');
 }
 
 describe('authStore', () => {

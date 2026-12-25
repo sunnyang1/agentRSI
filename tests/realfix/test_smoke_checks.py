@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from experiments.realfix_smoke import (
+from experiments.realfix.smoke_checks import (
     SMOKE_VERSION,
     SmokeCheckEvaluator,
     find_test_files_for_patch,
@@ -20,7 +20,7 @@ from experiments.realfix_smoke import (
     parse_pytest_results,
 )
 from experiments.realfix_swebench_sandbox import OfficialSandboxError, evaluate_request
-from tests.realfix_support import VALID_PATCH, WRONG_CONTEXT_PATCH, git, make_repository
+from tests.realfix.support import VALID_PATCH, WRONG_CONTEXT_PATCH, git, make_repository
 
 _ADDED_FILE_PATCH = (
     "diff --git a/src/helper.py b/src/helper.py\n"

@@ -16,9 +16,19 @@ jobs:
         with:
           python-version: "3.13"
       - run: python -m pip install --upgrade pip ruff mypy pydantic types-PyYAML networkx
-      - run: ruff check adl_lite/ tests/
+      - run: python scripts/lint_path_contracts.py
+      - run: ruff check adl_lite tests experiments scripts
       - run: ruff format --check adl_lite/ tests/
-      - run: mypy adl_lite/ --ignore-missing-imports
+      - run: mypy adl_lite experiments/realfix experiments/realfix_context.py experiments/concurrency experiments/benchmarks/peak_memory.py scripts/lint_path_contracts.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - working-directory: dashboard
+        run: |
+          npm install --no-audit --no-fund --ignore-scripts
+          node --test scripts/lint-paths.test.cjs
+          npm run lint:paths
+          npm run typecheck
 
   test-fast:
     runs-on: ubuntu-latest

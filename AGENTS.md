@@ -70,10 +70,11 @@ pytest tests/ -v
 pytest tests/ -v --cov=adl_lite --cov-report=xml --cov-report=term-missing
 
 # Lint (matches CI)
-ruff check adl_lite/
+python scripts/lint_path_contracts.py
+ruff check adl_lite tests scripts experiments
 
 # Type check (matches CI)
-mypy adl_lite/ --ignore-missing-imports
+mypy adl_lite experiments/realfix experiments/realfix_context.py experiments/concurrency experiments/benchmarks/peak_memory.py scripts/lint_path_contracts.py
 
 # Pre-commit (runs ruff + mypy)
 pre-commit run --all-files
@@ -108,8 +109,8 @@ python scripts/consistency_check.py
 - **Lint rules**: E, F, W, I, N, UP, B, C4
 - **Ignored rules**: `E501` (line too long — handled by formatter), `N999` (invalid module name)
 - **Format**: ruff-format (enforced in CI and pre-commit)
-- **Type hints**: Encouraged but not mandatory (`disallow_untyped_defs = false` in mypy)
-- **Docstrings**: Module-level docstrings explain architecture; classes explain design intent. Use English for code comments and docstrings. User-facing CLI output may be bilingual.
+- Type all hot paths and worker functions. Use `python scripts/lint_path_contracts.py --find EventChain` to find the implementation and `python scripts/lint_path_contracts.py --impact adl_lite/events/chain.py` to locate imports and related tests.
+- Express intent in names, types and tests. Avoid adding explanatory comments.
 - **File naming**: test files match `test_<module>.py`.
 
 ## Architecture
@@ -130,30 +131,32 @@ python scripts/consistency_check.py
 | Module | Role |
 |--------|------|
 | `adl_lite/parser.py` | L1 YAML, L2 Markdown body, L3 `adl:*` blocks, L4 `adl:action` blocks |
-| `adl_lite/models.py` | Pydantic types: `Event`, `EventChain`, `ADLDocument`, L3/L4 blocks, `PreconditionRule` |
+| `adl_lite/events/event_hot.py` | Immutable event payloads and event hashing |
+| `adl_lite/events/chain.py` | Event append, status derivation and integrity checks |
+| `adl_lite/models.py` | `ADLDocument`, L3/L4 blocks, `PreconditionRule` |
 | `adl_lite/validator.py` | SSA semantic validation + scope ACL + runtime SHACL (opt-in) + relation governance |
-| `adl_lite/consensus.py` | Status transitions, forks, chain integrity, dynamic N_min enforcement |
+| `adl_lite/events/consensus.py` | Status transitions, forks, chain integrity, dynamic N_min enforcement |
 | `adl_lite/action_executor.py` | Action validation (preconditions) + side-effect dispatch + calibration side effect |
 | `adl_lite/data_importer.py` | CSV/JSON → Event import + ontology discovery |
 | `adl_lite/ontology.py` | `OntologyManager` — predicates, actions, transitions from YAML registry |
 | `adl_lite/memory.py` | Hot/Warm/Cold hybrid index (`ADLMemory`) with auto-archival |
-| `adl_lite/cold_storage.py` | JSONL and zstd+msgpack cold storage for `EventChain` |
-| `adl_lite/execution_log.py` | `ExecutionLog` — per-capability append-only log of signed `EXECUTE` receipts with Merkle anchoring (EAL Phase 1) |
-| `adl_lite/attestation.py` | `AttestationValidator` + `AttestationIndex` + `attested_confidence()` + `feed_calibrator()` — verdict validation, distinct-scope counting, evidence weighting (EAL Phase 2) |
-| `adl_lite/replay.py` | `ReplayHarness` — independent re-execution from `adl:execution` spec producing ATTEST verdicts (EAL Phase 2) |
-| `adl_lite/challenge.py` | `ChallengeManager` — commit–reveal CHALLENGE state machine, derived phases (answered/timed_out/void), response metrics, 0600 seed stubs (EAL Phase 3) |
+| `adl_lite/storage/cold_storage.py` | JSONL and zstd+msgpack cold storage for `EventChain` |
+| `adl_lite/evidence/execution_log.py` | `ExecutionLog` — per-capability append-only log of signed `EXECUTE` receipts with Merkle anchoring (EAL Phase 1) |
+| `adl_lite/evidence/attestation.py` | `AttestationValidator` + `AttestationIndex` + `attested_confidence()` + `feed_calibrator()` — verdict validation, distinct-scope counting, evidence weighting (EAL Phase 2) |
+| `adl_lite/evidence/replay.py` | `ReplayHarness` — independent re-execution from `adl:execution` spec producing ATTEST verdicts (EAL Phase 2) |
+| `adl_lite/evidence/challenge.py` | `ChallengeManager` — commit–reveal CHALLENGE state machine, derived phases (answered/timed_out/void), response metrics, 0600 seed stubs (EAL Phase 3) |
 | `adl_lite/tools.py` | Agent-facing Python wrappers matching CLI semantics |
-| `adl_lite/calibration.py` | `MARGINCalibrator` + `aggregated_confidence()` + `calibrated_confidence()` + EWMA / feedback calibration |
-| `adl_lite/shacl_validation.py` | Runtime SHACL validation over PROV-O / ADLDocument |
-| `adl_lite/crdt.py` | CRDT merge semantics + `merge_event_chains()` |
-| `adl_lite/owl_export.py` | OWL 2 DL export (RDF/XML + Turtle) |
-| `adl_lite/owl_import.py` | OWL 2 DL import (Turtle + RDF/XML round-trip) |
-| `adl_lite/jsonld_export.py` | JSON-LD export for semantic-web APIs |
-| `adl_lite/rdfstar_export.py` | RDF-star / SPARQL-star export |
-| `adl_lite/embeddings.py` | Pluggable embedding backends (`SentenceTransformerBackend`, `OpenAIBackend`) |
-| `adl_lite/vector_index.py` | FAISS-backed persisted vector index + semantic search |
-| `adl_lite/near_duplicate.py` | Near-duplicate detection (Jaccard / Levenshtein / embeddings) |
-| `adl_lite/canonicalization.py` | LLM-driven normalization: cluster → propose → emit ADL actions |
+| `adl_lite/events/calibration.py` | `MARGINCalibrator` + `aggregated_confidence()` + `calibrated_confidence()` + EWMA / feedback calibration |
+| `adl_lite/interchange/shacl_validation.py` | Runtime SHACL validation over PROV-O / ADLDocument |
+| `adl_lite/events/crdt.py` | CRDT merge semantics + `merge_event_chains()` |
+| `adl_lite/interchange/owl_export.py` | OWL 2 DL export (RDF/XML + Turtle) |
+| `adl_lite/interchange/owl_import.py` | OWL 2 DL import (Turtle + RDF/XML round-trip) |
+| `adl_lite/interchange/jsonld_export.py` | JSON-LD export for semantic-web APIs |
+| `adl_lite/interchange/rdfstar_export.py` | RDF-star / SPARQL-star export |
+| `adl_lite/retrieval/embeddings.py` | Pluggable embedding backends (`SentenceTransformerBackend`, `OpenAIBackend`) |
+| `adl_lite/retrieval/vector_index.py` | FAISS-backed persisted vector index + semantic search |
+| `adl_lite/retrieval/near_duplicate.py` | Near-duplicate detection (Jaccard / Levenshtein / embeddings) |
+| `adl_lite/retrieval/canonicalization.py` | LLM-driven normalization: cluster → propose → emit ADL actions |
 | `adl_lite/realtime.py` | Real-time event watcher and stream ingestion |
 | `adl_lite/sync_manager.py` | Edge-to-core sync coordination |
 | `adl_lite/l2_template.py` | L2 template schema + validation |
@@ -163,17 +166,17 @@ python scripts/consistency_check.py
 | `adl_lite/key_registry.py` | Ed25519 keys, Git signatures, Merkle transparency anchors |
 | `adl_lite/did_resolver.py` | `DIDResolver` — `did:key`, `did:web`, `did:ethr` |
 | `adl_lite/ld_proof.py` | W3C Linked Data Proofs (`Ed25519Signature2020`, `EcdsaSecp256k1Signature2019`) |
-| `adl_lite/merkle.py` | SHA-256 Merkle trees with inclusion proofs for batch verification |
+| `adl_lite/evidence/merkle.py` | SHA-256 Merkle trees with inclusion proofs for batch verification |
 | `adl_lite/relation_validator.py` | L3 relation integrity (Invariant 2) |
-| `adl_lite/cold_storage.py` | JSONL cold storage + archive |
+| `adl_lite/storage/cold_storage.py` | JSONL cold storage + archive |
 | `adl_lite/api.py` | FastAPI REST API (`create_app`) — consensus lifecycle endpoints with quota/metering middleware |
 | `adl_lite/api_auth.py` | API auth (API keys / JWT) + rate-limit middleware |
 | `adl_lite/config.py` | Central settings (`pydantic-settings`): Neo4j, API, quota env config |
-| `adl_lite/graph_backends.py` | `GraphBackend` protocol + NetworkX / SQL adapters for pluggable persistence |
+| `adl_lite/storage/graph_backends.py` | `GraphBackend` protocol + NetworkX / SQL adapters for pluggable persistence |
 | `adl_lite/mcp_server.py` | FastMCP tool server — 26 tools, 2 resources, 1 prompt (`adl-lite mcp`) |
 | `adl_lite/metering.py` | Usage metering with daily/monthly period windows (`UsageMeter`) |
 | `adl_lite/neo4j_adapter.py` | Neo4j `GraphBackend` adapter (optional `[neo4j]` extra) |
-| `adl_lite/prov_export.py` | PROV-O / RDF-star Turtle export (rdflib lazy, `[gov]` extra) |
+| `adl_lite/interchange/prov_export.py` | PROV-O / RDF-star Turtle export (rdflib lazy, `[gov]` extra) |
 | `adl_lite/quota.py` | Per-tenant quota policies + `check_quota` FastAPI dependency |
 | `adl_lite/tenant.py` | Multi-tenant registry and `TenantContext` isolation (Phase 2) |
 | `adl_lite/trust_model.py` | Phase-1 trust layer — DID validator identity, method-diversity checks |
@@ -405,7 +408,7 @@ Closed sets:
   - `tests/test_theorem_t1.py`, `tests/test_theorem_t2.py`, `tests/test_theorem_t6.py`
   - `tests/test_theorems.py` covers T4, T5, T7, T8, T9
   - `tests/test_run_tlc.py` covers TLC runner config generation and argument parsing for the TLA+ specs
-- **Experiment tests**: `tests/test_experiments.py` validates experiment infrastructure; `tests/test_E20b.py`, `tests/test_E21.py`, `tests/test_E23.py`, `tests/test_e20.py` test specific experiments
+- **Experiment tests**: `tests/test_experiments.py` validates experiment infrastructure; `tests/test_e20b_calibration.py`, `tests/test_e21_event_stress.py`, `tests/test_e23_contention_stress.py`, `tests/test_e20.py` test specific experiments
 - **Adversarial / invalid-chain tests**: `tests/test_adversarial*.py`, `tests/test_invalid_chains.py`
 - **Coverage target**: Run with `--cov=adl_lite --cov-report=term-missing`
 

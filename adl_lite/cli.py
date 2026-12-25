@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 from .agents.identity import AgentRole
-from .consensus import ConsensusEngine
+from .events.consensus import ConsensusEngine
 from .exceptions import ADLConsensusError, ADLOntologyError, ADLTemplateError
 from .logging_config import get_logger
 from .memory import ADLMemory
@@ -145,7 +145,7 @@ def _cmd_validate(args: argparse.Namespace) -> int:
 
 
 def _cmd_shacl(args: argparse.Namespace) -> int:
-    from .shacl_validation import validate_adl_document as shacl_validate
+    from .interchange.shacl_validation import validate_adl_document as shacl_validate
 
     all_pass = True
     for path_str in args.files:
@@ -438,8 +438,8 @@ def _cmd_verify_anchor(args: argparse.Namespace) -> int:
 def _cmd_verify_inclusion(args: argparse.Namespace) -> int:
     import json as _json
 
+    from .evidence.merkle import MerkleProof
     from .key_registry import TransparencyAnchor
-    from .merkle import MerkleProof
 
     state_path = Path(args.state)
     engine = _load_engine(state_path)
@@ -467,8 +467,8 @@ def _cmd_verify_inclusion(args: argparse.Namespace) -> int:
 def _cmd_verify_batch(args: argparse.Namespace) -> int:
     import json as _json
 
+    from .evidence.merkle import MerkleProof
     from .key_registry import TransparencyAnchor
-    from .merkle import MerkleProof
 
     state_path = Path(args.state) if args.state else _default_state_path(None)
     engine = _load_engine(state_path)
@@ -1127,7 +1127,7 @@ def _load_ed25519_private_key(path: str):
 
 def _cmd_execute_record(args: argparse.Namespace) -> int:
     """Record a signed EXECUTE receipt into the capability's ExecutionLog."""
-    from .execution_log import load_log, log_path_for
+    from .evidence.execution_log import load_log, log_path_for
 
     try:
         doc = parse_file(args.file)
@@ -1182,7 +1182,7 @@ def _cmd_execute_record(args: argparse.Namespace) -> int:
 
 def _cmd_execute_anchor(args: argparse.Namespace) -> int:
     """Anchor the execution log Merkle root into the governance (consensus) chain."""
-    from .execution_log import load_log
+    from .evidence.execution_log import load_log
 
     log = load_log(args.log_dir, args.adl_id)
     if log.count == 0:
@@ -1227,7 +1227,7 @@ def _cmd_execute_anchor(args: argparse.Namespace) -> int:
 
 def _cmd_execute_log(args: argparse.Namespace) -> int:
     """List execution receipts, optionally verifying log integrity."""
-    from .execution_log import load_log
+    from .evidence.execution_log import load_log
 
     log = load_log(args.log_dir, args.adl_id)
     verified: bool | None = None
@@ -1285,9 +1285,9 @@ def _cmd_execute_log(args: argparse.Namespace) -> int:
 
 def _cmd_attest_replay(args: argparse.Namespace) -> int:
     """Replay an execution receipt and record a signed ATTEST verdict."""
-    from .attestation import AttestationValidator
-    from .execution_log import load_log
-    from .replay import ReplayHarness, append_attestation, build_attest_event
+    from .evidence.attestation import AttestationValidator
+    from .evidence.execution_log import load_log
+    from .evidence.replay import ReplayHarness, append_attestation, build_attest_event
 
     try:
         doc = parse_file(args.file)
@@ -1364,8 +1364,8 @@ def _cmd_attest_replay(args: argparse.Namespace) -> int:
 
 def _cmd_attest_list(args: argparse.Namespace) -> int:
     """List ATTEST events on a consensus chain with refute-threshold status."""
-    from .attestation import AttestationIndex, refute_status
-    from .execution_log import load_log
+    from .evidence.attestation import AttestationIndex, refute_status
+    from .evidence.execution_log import load_log
 
     state_path = Path(args.state)
     engine = _load_engine(state_path)
@@ -1376,7 +1376,7 @@ def _cmd_attest_list(args: argparse.Namespace) -> int:
 
     attest_events = [e for e in chain if e.event_type.value == "attest"]
     log = load_log(args.log_dir, args.adl_id)
-    from .attestation import AttestationValidator
+    from .evidence.attestation import AttestationValidator
 
     index = AttestationIndex(chain.events, validator=AttestationValidator(execution_lookup=log))
     status = refute_status(chain, index)
@@ -1434,14 +1434,14 @@ def _cmd_challenge_open(args: argparse.Namespace) -> int:
     from datetime import datetime, timedelta, timezone
     from uuid import uuid4
 
-    from .challenge import (
+    from .evidence.challenge import (
         ChallengeManager,
         generate_seed,
         save_seed_stub,
         seed_commitment,
     )
+    from .evidence.replay import append_attestation
     from .models import EventType
-    from .replay import append_attestation
 
     try:
         doc = parse_file(args.file)
@@ -1533,14 +1533,14 @@ def _cmd_challenge_reveal(args: argparse.Namespace) -> int:
     """Reveal the plaintext seed of an open challenge (before its deadline)."""
     from datetime import datetime, timezone
 
-    from .challenge import (
+    from .evidence.challenge import (
         ChallengeManager,
         delete_seed_stub,
         load_seed_stub,
         seed_commitment,
     )
+    from .evidence.replay import append_attestation
     from .models import EventType
-    from .replay import append_attestation
 
     try:
         doc = parse_file(args.file)
@@ -1645,9 +1645,9 @@ def _cmd_challenge_answer(args: argparse.Namespace) -> int:
     import tempfile
     from datetime import datetime, timezone
 
-    from .challenge import ChallengeManager
+    from .evidence.challenge import ChallengeManager
+    from .evidence.replay import ReplayHarness, append_attestation, sha256_commitment
     from .models import EventType
-    from .replay import ReplayHarness, append_attestation, sha256_commitment
 
     if not args.output_hash and not args.auto_run:
         print(
@@ -1773,7 +1773,7 @@ def _cmd_challenge_status(args: argparse.Namespace) -> int:
     """Replay the challenge state machine and report derived phases + response rates."""
     from datetime import datetime, timezone
 
-    from .challenge import ChallengeManager
+    from .evidence.challenge import ChallengeManager
 
     state_path = Path(args.state)
     engine = _load_engine(state_path)

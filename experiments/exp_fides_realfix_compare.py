@@ -16,7 +16,7 @@ from typing import Any
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from experiments.realfix_experiment import (
+from experiments.realfix.experiment_plan import (
     ARMS,
     build_experiment_plan,
     compare_official_arms,

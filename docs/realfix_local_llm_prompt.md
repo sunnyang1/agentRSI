@@ -18,12 +18,12 @@ FIDES 是受治理的递归自我改进系统。当前需要验证的不是代�
 
 1. AGENTS.md
 2. docs/fides_eval_v0_1.md
-3. experiments/realfix.py
-4. experiments/realfix_experiment.py
+3. experiments/realfix/task_selection.py
+4. experiments/realfix/experiment_plan.py
 5. experiments/exp_fides_realfix.py
 6. experiments/exp_fides_realfix_compare.py
-7. tests/test_realfix.py
-8. tests/test_realfix_experiment.py
+7. tests/realfix/test_task_selection.py
+8. tests/realfix/test_experiment_plan.py
 9. adl_lite/evolution/code_engine.py
 
 先总结现有接口和未实现部分，再给出最小实施计划。不要重做 ProxyGauntlet、
@@ -60,8 +60,8 @@ ValleyPath、任务选择器、预测校验器或官方报告归一化器，除�
     tests/test_phase3_code_gates.py \
     tests/test_phase3_code_engine.py \
     tests/test_fides_eval.py \
-    tests/test_realfix.py \
-    tests/test_realfix_experiment.py
+    tests/realfix/test_task_selection.py \
+    tests/realfix/test_experiment_plan.py
 
 如缺依赖，按项目 pyproject.toml 的 dev 依赖安装到本地虚拟环境，不修改系统
 Python。确认 Docker 可用、磁盘空间足够，并安装当前官方 SWE-bench harness。

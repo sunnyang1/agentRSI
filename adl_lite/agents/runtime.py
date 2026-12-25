@@ -31,10 +31,10 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
-from ..canonicalization import LLMBackend
-from ..consensus import ConsensusEngine
+from ..events.consensus import ConsensusEngine
 from ..models import DiscoveryStatus, Event, EventType
 from ..ontology import default_ontology
+from ..retrieval.canonicalization import LLMBackend
 from .bus import MessageBus, TaskQueue
 from .config import AgentConfig
 from .identity import AgentProfile, AgentRegistry, AgentRole

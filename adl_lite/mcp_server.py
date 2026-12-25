@@ -29,7 +29,7 @@ except ImportError:  # mcp >= 2.0 renamed FastMCP to MCPServer
 
 # P0-2: chain-type marker so discovery listing excludes agent/task chains.
 from .agents.identity import chain_kind as _chain_kind
-from .consensus import ConsensusEngine
+from .events.consensus import ConsensusEngine
 from .logging_config import get_logger
 from .models import (
     ADLDocument,
@@ -41,8 +41,7 @@ from .models import (
     ProvisionalNames,
 )
 from .ontology import default_ontology
-from .tools import adl_parse as _adl_parse
-from .tools import adl_validate as _adl_validate
+from .tools import adl_parse as _adl_parse, adl_validate as _adl_validate
 from .validator import ADLValidator
 
 logger = get_logger(__name__)

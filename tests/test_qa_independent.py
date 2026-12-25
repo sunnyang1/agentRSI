@@ -61,6 +61,7 @@ from adl_lite.tenant import (
     get_tenant_registry,
     require_tenant,
 )
+from tests.metering_support import release_meter
 
 TEST_SECRET = "qa-independent-secret"
 
@@ -101,6 +102,7 @@ def _make_tenant_app() -> TestClient:
 
     def _cleanup() -> None:
         Path(state_path).unlink(missing_ok=True)
+        release_meter(meter_db)
         Path(meter_db).unlink(missing_ok=True)
         Path(td).rmdir()
 

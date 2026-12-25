@@ -37,12 +37,12 @@ import time
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path, PurePosixPath
-from typing import Any
+from typing import Any, TypeGuard
 
 from unidiff import PatchSet
 
-from experiments.realfix_patch import PatchFormatError, protected_paths
-from experiments.realfix_search import Evaluation
+from experiments.realfix.candidate_search import Evaluation
+from experiments.realfix.patch_policy import PatchFormatError, protected_paths
 
 SMOKE_VERSION = "realfix-smoke-check-v3"
 # A patch must not trigger a whole-suite run: at most this many test files
@@ -394,7 +394,9 @@ def _default_container_runner(
     )
 
 
-def _git(repo_dir: Path, *args: str, timeout: float, input_text: str | None = None):
+def _git(
+    repo_dir: Path, *args: str, timeout: float, input_text: str | None = None
+) -> subprocess.CompletedProcess[str]:
     try:
         return subprocess.run(
             ["git", "-C", str(repo_dir), *args],
@@ -1004,7 +1006,7 @@ def _validate_task(task: Mapping[str, Any]) -> dict[str, str]:
     return result
 
 
-def _is_non_negative_number(value: Any) -> bool:
+def _is_non_negative_number(value: object) -> TypeGuard[int | float]:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0
 
 
@@ -1070,14 +1072,14 @@ class SmokeCheckEvaluator:
         if completed.returncode != 0:
             self.stats.inconclusive += 1
             self.stats.total_seconds += round(client_elapsed, 3)
-            detail = completed.stderr.strip()[-1000:]
+            error_message = completed.stderr.strip()[-1000:]
             return Evaluation(
                 admissible=True,
                 failed_tests=0,
                 error_tests=0,
                 feedback=(
                     "Smoke check unavailable "
-                    f"(sandbox exit {completed.returncode}): {detail}; patch passed through."
+                    f"(sandbox exit {completed.returncode}): {error_message}; patch passed through."
                 ),
             )
         try:
@@ -1127,9 +1129,8 @@ class SmokeCheckEvaluator:
         round trip into stages. Non-numeric or negative values are ignored.
         """
         duration = detail.get("duration_seconds")
-        if not _is_non_negative_number(duration):
-            duration = client_elapsed
-        self.stats.total_seconds += round(float(duration), 3)
+        elapsed = float(duration) if _is_non_negative_number(duration) else client_elapsed
+        self.stats.total_seconds += round(elapsed, 3)
         for key, field in (
             ("import_seconds", "import_seconds"),
             ("test_seconds", "test_seconds"),

@@ -226,7 +226,8 @@ def _make_front_matter(chain_length: int) -> ADLFrontMatter:
         "provisional_names": {"zh": "测试", "en": "Test"},
         "evidence_refs": ["vecdb://test"],
     }
-    return chain.snapshot(adl_type=ADLType.DISCOVERY, identity_fields=identity)
+    view = ADLFrontMatter.from_chain(chain, adl_type=ADLType.DISCOVERY, identity=identity)
+    return ADLFrontMatter.model_validate({**identity, **view.model_dump(exclude_unset=True)})
 
 
 def _naive_recompute_status(chain: EventChain) -> DiscoveryStatus:

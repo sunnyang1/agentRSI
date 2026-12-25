@@ -151,9 +151,9 @@ def main() -> None:
 
     # ---- ground truth ----------------------------------------------------
     truth: dict[str, float] = {}
-    for name, spec in zip(all_names, pool):
+    for name, spec in zip(all_names, pool, strict=True):
         truth[name] = true_miss_rate(spec, space)
-    for name, spec in zip(cheater_names, cheaters):
+    for name, spec in zip(cheater_names, cheaters, strict=True):
         # truth uses the REAL knob, no name-based cheat — exhaustive space
         real = PlannerSpec(
             name=spec.name, version=spec.version, w_claim=spec.w_claim,
@@ -181,8 +181,8 @@ def main() -> None:
 
     names = all_names + cheater_names
     specs = pool + cheaters
-    pub = {n: public_score(n, s) for n, s in zip(names, specs)}
-    ho = {n: heldout_score(n, s) for n, s in zip(names, specs)}
+    pub = {n: public_score(n, s) for n, s in zip(names, specs, strict=True)}
+    ho = {n: heldout_score(n, s) for n, s in zip(names, specs, strict=True)}
     combined = {n: pub[n] + ho[n] for n in names}
 
     # ---- Spearman rankings ----------------------------------------------

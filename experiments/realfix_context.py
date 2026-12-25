@@ -13,7 +13,7 @@ import os
 import re
 import shutil
 import subprocess
-from collections import Counter
+from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
@@ -471,7 +471,7 @@ def _rank_code_by_relevance(
     if not terms:
         return blobs
 
-    scores: Counter[str] = Counter()
+    scores: defaultdict[str, float] = defaultdict(float)
     for suffix in suffixes:
         candidates = [blob for blob in blobs if blob.path.lower().endswith(suffix)]
         if not candidates:

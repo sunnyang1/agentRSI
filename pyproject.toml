@@ -134,12 +134,19 @@ exclude = ["archive/", "data/aml/scripts/"]
 select = ["E", "F", "W", "I", "N", "UP", "B", "C4"]
 ignore = ["E501", "N999", "B008"]
 
+[tool.ruff.lint.isort]
+combine-as-imports = true
+
 [tool.mypy]
 python_version = "3.10"
 warn_return_any = true
 warn_unused_configs = true
-disallow_untyped_defs = false
+check_untyped_defs = true
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["adl_lite.events.event_hot", "experiments.concurrency.*", "lint_path_contracts"]
+disallow_untyped_defs = true
 
 [tool.pytest.ini_options]
 markers = [

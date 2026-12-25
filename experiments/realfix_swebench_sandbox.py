@@ -30,7 +30,7 @@ from typing import Any
 from unidiff import PatchSet
 from unidiff.errors import UnidiffParseError
 
-from experiments.realfix_smoke import (
+from experiments.realfix.smoke_checks import (
     DEFAULT_TEST_TIMEOUT_SECONDS,
     ContainerRunner,
     PrepareRepo,

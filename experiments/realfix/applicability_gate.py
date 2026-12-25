@@ -28,12 +28,12 @@ from pathlib import Path
 from unidiff import PatchSet
 
 from experiments.realfix import RealFixError
-from experiments.realfix_patch import (
+from experiments.realfix.candidate_search import Evaluation
+from experiments.realfix.patch_policy import (
     PatchFormatError,
     changed_paths,
     protected_paths,
 )
-from experiments.realfix_search import Evaluation
 
 GATE_VERSION = "realfix-applicability-gate-v2"
 _GIT_TIMEOUT_SECONDS = 120

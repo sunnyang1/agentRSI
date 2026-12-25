@@ -41,7 +41,7 @@ import {
   RolesResponse,
 } from '@/api/types';
 import { POLL_INTERVAL } from '@/utils/constants';
-import { useAuthStore } from '@/store/authStore';
+import { useAuthStore } from '@/store/auth_main_thread';
 import { decodeJwtPayload } from '@/utils/jwt';
 
 // ---------------------------------------------------------------------------

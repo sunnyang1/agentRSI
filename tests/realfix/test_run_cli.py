@@ -10,10 +10,10 @@ import pytest
 
 from experiments.exp_fides_realfix_run import _base_url, _configuration, _extra_body, run
 from experiments.realfix import RealFixError
-from experiments.realfix_experiment import build_experiment_plan
-from experiments.realfix_model import ModelReply, ModelUsage
-from experiments.realfix_smoke import SMOKE_VERSION
-from tests.test_realfix_experiment import _manifest, _manifest_54
+from experiments.realfix.experiment_plan import build_experiment_plan
+from experiments.realfix.model_client import ModelReply, ModelUsage
+from experiments.realfix.smoke_checks import SMOKE_VERSION
+from tests.realfix.test_experiment_plan import _manifest, _manifest_54
 
 
 def _plan(manifest):
@@ -151,7 +151,7 @@ def test_offline_single_dev_cli_generation_is_not_an_official_eval(tmp_path, mon
         """The fake manifest has no real base commit; gate tests cover the gate."""
 
         def __init__(self, *args, **kwargs):
-            from experiments.realfix_gate import GateStats
+            from experiments.realfix.applicability_gate import GateStats
 
             self.stats = GateStats()
 
@@ -160,7 +160,7 @@ def test_offline_single_dev_cli_generation_is_not_an_official_eval(tmp_path, mon
             self.stats.passed += 1
             return None
 
-    monkeypatch.setattr("experiments.realfix_runner.PatchApplicabilityGate", PassThroughGate)
+    monkeypatch.setattr("experiments.realfix.repair_runner.PatchApplicabilityGate", PassThroughGate)
     monkeypatch.delenv(args.api_key_env, raising=False)
 
     result = run(args)
@@ -189,7 +189,7 @@ def _stub_generation(tmp_path, monkeypatch):
             pass
 
         def generate(self, messages, *, seed, max_tokens=None, reasoning_effort=None):
-            from experiments.realfix_model import ModelReply, ModelUsage
+            from experiments.realfix.model_client import ModelReply, ModelUsage
 
             return ModelReply(
                 text=patch_text,
@@ -206,7 +206,7 @@ def _stub_generation(tmp_path, monkeypatch):
 
     class PassThroughGate:
         def __init__(self, *args, **kwargs):
-            from experiments.realfix_gate import GateStats
+            from experiments.realfix.applicability_gate import GateStats
 
             self.stats = GateStats()
 
@@ -221,7 +221,7 @@ def _stub_generation(tmp_path, monkeypatch):
         lambda repo, base_commit, cache_dir: tmp_path,
     )
     monkeypatch.setattr("experiments.exp_fides_realfix_run.GitRepositoryReader", FakeReader)
-    monkeypatch.setattr("experiments.realfix_runner.PatchApplicabilityGate", PassThroughGate)
+    monkeypatch.setattr("experiments.realfix.repair_runner.PatchApplicabilityGate", PassThroughGate)
     return patch_text
 
 

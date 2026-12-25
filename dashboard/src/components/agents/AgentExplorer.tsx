@@ -20,7 +20,7 @@ import BlockIcon from '@mui/icons-material/Block';
 import VerifiedUserIcon from '@mui/icons-material/VerifiedUser';
 import { useAgents, useAgentDeprecate } from '@/api/endpoints';
 import { Agent, AgentStatus } from '@/api/types';
-import { useAuthStore, isAdminUser } from '@/store/authStore';
+import { useAuthStore, isAdminUser } from '@/store/auth_main_thread';
 import { AgentStatusBadge } from '@/components/agents/AgentStatusBadge';
 import { RegisterAgentDialog } from '@/components/agents/RegisterAgentDialog';
 import { ValidateAgentDialog } from '@/components/agents/ValidateAgentDialog';

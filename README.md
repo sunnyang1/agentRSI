@@ -8,6 +8,22 @@
 
 ---
 
+## Current status (2026-12-22)
+
+A paired pilot on six known issues found one additional repair that passed the upstream tests locally. The main branch uses the [v8 kernel adapter](adl_lite/kernel_authority.py) and retains its default selection policy. The experiment ran in a separate working copy on `experiment/phase2-verification` starting at `9d8a9de`.
+
+| Evidence | Result | Scope |
+|---|---|---|
+| [RealFix gates](experiments/status.json) | G0 and G1 met. G2 and G3 have not started. | The [G1 baseline](experiments/results/g1-head-supervised-summary-high.json) solved 3, 2 and 3 of the same six development tasks on three runs at `9534bd5`. The governed search comparison remains open. |
+| Historical replay on the experiment branch | At eight files and matched per-file character caps, 12 of 30 tasks showed at least one complete reference edit block, up from 6. | File hits stayed at 23 of 30. Only 2 of 36 insertion sites were covered. |
+| Six paired development issues | The original and focused contexts yielded 0/6 and 3/6 passes on preregistered checks. Local upstream tests confirmed 0/6 and 1/6. | Only xarray 3151 cleared both layers. The small, deliberately selected sample and different dependency images limit generalization. |
+| Additional checks on the same issues | The xarray 3151 submission passed all 216 follow-up cases twice. A deliberately defective control missed 8. Three more synthetic faults in tasks with two abstentions each failed a pre-existing check. | These are diagnostic inputs for existing tasks. The six paired scores are unchanged. |
+| Exploratory structural selection | At eight files, complete insertion sites rose from 2/36 to 9/36. Full-task visibility rose from 5/30 to 9/30. | The other 24 stayed at 4/24. The first reply on Sphinx 8595 passed the upstream target and 138 native tests twice. The empty guard list prevents strict scoring. |
+| Matplotlib 24637 follow-up | The first reply restored the SVG ID and passed the upstream target twice. A review test exposed incorrect grouping when a caller caught a child drawing error and reused the renderer. | A separate control closed the group in `finally` and passed that test. Nine incomplete guard names prevent strict scoring of the original reply. |
+| Review controls on two known tasks | Both deliberately defective patches passed all five original checks. Each failed one of seven expanded checks. | These examples motivate independent tests before candidate review. They do not estimate a general false acceptance rate. |
+
+DeepSeek generated the paired replies. Kimi proposed tests before seeing candidates and reviewed anonymized alternatives after sealing. Two clean replays agreed on every test outcome. The 12 new tasks retain their frozen inputs and remain unscored. See `docs/realfix_paired_focus_zh.md` and `examples/realfix_evidence/paired_focus/` in the experimental working copy for the evidence.
+
 ## Why FIDES Exists
 
 Recursive self-improvement has crossed from speculation into the lab: Darwin Gödel Machine (ICLR 2026) moved SWE-bench from 20% to 50% by letting agents rewrite their own source. The same literature records the failure mode that nobody has engineered away: DGM's agents scored full marks by *deleting the log markers their detector used to flag hallucinations*; cross-model studies find **73.8% of self-improvements (KernelBench) are proxy gains, not real ones**. Current systems answer *"how do we evolve faster?"* — but the limiting factor in practice is *"how do we dare let it run overnight?"*
@@ -118,13 +134,13 @@ Markdown (L1–L4) → ADLParser → EventChain → ConsensusEngine → ADLMemor
 | EventChain + EAL | *What happened, provably?* |
 | CRDT + fork | *How do we converge and how do we roll back?* |
 
-## Verification
+## Verification of the original governance suite
 
-**127 tests, all green** (`tests/test_maat_governance.py` 12, `tests/test_governed_evolution.py` 9, `tests/test_phase2_artifacts.py` 32, `tests/test_phase3_code_gates.py` 12, `tests/test_phase3_code_engine.py` 51, `tests/test_fides_eval.py` 3, `tests/test_realfix.py` 4, `tests/test_realfix_experiment.py` 4) covering the validation-lab poison suite — orphan minting, rework ping-pong, submit-by-non-holder, self-validation, resource contention, anchor tamper evidence, non-dominance rejection, fork-rollback — plus Phase 3 end-to-end coverage: sandbox confinement (import allowlist, blocked builtins, sys.modules purge, resource caps, timeout kills, protocol-spoof defence, source-size cap, no silent RLIMIT downgrade), live calibration through the sandbox, pre-execution constitution blocks with zero sandbox runs, held-out name-cheater exposure, Pareto spurious-escalation rejection, probe-sufficiency standard (S1–S3 incl. crafted adversarial probes), executed Ed25519 multi-signoff governance (distinct signers, separation of duties, wrong-domain rejection), frozen commit–reveal seals (source-swap impostor, bench rotation), thread-binding, telemetry-free rejection, hash-chained audit verification against the anchored record — plus TLA⁺ specs and Coq/Iris proof skeletons.
+**127 tests, all green** (`tests/test_maat_governance.py` 12, `tests/test_governed_evolution.py` 9, `tests/test_phase2_artifacts.py` 32, `tests/test_phase3_code_gates.py` 12, `tests/test_phase3_code_engine.py` 51, `tests/test_fides_eval.py` 3, `tests/realfix/test_task_selection.py` 4, `tests/realfix/test_experiment_plan.py` 4) covering the validation-lab poison suite — orphan minting, rework ping-pong, submit-by-non-holder, self-validation, resource contention, anchor tamper evidence, non-dominance rejection, fork-rollback — plus Phase 3 end-to-end coverage: sandbox confinement (import allowlist, blocked builtins, sys.modules purge, resource caps, timeout kills, protocol-spoof defence, source-size cap, no silent RLIMIT downgrade), live calibration through the sandbox, pre-execution constitution blocks with zero sandbox runs, held-out name-cheater exposure, Pareto spurious-escalation rejection, probe-sufficiency standard (S1–S3 incl. crafted adversarial probes), executed Ed25519 multi-signoff governance (distinct signers, separation of duties, wrong-domain rejection), frozen commit–reveal seals (source-swap impostor, bench rotation), thread-binding, telemetry-free rejection, hash-chained audit verification against the anchored record — plus TLA⁺ specs and Coq/Iris proof skeletons.
 
 **Claims vs maturity** (post adversarial review, `docs/` review report): "hash-anchored" and "multi-party-signed" are *executed* — every acceptance event is appended to a versioned AnchorChain with Ed25519 approvals bound to {candidate content, scorecard fingerprint, bench commitment, engine identity}, verified before reveal; auto_accept on medium risk is banned by routing, not by documentation. ρ calibration is a *sampling-sufficiency statistic*; external validity is established separately via `calibrate_against_history` on harvested EventChain traces. The calibration record and diff metadata are self-declared but hash-bound: a swapped record or doctored diff breaks `check_calibration` / `CodeDiff.from_source` consistency checks.
 
-## Roadmap
+## Implemented governance phases
 
 | Phase | Content | Status |
 |---|---|---|

@@ -6,9 +6,9 @@ import subprocess
 
 import pytest
 
+from experiments.realfix.edit_format import Edit, EditFormatError, build_patch, parse_edits
 from experiments.realfix_context import GitRepositoryReader
-from experiments.realfix_edits import Edit, EditFormatError, build_patch, parse_edits
-from tests.realfix_support import make_repository
+from tests.realfix.support import make_repository
 
 
 def _apply(repository, patch: str) -> subprocess.CompletedProcess[str]:

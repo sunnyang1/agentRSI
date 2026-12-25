@@ -6,6 +6,7 @@ showing that simple linear calibration reduces ECE and mitigates collusion.
 
 from __future__ import annotations
 
+import os
 import random
 from dataclasses import dataclass
 
@@ -78,7 +79,7 @@ class E20bCalibrationBaseline(BaseExperiment):
 
     def run(self) -> ExperimentResult:
         random.seed(42)
-        calibrator = MARGINCalibrator(path="/dev/null")
+        calibrator = MARGINCalibrator(path=os.devnull)
         for agent in AGENTS:
             calibrator.update_accuracy(agent.name, agent.accuracy)
 

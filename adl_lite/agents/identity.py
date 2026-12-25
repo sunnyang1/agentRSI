@@ -14,8 +14,8 @@ from typing import Any
 from cryptography.hazmat.primitives.asymmetric import ed25519
 from pydantic import BaseModel, Field
 
-from ..consensus import ConsensusEngine
 from ..did_resolver import create_did_key
+from ..events.consensus import ConsensusEngine
 from ..exceptions import ADLConsensusError
 from ..models import Event, EventChain, EventType
 

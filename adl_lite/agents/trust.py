@@ -19,8 +19,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from ..consensus import ConsensusEngine
 from ..did_resolver import resolve_did_web
+from ..events.consensus import ConsensusEngine
 from ..models import EventType
 from .identity import AgentRegistry, chain_kind
 

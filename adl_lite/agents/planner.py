@@ -17,9 +17,9 @@ import asyncio
 import json
 from typing import Any
 
-from ..canonicalization import LLMBackend
-from ..consensus import ConsensusEngine
+from ..events.consensus import ConsensusEngine
 from ..ontology import OntologyManager, default_ontology
+from ..retrieval.canonicalization import LLMBackend
 from .identity import chain_kind
 from .task import Task, TaskRegistry
 
@@ -101,7 +101,7 @@ class Planner:
         """Deterministic fallback for tests/demos when no backend is injected:
         return a tiny planner-shaped JSON (never the canonicalizer mock, whose
         output shape is unrelated to planning)."""
-        from ..canonicalization import _MockLLMBackend
+        from ..retrieval.canonicalization import _MockLLMBackend
 
         class _PlannerMock(_MockLLMBackend):
             def complete(self, prompt: str, system: str | None = None) -> str:  # noqa: ARG002

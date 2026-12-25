@@ -28,8 +28,8 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric import ed25519
 
 from .did_resolver import is_did, resolve_did_key, verify_did_signature
+from .evidence.merkle import MerkleProof, MerkleTree
 from .logging_config import get_logger
-from .merkle import MerkleProof, MerkleTree
 from .models import Event, EventChain
 
 logger = get_logger(__name__)

@@ -22,6 +22,7 @@ from fastapi.testclient import TestClient
 
 from adl_lite.api import create_app
 from adl_lite.api_auth import create_access_token
+from tests.metering_support import temporary_meter
 
 TEST_SECRET = "test-jwt-secret-scope-acl"
 TEST_API_KEYS = {"key-acme", "key-beta"}
@@ -41,14 +42,14 @@ def auth_app() -> Iterator[TestClient]:
     """Auth-enabled app with API-key tenants acme/beta."""
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as f:
         state_path = f.name
-    with tempfile.TemporaryDirectory() as td:
+    with temporary_meter() as meter_db:
         app = create_app(
             state_path=state_path,
             auth_enabled=True,
             jwt_secret=TEST_SECRET,
             api_keys=TEST_API_KEYS,
             api_key_tenants={"key-acme": "acme", "key-beta": "beta"},
-            metering_db_path=str(Path(td) / "meter.db"),
+            metering_db_path=meter_db,
         )
         yield TestClient(app)
     Path(state_path).unlink(missing_ok=True)

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from experiments.realfix_gate import PatchApplicabilityGate, PatchGateError
-from experiments.realfix_patch import normalize_patch
-from tests.realfix_support import (
+from experiments.realfix.applicability_gate import PatchApplicabilityGate, PatchGateError
+from experiments.realfix.patch_policy import normalize_patch
+from tests.realfix.support import (
     MISSING_PATH_PATCH,
     PROTECTED_PATCH,
     VALID_PATCH,

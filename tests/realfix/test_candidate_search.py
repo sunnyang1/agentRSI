@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from experiments.realfix_experiment import ARMS
-from experiments.realfix_search import Evaluation, run_search
+from experiments.realfix.candidate_search import Evaluation, run_search
+from experiments.realfix.experiment_plan import ARMS
 
 
 def _evaluation(

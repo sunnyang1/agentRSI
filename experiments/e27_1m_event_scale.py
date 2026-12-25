@@ -8,8 +8,6 @@ from __future__ import annotations
 
 import gc
 import json
-import resource
-import sys
 import tempfile
 import time
 from pathlib import Path
@@ -19,6 +17,7 @@ from adl_lite.cold_storage import ColdStorage
 from adl_lite.models import Event, EventChain, EventType
 
 from .base import BaseExperiment, ExperimentResult
+from .benchmarks.peak_memory import peak_memory_mib
 from .registry import register
 
 
@@ -40,7 +39,7 @@ class E27OneMillionEventScale(BaseExperiment):
 
     def run(self) -> ExperimentResult:
         gc.collect()
-        baseline_rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        baseline_rss = peak_memory_mib()
 
         n_events = self.TARGET_N
         chain, build_time, append_times = self._build_chain(n_events)
@@ -71,12 +70,7 @@ class E27OneMillionEventScale(BaseExperiment):
         t1 = time.perf_counter()
         incremental_verify_ms = (t1 - t0) * 1000
 
-        peak_rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-        if sys.platform == "darwin":
-            memory_peak_mb = (peak_rss - baseline_rss) / (1024 * 1024)
-        else:
-            memory_peak_mb = (peak_rss - baseline_rss) / 1024
-        memory_peak_mb = max(memory_peak_mb, 0.0)
+        memory_peak_mb = max(peak_memory_mib() - baseline_rss, 0.0)
 
         # Compressed cold-storage ratio measurement.
         jsonl_mb, compressed_mb, ratio = self._measure_compression(chain, n_events)

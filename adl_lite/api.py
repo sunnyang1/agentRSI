@@ -69,7 +69,7 @@ from .api_auth import (
     require_admin,
 )
 from .config import DEFAULT_CORS_ORIGINS, get_api_config
-from .consensus import ConsensusEngine
+from .events.consensus import ConsensusEngine
 from .exceptions import ADLConsensusError
 from .logging_config import get_logger
 from .metering import (

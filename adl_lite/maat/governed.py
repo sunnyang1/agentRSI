@@ -12,7 +12,7 @@ from typing import Literal
 
 from ..agents.identity import AgentRegistry, chain_kind
 from ..agents.task import Task, TaskRegistry, TaskStatus, derive_task_status
-from ..consensus import ConsensusEngine
+from ..events.consensus import ConsensusEngine
 from ..exceptions import GateViolationError
 from ..models import Event, EventType
 from .anchor import AnchorChain, AnchorSpec

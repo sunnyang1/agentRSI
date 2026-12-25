@@ -32,20 +32,20 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from experiments.realfix import RealFixError
-from experiments.realfix_context import (
-    GitRepositoryReader,
-    RealFixContextError,
-    clone_github_repository,
-)
-from experiments.realfix_experiment import ARMS, manifest_digest, validate_predictions
-from experiments.realfix_model import OpenAICompatibleClient
-from experiments.realfix_runner import (
+from experiments.realfix.experiment_plan import ARMS, manifest_digest, validate_predictions
+from experiments.realfix.model_client import OpenAICompatibleClient
+from experiments.realfix.repair_runner import (
     MAX_OUTPUT_TOKENS,
     SCAFFOLD_VERSION,
     ExternalSandboxEvaluator,
     RealFixTaskRunner,
 )
-from experiments.realfix_smoke import SmokeCheckEvaluator
+from experiments.realfix.smoke_checks import SmokeCheckEvaluator
+from experiments.realfix_context import (
+    GitRepositoryReader,
+    RealFixContextError,
+    clone_github_repository,
+)
 
 TEMPERATURE = 0.0
 TOP_P = 1.0

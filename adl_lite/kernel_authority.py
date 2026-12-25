@@ -85,7 +85,9 @@ def enforce_authoritative_writes() -> None:
     original_append = TaskRegistry._append
     original_create = TaskRegistry.create_task
 
-    def guarded_append(self, task_id, et, actor, payload):
+    def guarded_append(
+        self: TaskRegistry, task_id: str, et: EventType, actor: str, payload: dict[str, Any]
+    ) -> Event:
         if not isinstance(self, KernelAuthoritativeMixin):
             raise GateViolationError(
                 "single_writer",
@@ -93,7 +95,7 @@ def enforce_authoritative_writes() -> None:
             )
         return original_append(self, task_id, et, actor, payload)
 
-    def guarded_create(self, *args, **kwargs):
+    def guarded_create(self: TaskRegistry, *args: Any, **kwargs: Any):
         if not isinstance(self, KernelAuthoritativeMixin):
             raise GateViolationError(
                 "single_writer",

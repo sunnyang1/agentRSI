@@ -28,7 +28,7 @@ from typing import Any, Protocol
 
 from ..agents.identity import AgentProfile, AgentRegistry, AgentRole
 from ..agents.task import TaskStatus
-from ..consensus import ConsensusEngine
+from ..events.consensus import ConsensusEngine
 from ..exceptions import GateViolationError
 from ..maat import AnchorSpec, GovernedTaskRegistry
 from ..maat.anchor import AnchorChain

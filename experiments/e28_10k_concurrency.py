@@ -7,13 +7,14 @@ that integrity holds with zero data races.
 
 from __future__ import annotations
 
-import random
 import time
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 
 from adl_lite.models import Event, EventChain, EventType
 
 from .base import BaseExperiment, ExperimentResult
+from .concurrency.append_events_worker_thread import append_agent_events
 from .registry import register
 
 
@@ -34,7 +35,6 @@ class E28TenKConcurrency(BaseExperiment):
     TARGET_THROUGHPUT_EPS = 10_000.0
 
     def run(self) -> ExperimentResult:
-        random.seed(42)
         cids = [f"concept-{i:03d}" for i in range(self.N_CHAINS)]
         chains: dict[str, EventChain] = {}
         for cid in cids:
@@ -51,53 +51,34 @@ class E28TenKConcurrency(BaseExperiment):
 
         errors: list[str] = []
 
-        def worker(agent_id: int) -> None:
-            rng = random.Random(agent_id)
-            for _ in range(self.EVENTS_PER_AGENT):
-                cid = rng.choice(cids)
-                chain = chains[cid]
-                try:
-                    chain.append(
-                        Event(
-                            concept_id=cid,
-                            event_type=EventType.EVIDENCE,
-                            actor=f"agent-{agent_id}",
-                            reasoning=f"agent-{agent_id} evidence",
-                            payload={"seq": rng.randint(0, 2**30)},
-                        )
-                    )
-                except Exception as exc:  # pragma: no cover
-                    errors.append(str(exc))
-
+        worker = partial(
+            append_agent_events, cids=cids, chains=chains, events_per_agent=self.EVENTS_PER_AGENT
+        )
         t0 = time.perf_counter()
         with ThreadPoolExecutor(max_workers=self.MAX_WORKERS) as executor:
-            list(executor.map(worker, range(self.N_AGENTS)))
+            for failures in executor.map(worker, range(self.N_AGENTS)):
+                errors.extend(failures)
         t1 = time.perf_counter()
 
         duration = t1 - t0
         total_events = self.N_AGENTS * self.EVENTS_PER_AGENT
-        throughput_eps = total_events / duration if duration > 0 else 0.0
-
-        ok_count = 0
-        lengths: list[int] = []
-        for _cid, chain in chains.items():
-            lengths.append(len(chain))
-            if chain.verify_integrity():
-                ok_count += 1
-
-        integrity_rate = ok_count / self.N_CHAINS
+        lengths = [len(chain) for chain in chains.values()]
+        appended_events = sum(lengths) - self.N_CHAINS
+        throughput_eps = appended_events / duration if duration > 0 else 0.0
+        integrity = {cid: chain.verify_integrity() for cid, chain in chains.items()}
+        integrity_rate = sum(integrity.values()) / self.N_CHAINS
         min_len = min(lengths)
         max_len = max(lengths)
         expected = 1 + (total_events // self.N_CHAINS)
         # Allow ±20% scheduling variance across shared chains.
         distribution_ok = min_len >= int(expected * 0.8) and max_len <= int(expected * 1.2)
 
-        passes = (
-            integrity_rate >= self.TARGET_INTEGRITY_RATE
-            and throughput_eps >= self.TARGET_THROUGHPUT_EPS
-            and distribution_ok
-            and not errors
-        )
+        if errors or appended_events != total_events or integrity_rate < self.TARGET_INTEGRITY_RATE:
+            status = "failed"
+        elif throughput_eps < self.TARGET_THROUGHPUT_EPS or not distribution_ok:
+            status = "partial"
+        else:
+            status = "passed"
 
         print("\nE28: 10K Concurrent Agent Contention")
         print(
@@ -107,16 +88,17 @@ class E28TenKConcurrency(BaseExperiment):
         print(f"Throughput: {throughput_eps:,.0f} events/s")
         print(f"Integrity rate: {integrity_rate:.2f}")
         print(f"Chain length range: {min_len} - {max_len}")
-        print(f"Status: {'PASS' if passes else 'PARTIAL' if integrity_rate == 1.0 else 'FAIL'}")
+        print(f"Status: {status}")
 
         return ExperimentResult(
             experiment_id=self.experiment_id,
-            status="passed" if passes else "partial" if integrity_rate == 1.0 else "failed",
+            status=status,
             metrics={
                 "agents": self.N_AGENTS,
                 "chains": self.N_CHAINS,
                 "events_per_agent": self.EVENTS_PER_AGENT,
                 "total_events": total_events,
+                "appended_events": appended_events,
                 "duration_s": round(duration, 3),
                 "throughput_eps": round(throughput_eps, 0),
                 "integrity_rate": round(integrity_rate, 2),
@@ -129,7 +111,7 @@ class E28TenKConcurrency(BaseExperiment):
                 {
                     "concept_id": cid,
                     "chain_length": len(c),
-                    "integrity": c.verify_integrity(),
+                    "integrity": integrity[cid],
                 }
                 for cid, c in chains.items()
             ],

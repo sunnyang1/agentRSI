@@ -12,13 +12,13 @@ from pathlib import Path
 from typing import Any
 
 from experiments.realfix import RealFixError
-from experiments.realfix_edits import EditFormatError, build_patch, parse_edits
-from experiments.realfix_experiment import ARMS
-from experiments.realfix_gate import GATE_VERSION, GateStats, PatchApplicabilityGate
-from experiments.realfix_model import UsageLedger
-from experiments.realfix_patch import normalize_patch
-from experiments.realfix_search import Evaluation, run_search
-from experiments.realfix_smoke import SMOKE_VERSION, SmokeCheckEvaluator, SmokeStats
+from experiments.realfix.applicability_gate import GATE_VERSION, GateStats, PatchApplicabilityGate
+from experiments.realfix.candidate_search import Evaluation, run_search
+from experiments.realfix.edit_format import EditFormatError, build_patch, parse_edits
+from experiments.realfix.experiment_plan import ARMS
+from experiments.realfix.model_client import UsageLedger
+from experiments.realfix.patch_policy import normalize_patch
+from experiments.realfix.smoke_checks import SMOKE_VERSION, SmokeCheckEvaluator, SmokeStats
 
 SCAFFOLD_VERSION = "realfix-scaffold-v3"
 PATCH_PIPELINE_VERSION = "realfix-patch-normalize-v1"
@@ -45,7 +45,7 @@ def _step_down_reasoning(effort: str | None) -> str | None:
     output budget for the edit itself. Unknown or unset efforts pass
     through unchanged.
     """
-    return _REASONING_LADDER.get(effort, effort)
+    return _REASONING_LADDER.get(effort, effort) if effort is not None else None
 
 
 def _finish_reason(raw_response: Any) -> str | None:

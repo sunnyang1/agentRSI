@@ -25,11 +25,11 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
-from .cold_storage import ColdStorage
-from .graph_backends import GraphBackend, NetworkXGraphAdapter
+from .storage.cold_storage import ColdStorage
+from .storage.graph_backends import GraphBackend, NetworkXGraphAdapter
 
 if TYPE_CHECKING:
-    from .vector_index import VectorIndex
+    from .retrieval.vector_index import VectorIndex
 from .exceptions import ADLMemoryError
 from .models import (
     ADLDocument,
@@ -683,7 +683,7 @@ class ADLMemory:
         if self.vector_index is None:
             return
         try:
-            from .near_duplicate import _extract_embedding_text
+            from .retrieval.near_duplicate import _extract_embedding_text
 
             text = _extract_embedding_text(doc)
             if text:

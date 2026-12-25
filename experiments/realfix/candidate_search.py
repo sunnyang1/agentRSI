@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from adl_lite.evolution.code_engine import pareto_dominates
-from experiments.realfix_experiment import ARMS
+from experiments.realfix.experiment_plan import ARMS
 
 
 @dataclass(frozen=True)

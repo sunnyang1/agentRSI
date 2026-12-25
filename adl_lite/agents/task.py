@@ -8,7 +8,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from ..consensus import ConsensusEngine
+from ..events.consensus import ConsensusEngine
 from ..exceptions import ADLConsensusError
 from ..models import Event, EventChain, EventType
 from ..ontology import default_ontology

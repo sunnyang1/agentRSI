@@ -1,4 +1,18 @@
 repos:
+  - repo: local
+    hooks:
+      - id: python-path-contracts
+        name: Python path contracts
+        entry: python scripts/lint_path_contracts.py
+        language: system
+        pass_filenames: false
+        files: ^(adl_lite|experiments|scripts|tests|examples|case_study)/.*\.py$
+      - id: dashboard-path-contracts
+        name: Dashboard thread boundaries
+        entry: node dashboard/scripts/lint-paths.cjs
+        language: system
+        pass_filenames: false
+        files: ^dashboard/.*\.(tsx?|[cm]ts|cjs|json)$
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.11.0
     hooks:

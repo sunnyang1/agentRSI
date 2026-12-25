@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
-from .calibration import MARGINCalibrator
+from .events.calibration import MARGINCalibrator
 from .logging_config import get_logger
 from .models import (
     ActionDef,

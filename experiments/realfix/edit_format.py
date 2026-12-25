@@ -26,7 +26,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from experiments.realfix_patch import path_is_protected
+from experiments.realfix.patch_policy import path_is_protected
 
 _FENCE = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL)
 _GIT_TIMEOUT_SECONDS = 120

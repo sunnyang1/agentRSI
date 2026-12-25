@@ -8,8 +8,9 @@ import sys
 
 import pytest
 
-from experiments.realfix_model import ModelReply, ModelUsage
-from experiments.realfix_runner import (
+from experiments.realfix.candidate_search import Evaluation
+from experiments.realfix.model_client import ModelReply, ModelUsage
+from experiments.realfix.repair_runner import (
     MIN_REMAINING_TOKENS,
     ExternalSandboxEvaluator,
     RealFixTaskRunner,
@@ -17,9 +18,8 @@ from experiments.realfix_runner import (
     _finish_reason,
     _step_down_reasoning,
 )
-from experiments.realfix_search import Evaluation
-from experiments.realfix_smoke import SMOKE_VERSION, SmokeStats
-from tests.realfix_support import MISSING_PATH_PATCH, VALID_PATCH, make_repository
+from experiments.realfix.smoke_checks import SMOKE_VERSION, SmokeStats
+from tests.realfix.support import MISSING_PATH_PATCH, VALID_PATCH, make_repository
 
 
 def _task(split: str = "dev") -> dict[str, str]:

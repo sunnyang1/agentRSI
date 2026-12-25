@@ -9,7 +9,7 @@ from types import ModuleType, SimpleNamespace
 import pytest
 
 from experiments.realfix import RealFixError
-from experiments.realfix_model import (
+from experiments.realfix.model_client import (
     ModelReply,
     ModelUsage,
     OpenAICompatibleClient,
@@ -89,7 +89,7 @@ def test_transient_connection_error_is_retried(monkeypatch):
 
     completions = FlakyCompletions()
     sdk = SimpleNamespace(chat=SimpleNamespace(completions=completions))
-    monkeypatch.setattr("experiments.realfix_model.time.sleep", lambda _seconds: None)
+    monkeypatch.setattr("experiments.realfix.model_client.time.sleep", lambda _seconds: None)
     client = OpenAICompatibleClient(model="model-x", client=sdk)
 
     reply = client.generate([{"role": "user", "content": "x"}], seed=1)

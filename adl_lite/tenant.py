@@ -27,7 +27,7 @@ from .logging_config import get_logger
 logger = get_logger(__name__)
 
 if TYPE_CHECKING:
-    from .consensus import ConsensusEngine
+    from .events.consensus import ConsensusEngine
 
 # Shared tenant id used when authentication is disabled (single-tenant mode).
 DEFAULT_TENANT = "default"

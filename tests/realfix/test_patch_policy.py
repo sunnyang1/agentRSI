@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from experiments.realfix_patch import (
+from experiments.realfix.patch_policy import (
     PatchFormatError,
     changed_paths,
     extract_diff,

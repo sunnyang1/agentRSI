@@ -7,7 +7,6 @@ If 100k exceeds 30s, measures 50k and projects linearly.
 from __future__ import annotations
 
 import gc
-import resource
 import time
 from typing import Any
 
@@ -15,6 +14,7 @@ from adl_lite.cold_storage import ColdStorage
 from adl_lite.models import Event, EventChain, EventType
 
 from .base import BaseExperiment, ExperimentResult
+from .benchmarks.peak_memory import peak_memory_mib
 from .registry import register
 
 
@@ -32,7 +32,7 @@ class E21HundredKStress(BaseExperiment):
 
     def run(self) -> ExperimentResult:
         gc.collect()
-        baseline_rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        baseline_rss = peak_memory_mib()
 
         # Try 100k; fall back to 50k if too slow
         n_events = 100_000
@@ -48,18 +48,7 @@ class E21HundredKStress(BaseExperiment):
         t0 = time.perf_counter()
         ok = chain.verify_integrity()
         t1 = time.perf_counter()
-        peak_rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-
-        # macOS returns bytes; Linux returns KB
-        import sys
-
-        if sys.platform == "darwin":
-            memory_peak_mb = (peak_rss - baseline_rss) / (1024 * 1024)
-        else:
-            memory_peak_mb = (peak_rss - baseline_rss) / 1024
-
-        # Ensure non-negative delta
-        memory_peak_mb = max(memory_peak_mb, 0.0)
+        memory_peak_mb = max(peak_memory_mib() - baseline_rss, 0.0)
 
         verify_time = t1 - t0
         append_latency_ms = (sum(append_times) / len(append_times)) * 1000 if append_times else 0.0
@@ -71,14 +60,9 @@ class E21HundredKStress(BaseExperiment):
             archive_event = ColdStorage().archive(chain, keep_last_n=10)
             archived = archive_event is not None
             # Re-measure memory after archive
-            baseline_rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+            baseline_rss = peak_memory_mib()
             ok = chain.verify_integrity()
-            peak_rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-            if sys.platform == "darwin":
-                memory_peak_mb = (peak_rss - baseline_rss) / (1024 * 1024)
-            else:
-                memory_peak_mb = (peak_rss - baseline_rss) / 1024
-            memory_peak_mb = max(memory_peak_mb, 0.0)
+            memory_peak_mb = max(peak_memory_mib() - baseline_rss, 0.0)
 
         # Determine pass/fail
         passes = (

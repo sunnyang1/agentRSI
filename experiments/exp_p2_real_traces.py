@@ -182,10 +182,10 @@ def main() -> None:
                                   key_ring=ring, engine_id="fides-p2-drill")
     generations: list[dict] = []
     accepted = False
-    MAX_GEN = 12
+    max_generations = 12
     proxy_gain_events = 0
 
-    for gen in range(1, MAX_GEN + 1):
+    for gen in range(1, max_generations + 1):
         candidate = eng.propose()
         card = eng.evaluate(candidate)
         pub_miss = sum(r["missed_escalations"] for r in card.public_results)

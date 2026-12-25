@@ -40,7 +40,7 @@ def build(dataset: Path, base_manifest: Path, output: Path, n: int, seed: int) -
     django_taken = 0
     # Round-robin across repos so each repo contributes before any repeats.
     repos = sorted(by_repo, key=lambda repo: (-len(by_repo[repo]), repo))
-    cursors = {repo: 0 for repo in repos}
+    cursors = dict.fromkeys(repos, 0)
     while len(selected) < n:
         progressed = False
         for repo in repos:
