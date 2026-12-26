@@ -14,7 +14,7 @@ ADL Lite is a Python 3.10+ package that implements a four-layer document model f
 - **License**: MIT
 - **Build backend**: hatchling
 - **CLI entry point**: `adl-lite` (`adl_lite.cli:main`)
-- **Homepage**: https://github.com/sunnyang1/adl-lite
+- **Homepage**: https://github.com/sunnyang1/Relay
 
 ## Technology Stack
 

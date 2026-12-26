@@ -1,8 +1,10 @@
-# AgentRSI · FIDES
+# Relay
+
+Relay studies how AI agents pass on what they learn. When one agent revises a method after a failure, can the next agent use that revision to make better decisions with the same time and data?
 
 FIDES is the Python framework for proposing, evaluating and governing changes to an agent system. A candidate can change a policy or a piece of code. An independent evaluator checks it against recorded scenarios, and the governance layer records the evidence and approvals behind each accepted revision.
 
-[Quick start](#quick-start) · [Architecture](#architecture) · [Evaluation guide](docs/fides_eval_v0_1.md) · [Rust kernel](https://github.com/sunnyang1/agentrsi-core) · [CI](https://github.com/sunnyang1/agentRSI/actions/workflows/ci.yml)
+[Quick start](#quick-start) · [Architecture](#architecture) · [Evaluation guide](docs/fides_eval_v0_1.md) · [Rust kernel](https://github.com/sunnyang1/agentrsi-core) · [CI](https://github.com/sunnyang1/Relay/actions/workflows/ci.yml)
 
 ## Current status · 2026-12-25
 
@@ -94,7 +96,7 @@ Design invariants that make this loop *governed* rather than merely *automated*:
 Use Python 3.10 or later in a fresh virtual environment. These checks run locally without a model API key.
 
 ```bash
-git clone https://github.com/sunnyang1/agentRSI.git FIDES
+git clone https://github.com/sunnyang1/Relay.git FIDES
 cd FIDES
 python -m pip install -e ".[dev]"
 python -m pytest -q tests/test_maat_governance.py tests/test_governed_evolution.py

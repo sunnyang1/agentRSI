@@ -29,8 +29,8 @@ Prerequisites: **Python 3.10+**, `git`.
 
 ```bash
 # 1. Clone and enter the repository
-git clone https://github.com/sunnyang1/adl-lite.git
-cd adl-lite
+git clone https://github.com/sunnyang1/Relay.git
+cd Relay
 
 # 2. Create a virtual environment (recommended)
 python -m venv .venv

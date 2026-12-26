@@ -121,9 +121,9 @@ neo4j = [
 adl-lite = "adl_lite.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/sunnyang1/adl-lite"
-Repository = "https://github.com/sunnyang1/adl-lite"
-Documentation = "https://github.com/sunnyang1/adl-lite#readme"
+Homepage = "https://github.com/sunnyang1/Relay"
+Repository = "https://github.com/sunnyang1/Relay"
+Documentation = "https://github.com/sunnyang1/Relay#readme"
 
 [tool.ruff]
 line-length = 100
